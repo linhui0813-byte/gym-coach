@@ -1,0 +1,29 @@
+{
+  "manifestVersion": 1,
+  "formats": {
+    "straight_sets": {
+      "requiredConfig": ["kind", "sets"]
+    },
+    "circuit": {
+      "requiredConfig": ["kind", "rounds"]
+    },
+    "superset": {
+      "requiredConfig": ["kind", "rounds"]
+    },
+    "interval": {
+      "requiredConfig": ["kind", "workSeconds", "restSeconds", "rounds"]
+    },
+    "emom": {
+      "requiredConfig": ["kind", "minutes", "assignmentsPerMinute"]
+    },
+    "amrap": {
+      "requiredConfig": ["kind", "timeCapSeconds"]
+    },
+    "follow_along": {
+      "requiredConfig": ["kind", "totalDurationSeconds"]
+    },
+    "other": {
+      "requiredConfig": ["kind", "description"]
+    }
+  }
+}

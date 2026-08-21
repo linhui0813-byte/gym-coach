@@ -1,0 +1,26 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+coverage-integration/
+playwright-report/
+test-results/
+
+# Private, draft, and generated content
+private-inputs/
+data/drafts/
+public/data/catalog.json
+
+# Local configuration and state
+.env
+.env.*
+!.env.example
+.codex/tdd-guardian/state.json
+.codex/execute-plan/
+.vmark/
+
+# Editor, OS, and backup artifacts
+.DS_Store
+*.bak
+*.backup
+*~

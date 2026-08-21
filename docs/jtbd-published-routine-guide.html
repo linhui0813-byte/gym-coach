@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta
+      name="description"
+      content="A kid-friendly JTBD guide for deciding what Gym Coach should save in a published exercise routine."
+    >
+    <title>What Should a Published Routine Save?</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #172033;
+        --muted: #526079;
+        --paper: #fffdf8;
+        --surface: #ffffff;
+        --line: #d9e0ec;
+        --blue: #2257d6;
+        --blue-soft: #eaf0ff;
+        --green: #176b4d;
+        --green-soft: #e8f7f0;
+        --amber: #805300;
+        --amber-soft: #fff4d6;
+        --red: #9d2d35;
+        --red-soft: #fff0f1;
+        --shadow: 0 14px 36px rgb(23 32 51 / 10%);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: linear-gradient(180deg, #eef4ff 0, var(--paper) 28rem);
+        color: var(--ink);
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-size: 17px;
+        line-height: 1.65;
+      }
+
+      a {
+        color: var(--blue);
+      }
+
+      a:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid #ffbf47;
+        outline-offset: 4px;
+      }
+
+      .skip-link {
+        position: absolute;
+        left: 1rem;
+        top: -5rem;
+        padding: 0.7rem 1rem;
+        background: var(--ink);
+        color: white;
+        border-radius: 0.5rem;
+        z-index: 10;
+      }
+
+      .skip-link:focus {
+        top: 1rem;
+      }
+
+      .page-shell {
+        width: min(72rem, calc(100% - 2rem));
+        margin: 0 auto;
+      }
+
+      header {
+        padding: 4rem 0 2.5rem;
+      }
+
+      .eyebrow {
+        margin: 0 0 0.5rem;
+        color: var(--blue);
+        font-size: 0.82rem;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      h1,
+      h2,
+      h3 {
+        line-height: 1.18;
+      }
+
+      h1 {
+        max-width: 15ch;
+        margin: 0;
+        font-size: clamp(2.3rem, 7vw, 4.7rem);
+        letter-spacing: -0.045em;
+      }
+
+      h2 {
+        margin-top: 0;
+        font-size: clamp(1.65rem, 3vw, 2.25rem);
+      }
+
+      h3 {
+        margin-top: 0;
+        font-size: 1.15rem;
+      }
+
+      .lede {
+        max-width: 46rem;
+        margin: 1.25rem 0 0;
+        color: var(--muted);
+        font-size: 1.18rem;
+      }
+
+      .source-pill {
+        display: inline-flex;
+        margin-top: 1.4rem;
+        padding: 0.5rem 0.75rem;
+        border: 1px solid #b9c8ef;
+        border-radius: 999px;
+        background: var(--surface);
+        font-size: 0.93rem;
+        overflow-wrap: anywhere;
+      }
+
+      main {
+        padding-bottom: 4rem;
+      }
+
+      section {
+        margin: 1.5rem 0;
+        padding: clamp(1.3rem, 4vw, 2.4rem);
+        border: 1px solid var(--line);
+        border-radius: 1.25rem;
+        background: var(--surface);
+        box-shadow: var(--shadow);
+      }
+
+      .job-story {
+        margin: 0;
+        padding: 1.3rem;
+        border-left: 0.4rem solid var(--blue);
+        border-radius: 0.75rem;
+        background: var(--blue-soft);
+        font-size: 1.18rem;
+        font-weight: 650;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+        gap: 1rem;
+      }
+
+      .card {
+        padding: 1.1rem;
+        border: 1px solid var(--line);
+        border-radius: 0.9rem;
+      }
+
+      .card p:last-child {
+        margin-bottom: 0;
+      }
+
+      .answer {
+        border-top: 0.35rem solid var(--blue);
+      }
+
+      .answer--yes {
+        border-top-color: var(--green);
+      }
+
+      .answer--later {
+        border-top-color: var(--amber);
+      }
+
+      .label {
+        display: inline-block;
+        margin-bottom: 0.55rem;
+        padding: 0.18rem 0.5rem;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 800;
+        text-transform: uppercase;
+      }
+
+      .label--yes {
+        color: var(--green);
+        background: var(--green-soft);
+      }
+
+      .label--later {
+        color: var(--amber);
+        background: var(--amber-soft);
+      }
+
+      .label--no {
+        color: var(--red);
+        background: var(--red-soft);
+      }
+
+      .table-wrap {
+        overflow-x: auto;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+
+      caption {
+        padding-bottom: 0.8rem;
+        color: var(--muted);
+        text-align: left;
+      }
+
+      th,
+      td {
+        padding: 0.8rem;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+        vertical-align: top;
+      }
+
+      th {
+        background: #f6f8fc;
+      }
+
+      ul,
+      ol {
+        padding-left: 1.3rem;
+      }
+
+      li + li {
+        margin-top: 0.45rem;
+      }
+
+      .three-cues {
+        counter-reset: cue;
+        list-style: none;
+        padding: 0;
+      }
+
+      .three-cues li {
+        position: relative;
+        padding: 0.85rem 0.85rem 0.85rem 3.2rem;
+        border-radius: 0.75rem;
+        background: #f6f8fc;
+      }
+
+      .three-cues li::before {
+        counter-increment: cue;
+        content: counter(cue);
+        position: absolute;
+        left: 0.85rem;
+        top: 0.75rem;
+        display: grid;
+        width: 1.7rem;
+        height: 1.7rem;
+        place-items: center;
+        border-radius: 50%;
+        background: var(--blue);
+        color: white;
+        font-weight: 800;
+      }
+
+      .example {
+        padding: 1.2rem;
+        border: 2px dashed #aebbd6;
+        border-radius: 1rem;
+        background: #fbfcff;
+      }
+
+      .example__meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+      }
+
+      .example__meta span {
+        padding: 0.25rem 0.55rem;
+        border-radius: 999px;
+        background: var(--blue-soft);
+        font-size: 0.88rem;
+      }
+
+      .warning {
+        padding: 1rem;
+        border-left: 0.35rem solid var(--amber);
+        border-radius: 0.75rem;
+        background: var(--amber-soft);
+      }
+
+      details {
+        padding: 1rem;
+        border: 1px solid var(--line);
+        border-radius: 0.75rem;
+      }
+
+      summary {
+        cursor: pointer;
+        font-weight: 750;
+      }
+
+      footer {
+        padding: 0 0 3rem;
+        color: var(--muted);
+        font-size: 0.93rem;
+      }
+
+      @media (max-width: 40rem) {
+        body {
+          font-size: 16px;
+        }
+
+        header {
+          padding-top: 2.5rem;
+        }
+
+        th,
+        td {
+          min-width: 9rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to the guide</a>
+
+    <header class="page-shell">
+      <p class="eyebrow">Gym Coach · JTBD decision guide</p>
+      <h1>What should a Published Routine save?</h1>
+      <p class="lede">
+        A workout page should help someone choose a routine, follow it without guessing, and jump back to the
+        original video when they need to see a movement.
+      </p>
+      <a
+        class="source-pill"
+        href="https://www.youtube.com/watch?v=mzLUHqZ6YFE"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Example source video: mzLUHqZ6YFE
+      </a>
+    </header>
+
+    <main id="main-content" class="page-shell">
+      <section aria-labelledby="job-heading">
+        <p class="eyebrow">Start with the job</p>
+        <h2 id="job-heading">What is the user trying to get done?</h2>
+        <p class="job-story">
+          “When I find a workout video, I want a simple plan that tells me what to do, how long to do it, and
+          where to watch the movement, so I can start quickly and exercise without guessing.”
+        </p>
+        <p>
+          This is the main job. A screenshot, a paragraph, or a video link is only a tool that may help with that
+          job.
+        </p>
+      </section>
+
+      <section aria-labelledby="grill-heading">
+        <p class="eyebrow">Grill test</p>
+        <h2 id="grill-heading">What was weak in the first idea?</h2>
+        <div class="grid">
+          <article class="card">
+            <h3>A screenshot can look helpful but teach very little</h3>
+            <p>A still picture cannot show speed, direction, or the full movement. It can also make the page slow and crowded.</p>
+          </article>
+          <article class="card">
+            <h3>“Brief explanation” is too fuzzy</h3>
+            <p>Without a rule, one note may be useful while another becomes a long, invented coaching lesson.</p>
+          </article>
+          <article class="card">
+            <h3>A plain video link makes people hunt</h3>
+            <p>The source URL matters, but a timestamp is what takes the user to the right exercise.</p>
+          </article>
+          <article class="card">
+            <h3>AI confidence is not the same as proof</h3>
+            <p>Exercise names, repetitions, timing, and rest must be checked by a person before the routine is published.</p>
+          </article>
+        </div>
+      </section>
+
+      <section aria-labelledby="answers-heading">
+        <p class="eyebrow">Direct answers</p>
+        <h2 id="answers-heading">Should we save these three things?</h2>
+        <div class="grid">
+          <article class="card answer answer--later">
+            <span class="label label--later">Maybe later</span>
+            <h3>One screenshot for every exercise?</h3>
+            <p><strong>No, not for the first version.</strong> Use the moving video and a timestamp instead.</p>
+            <p>
+              Add an image later only when it is supplied by the creator, owned by this project, or approved for
+              this use. Every image also needs helpful alternative text.
+            </p>
+          </article>
+          <article class="card answer answer--yes">
+            <span class="label label--yes">Yes</span>
+            <h3>A short exercise explanation?</h3>
+            <p><strong>Yes.</strong> Keep it to one or two simple sentences that come from the source or a human review.</p>
+            <p>Do not make up health benefits, injury claims, or extra instructions.</p>
+          </article>
+          <article class="card answer answer--yes">
+            <span class="label label--yes">Yes</span>
+            <h3>The original video URL?</h3>
+            <p><strong>Always.</strong> Also save the video ID, title, channel, availability, and check date.</p>
+            <p>Save start and end times for each exercise so the page can make a “Watch this move” link.</p>
+          </article>
+        </div>
+      </section>
+
+      <section aria-labelledby="cue-heading">
+        <p class="eyebrow">A better explanation rule</p>
+        <h2 id="cue-heading">Use the three-cue check</h2>
+        <p>A short exercise note should answer only what the source can prove:</p>
+        <ol class="three-cues">
+          <li><strong>Set up:</strong> Where do the body and equipment start?</li>
+          <li><strong>Move:</strong> What is the main action?</li>
+          <li><strong>Check:</strong> Is there a source-stated reminder, side change, or easier option?</li>
+        </ol>
+        <div class="warning">
+          <strong>If the source does not explain it, leave the note empty.</strong> The timestamp still lets the user
+          watch the original demonstration. Empty is safer than a confident guess.
+        </div>
+      </section>
+
+      <section aria-labelledby="store-heading">
+        <p class="eyebrow">Content checklist</p>
+        <h2 id="store-heading">What goes into a Published Routine?</h2>
+        <div class="table-wrap" role="region" aria-label="Published routine content checklist" tabindex="0">
+          <table>
+            <caption>Information to save, delay, or keep out of the public routine.</caption>
+            <thead>
+              <tr>
+                <th scope="col">Information</th>
+                <th scope="col">Decision</th>
+                <th scope="col">Why it helps</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Title, short summary, and duration</th>
+                <td><span class="label label--yes">Save</span></td>
+                <td>Helps the user choose quickly.</td>
+              </tr>
+              <tr>
+                <th scope="row">Difficulty and why it received that label</th>
+                <td><span class="label label--yes">Save</span></td>
+                <td>Makes “beginner” or “advanced” less mysterious.</td>
+              </tr>
+              <tr>
+                <th scope="row">Goals, muscles, and equipment</th>
+                <td><span class="label label--yes">Save</span></td>
+                <td>Makes search and filtering useful.</td>
+              </tr>
+              <tr>
+                <th scope="row">Warm-up, main workout, and cooldown</th>
+                <td><span class="label label--yes">Save</span></td>
+                <td>Shows the full workout map.</td>
+              </tr>
+              <tr>
+                <th scope="row">Exercise order, sets, repetitions, work time, and rest</th>
+                <td><span class="label label--yes">Save</span></td>
+                <td>Tells the user exactly what the source asks them to do.</td>
+              </tr>
+              <tr>
+                <th scope="row">Short, source-grounded cue</th>
+                <td><span class="label label--yes">Save</span></td>
+                <td>Reduces guessing without replacing the demonstration.</td>
+              </tr>
+              <tr>
+                <th scope="row">Start and end timestamp for each exercise</th>
+                <td><span class="label label--yes">Save</span></td>
+                <td>Lets the user jump to the right moment.</td>
+              </tr>
+              <tr>
+                <th scope="row">Video URL, title, channel, and availability</th>
+                <td><span class="label label--yes">Save</span></td>
+                <td>Keeps the original creator and source visible.</td>
+              </tr>
+              <tr>
+                <th scope="row">Human review status</th>
+                <td><span class="label label--yes">Save</span></td>
+                <td>Shows that someone checked the routine against the source.</td>
+              </tr>
+              <tr>
+                <th scope="row">One image for every exercise</th>
+                <td><span class="label label--later">Maybe later</span></td>
+                <td>Use only when the image is approved, useful, and accessible.</td>
+              </tr>
+              <tr>
+                <th scope="row">Full transcript or private source file</th>
+                <td><span class="label label--no">Keep private</span></td>
+                <td>The public routine needs checked facts, not a copied source file.</td>
+              </tr>
+              <tr>
+                <th scope="row">AI guesses</th>
+                <td><span class="label label--no">Never publish</span></td>
+                <td>Unknown facts should stay empty until a person can verify them.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="example-heading">
+        <p class="eyebrow">Simple page example</p>
+        <h2 id="example-heading">What the user would see</h2>
+        <article class="example">
+          <p class="eyebrow">Example only · not extracted facts</p>
+          <h3>Human-verified workout title</h3>
+          <div class="example__meta" aria-label="Routine facts">
+            <span>Duration: verified value</span>
+            <span>Difficulty: verified level</span>
+            <span>Equipment: verified list</span>
+          </div>
+          <p><strong>Exercise 1:</strong> Human-verified exercise name</p>
+          <ul>
+            <li><strong>Do:</strong> Verified repetitions or time</li>
+            <li><strong>Tip:</strong> Short cue supported by the source</li>
+            <li><strong>Watch:</strong> Jump to the verified timestamp in the video</li>
+          </ul>
+          <p>
+            <a href="https://www.youtube.com/watch?v=mzLUHqZ6YFE" target="_blank" rel="noopener noreferrer">
+              Watch the original video on YouTube
+            </a>
+          </p>
+        </article>
+      </section>
+
+      <section aria-labelledby="publish-heading">
+        <p class="eyebrow">Trust before speed</p>
+        <h2 id="publish-heading">How a routine becomes Published</h2>
+        <ol>
+          <li>Use an approved transcript, caption file, or timestamped reviewer notes.</li>
+          <li>Let the extractor create a draft. It may not publish anything.</li>
+          <li>Have Hui or a trusted reviewer check every exercise, number, timestamp, title, and channel.</li>
+          <li>Publish only after validation and human approval succeed.</li>
+        </ol>
+        <p class="warning">
+          The example video URL is a reference for this decision guide. This file does not claim that its actual
+          exercises have been extracted or reviewed.
+        </p>
+      </section>
+
+      <section aria-labelledby="decision-heading" data-decision="recommended-mvp">
+        <p class="eyebrow">Recommended MVP decision</p>
+        <h2 id="decision-heading">Use short cues and exact timestamps. Skip exercise screenshots for now.</h2>
+        <p>
+          This gives users the fastest path from “What is this workout?” to “I know what to do next.” It also keeps
+          the original creator visible and avoids filling the site with pictures that may not explain the movement.
+        </p>
+        <details>
+          <summary>When should we reconsider exercise images?</summary>
+          <p>Reconsider them after user testing shows that timestamps and short cues are not enough.</p>
+          <p>
+            If images are added, each one should have a clear owner or permission record, useful alternative text,
+            an exercise link, and a human review. That change should receive its own architecture decision record.
+          </p>
+        </details>
+      </section>
+    </main>
+
+    <footer class="page-shell">
+      <p>
+        Decision guide only. This is not an extracted routine and does not replace guidance from a qualified health
+        or fitness professional.
+      </p>
+    </footer>
+  </body>
+</html>

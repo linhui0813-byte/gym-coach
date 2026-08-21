@@ -1,0 +1,37 @@
+{
+  "name": "gym-coach-routine-library",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "scripts": {
+    "predev": "npm run catalog:build",
+    "dev": "vite",
+    "prebuild": "npm run catalog:build",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "npm run test:unit && npm run test:integration",
+    "test:unit": "vitest run tests/unit",
+    "test:unit:coverage": "vitest run tests/unit --coverage",
+    "test:integration": "vitest run --config vitest.integration.config.mjs",
+    "test:integration:coverage": "vitest run --config vitest.integration.config.mjs --coverage",
+    "test:e2e": "playwright test --project=chromium",
+    "draft:import": "node scripts/import-draft.mjs",
+    "routine:promote": "node scripts/promote-routine.mjs",
+    "content:validate": "node scripts/validate-routines.mjs",
+    "catalog:build": "node scripts/build-catalog.mjs"
+  },
+  "dependencies": {
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
+    "@playwright/test": "^1.62.1",
+    "@vitest/coverage-v8": "^3.2.7",
+    "jsdom": "^27.0.1",
+    "vite": "^7.3.6",
+    "vitest": "^3.2.7"
+  }
+}

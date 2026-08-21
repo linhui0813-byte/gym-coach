@@ -1,0 +1,15 @@
+{
+  "policyVersion": 1,
+  "status": "unconfirmed",
+  "targetPublishedRoutines": null,
+  "proposedTargetPublishedRoutines": 20,
+  "categoryMinimums": {
+    "workoutTypes": 4,
+    "equipmentCategories": 3,
+    "mustIncludeEquipment": ["none"]
+  },
+  "pilotMetrics": {
+    "reviewMinutes": null,
+    "correctedFieldCount": null
+  }
+}

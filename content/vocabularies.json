@@ -1,0 +1,7 @@
+{
+  "vocabularyVersion": 1,
+  "workoutTypes": ["cardio", "core", "full-body", "lower-body", "mobility", "upper-body"],
+  "goals": ["conditioning", "endurance", "mobility", "strength"],
+  "muscleGroups": ["abdominals", "back", "biceps", "calves", "chest", "glutes", "hamstrings", "quadriceps", "shoulders", "triceps"],
+  "equipment": ["barbell", "bench", "dumbbell", "kettlebell", "mat", "none", "resistance-band"]
+}

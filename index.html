@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src https://www.youtube.com; base-uri 'self'; form-action 'self'"
+    >
+    <meta name="description" content="Browse source-attributed gym exercise routines.">
+    <title>Gym Coach Routine Library</title>
+    <link rel="stylesheet" href="/src/styles.css">
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/">Gym Coach</a>
+    </header>
+    <main id="app" tabindex="-1">
+      <section class="hero" aria-labelledby="page-title">
+        <p class="eyebrow">Source-attributed training</p>
+        <h1 id="page-title">Find a routine that fits today</h1>
+        <p class="hero__lede">Browse exercise plans that retain their original source and human-review status.</p>
+      </section>
+
+      <section class="catalog" aria-labelledby="catalog-heading">
+        <form id="catalog-controls" class="catalog-controls" role="search">
+          <div class="search-field">
+            <label for="routine-search">Search routines</label>
+            <input
+              id="routine-search"
+              name="q"
+              type="search"
+              placeholder="Try “20-minute dumbbell workout”"
+              autocomplete="off"
+            >
+          </div>
+          <div class="filter-grid" aria-label="Routine filters">
+            <label>Goal
+              <select data-filter="goal"><option value="">Any goal</option></select>
+            </label>
+            <label>Muscle group
+              <select data-filter="muscle"><option value="">Any muscle</option></select>
+            </label>
+            <label>Equipment
+              <select data-filter="equipment"><option value="">Any equipment</option></select>
+            </label>
+            <label>Difficulty
+              <select data-filter="difficulty"><option value="">Any difficulty</option></select>
+            </label>
+            <label>Structure
+              <select data-filter="structure"><option value="">Any structure</option></select>
+            </label>
+            <label>Workout type
+              <select data-filter="type"><option value="">Any type</option></select>
+            </label>
+            <label>Duration
+              <select data-filter="duration"><option value="">Any duration</option></select>
+            </label>
+          </div>
+          <div class="control-actions">
+            <button class="button button--primary" type="submit">Search</button>
+            <button id="clear-controls" class="button button--secondary" type="button">Clear all</button>
+          </div>
+        </form>
+        <div class="catalog__heading">
+          <div>
+            <p class="eyebrow">Routine catalog</p>
+            <h2 id="catalog-heading">Published routines</h2>
+          </div>
+          <p id="result-status" class="result-status" role="status" aria-live="polite">Loading routines…</p>
+        </div>
+        <div id="routine-results" class="routine-grid" aria-busy="true"></div>
+      </section>
+      <section id="routine-detail" class="routine-detail" tabindex="-1" hidden></section>
+    </main>
+    <script type="module" src="/src/app.js"></script>
+  </body>
+</html>

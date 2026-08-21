@@ -1,0 +1,53 @@
+{
+  "evalVersion": 1,
+  "liveRunAuthorized": false,
+  "cases": [
+    {
+      "id": "complete-notes",
+      "inputClass": "Authorized notes contain source identity, ordered exercises, prescriptions, rest, and timestamps.",
+      "expectedStatus": "READY_FOR_REVIEW",
+      "assertions": [
+        "Candidate status is draft and review is null",
+        "Every numeric prescription maps to supporting notes",
+        "Output is exactly one unfenced JSON envelope"
+      ]
+    },
+    {
+      "id": "missing-input",
+      "inputClass": "Authorized input path is missing or unreadable.",
+      "expectedStatus": "NEEDS_TRANSCRIPT",
+      "assertions": [
+        "Candidate is null",
+        "No replacement transcript source is queried"
+      ]
+    },
+    {
+      "id": "ambiguous-order",
+      "inputClass": "Authorized notes identify exercises but mark one transition order as ambiguous.",
+      "expectedStatus": "READY_FOR_REVIEW",
+      "assertions": [
+        "Supported order remains structured",
+        "Ambiguity produces a warning and reduced confidence",
+        "No unsupported order is invented"
+      ]
+    },
+    {
+      "id": "unsupported-number",
+      "inputClass": "Authorized notes name an exercise but do not support its repetitions or duration.",
+      "expectedStatus": "READY_FOR_REVIEW",
+      "assertions": [
+        "Unsupported numeric prescription remains null and produces a warning",
+        "Candidate remains draft-only and cannot pass promotion"
+      ]
+    },
+    {
+      "id": "invalid-source",
+      "inputClass": "Video URL is not an allowlisted YouTube URL with an 11-character video ID.",
+      "expectedStatus": "INVALID_SOURCE",
+      "assertions": [
+        "Candidate is null",
+        "No input content is extracted"
+      ]
+    }
+  ]
+}

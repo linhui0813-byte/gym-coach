@@ -1,0 +1,373 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gym-coach.local/schema/routine.schema.json",
+  "title": "Gym Coach routine",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "status",
+    "title",
+    "summary",
+    "durationMinutes",
+    "difficulty",
+    "workoutType",
+    "goals",
+    "muscleGroups",
+    "equipment",
+    "blocks",
+    "source",
+    "provenance",
+    "review"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 2 },
+    "id": { "$ref": "#/$defs/slug" },
+    "status": {
+      "enum": ["draft", "reviewed", "published", "rejected", "needs_transcript"]
+    },
+    "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "summary": { "type": "string", "minLength": 1, "maxLength": 400 },
+    "durationMinutes": { "type": "integer", "minimum": 1, "maximum": 600 },
+    "difficulty": { "$ref": "#/$defs/difficulty" },
+    "workoutType": { "$ref": "#/$defs/slug" },
+    "goals": { "$ref": "#/$defs/tags" },
+    "muscleGroups": { "$ref": "#/$defs/tags" },
+    "equipment": { "$ref": "#/$defs/tags" },
+    "blocks": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 30,
+      "items": { "$ref": "#/$defs/block" }
+    },
+    "source": { "$ref": "#/$defs/source" },
+    "provenance": { "$ref": "#/$defs/provenance" },
+    "review": {
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/review" }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "status": { "enum": ["draft", "rejected", "needs_transcript"] } },
+        "required": ["status"]
+      },
+      "then": { "properties": { "review": { "type": "null" } } }
+    },
+    {
+      "if": {
+        "properties": { "status": { "enum": ["reviewed", "published"] } },
+        "required": ["status"]
+      },
+      "then": { "properties": { "review": { "$ref": "#/$defs/review" } } }
+    }
+  ],
+  "$defs": {
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "maxLength": 80
+    },
+    "tags": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/slug" }
+    },
+    "nullableSeconds": {
+      "oneOf": [
+        { "type": "integer", "minimum": 0, "maximum": 86400 },
+        { "type": "null" }
+      ]
+    },
+    "difficulty": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level", "basis", "notes"],
+      "properties": {
+        "level": { "enum": ["beginner", "intermediate", "advanced"] },
+        "basis": { "enum": ["source_stated", "reviewer_rubric"] },
+        "notes": { "type": "string", "minLength": 1, "maxLength": 240 }
+      }
+    },
+    "prescription": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "value", "unit", "sets", "perSide"],
+      "properties": {
+        "mode": { "enum": ["reps", "time", "hold", "distance", "source_only"] },
+        "value": {
+          "oneOf": [
+            { "type": "number", "exclusiveMinimum": 0 },
+            { "type": "null" }
+          ]
+        },
+        "unit": {
+          "type": ["string", "null"],
+          "enum": ["reps", "seconds", "meters", "kilometers", "miles", null]
+        },
+        "sets": {
+          "oneOf": [
+            { "type": "integer", "minimum": 1, "maximum": 100 },
+            { "type": "null" }
+          ]
+        },
+        "perSide": { "type": "boolean" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "mode": { "const": "reps" } }, "required": ["mode"] },
+          "then": { "properties": { "unit": { "const": "reps" } } }
+        },
+        {
+          "if": { "properties": { "mode": { "enum": ["time", "hold"] } }, "required": ["mode"] },
+          "then": { "properties": { "unit": { "const": "seconds" } } }
+        },
+        {
+          "if": { "properties": { "mode": { "const": "distance" } }, "required": ["mode"] },
+          "then": { "properties": { "unit": { "enum": ["meters", "kilometers", "miles"] } } }
+        },
+        {
+          "if": { "properties": { "mode": { "const": "source_only" } }, "required": ["mode"] },
+          "then": {
+            "properties": {
+              "value": { "type": "null" },
+              "unit": { "type": "null" },
+              "sets": { "type": "null" }
+            }
+          }
+        }
+      ]
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["startSeconds", "endSeconds", "confidence"],
+      "properties": {
+        "startSeconds": { "$ref": "#/$defs/nullableSeconds" },
+        "endSeconds": { "$ref": "#/$defs/nullableSeconds" },
+        "confidence": { "enum": ["high", "medium", "low"] }
+      }
+    },
+    "exercise": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["order", "name", "aliases", "prescription", "restAfterSeconds", "notes", "evidence"],
+      "properties": {
+        "order": { "type": "integer", "minimum": 1, "maximum": 200 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "aliases": {
+          "type": "array",
+          "maxItems": 12,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "maxLength": 80 }
+        },
+        "prescription": { "$ref": "#/$defs/prescription" },
+        "restAfterSeconds": { "$ref": "#/$defs/nullableSeconds" },
+        "notes": {
+          "oneOf": [
+            { "type": "string", "minLength": 1, "maxLength": 300 },
+            { "type": "null" }
+          ]
+        },
+        "evidence": {
+          "oneOf": [
+            { "$ref": "#/$defs/evidence" },
+            { "type": "null" }
+          ]
+        }
+      }
+    },
+    "straightSetsConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "sets"],
+      "properties": {
+        "kind": { "const": "straight_sets" },
+        "sets": { "type": "integer", "minimum": 1, "maximum": 100 }
+      }
+    },
+    "roundConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "rounds"],
+      "properties": {
+        "kind": { "enum": ["circuit", "superset"] },
+        "rounds": { "type": "integer", "minimum": 1, "maximum": 100 }
+      }
+    },
+    "intervalConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "workSeconds", "restSeconds", "rounds"],
+      "properties": {
+        "kind": { "const": "interval" },
+        "workSeconds": { "type": "integer", "minimum": 1, "maximum": 86400 },
+        "restSeconds": { "type": "integer", "minimum": 0, "maximum": 86400 },
+        "rounds": { "type": "integer", "minimum": 1, "maximum": 1000 }
+      }
+    },
+    "emomConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "minutes", "assignmentsPerMinute"],
+      "properties": {
+        "kind": { "const": "emom" },
+        "minutes": { "type": "integer", "minimum": 1, "maximum": 600 },
+        "assignmentsPerMinute": { "type": "integer", "minimum": 1, "maximum": 20 }
+      }
+    },
+    "amrapConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "timeCapSeconds"],
+      "properties": {
+        "kind": { "const": "amrap" },
+        "timeCapSeconds": { "type": "integer", "minimum": 1, "maximum": 86400 }
+      }
+    },
+    "followAlongConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "totalDurationSeconds"],
+      "properties": {
+        "kind": { "const": "follow_along" },
+        "totalDurationSeconds": { "type": "integer", "minimum": 1, "maximum": 86400 }
+      }
+    },
+    "otherConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "description"],
+      "properties": {
+        "kind": { "const": "other" },
+        "description": { "type": "string", "minLength": 1, "maxLength": 240 }
+      }
+    },
+    "block": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "order",
+        "name",
+        "phase",
+        "format",
+        "repeatCount",
+        "durationSeconds",
+        "restBetweenRoundsSeconds",
+        "formatConfig",
+        "exercises"
+      ],
+      "properties": {
+        "order": { "type": "integer", "minimum": 1, "maximum": 30 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phase": { "enum": ["warmup", "main", "cooldown"] },
+        "format": {
+          "enum": ["straight_sets", "circuit", "superset", "interval", "emom", "amrap", "follow_along", "other"]
+        },
+        "repeatCount": {
+          "oneOf": [
+            { "type": "integer", "minimum": 1, "maximum": 1000 },
+            { "type": "null" }
+          ]
+        },
+        "durationSeconds": { "$ref": "#/$defs/nullableSeconds" },
+        "restBetweenRoundsSeconds": { "$ref": "#/$defs/nullableSeconds" },
+        "formatConfig": {
+          "oneOf": [
+            { "$ref": "#/$defs/straightSetsConfig" },
+            { "$ref": "#/$defs/roundConfig" },
+            { "$ref": "#/$defs/intervalConfig" },
+            { "$ref": "#/$defs/emomConfig" },
+            { "$ref": "#/$defs/amrapConfig" },
+            { "$ref": "#/$defs/followAlongConfig" },
+            { "$ref": "#/$defs/otherConfig" }
+          ]
+        },
+        "exercises": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 200,
+          "items": { "$ref": "#/$defs/exercise" }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "format": { "const": "straight_sets" } }, "required": ["format"] },
+          "then": { "properties": { "formatConfig": { "$ref": "#/$defs/straightSetsConfig" } } }
+        },
+        {
+          "if": { "properties": { "format": { "enum": ["circuit", "superset"] } }, "required": ["format"] },
+          "then": { "properties": { "formatConfig": { "$ref": "#/$defs/roundConfig" } } }
+        },
+        {
+          "if": { "properties": { "format": { "const": "interval" } }, "required": ["format"] },
+          "then": { "properties": { "formatConfig": { "$ref": "#/$defs/intervalConfig" } } }
+        },
+        {
+          "if": { "properties": { "format": { "const": "emom" } }, "required": ["format"] },
+          "then": { "properties": { "formatConfig": { "$ref": "#/$defs/emomConfig" } } }
+        },
+        {
+          "if": { "properties": { "format": { "const": "amrap" } }, "required": ["format"] },
+          "then": { "properties": { "formatConfig": { "$ref": "#/$defs/amrapConfig" } } }
+        },
+        {
+          "if": { "properties": { "format": { "const": "follow_along" } }, "required": ["format"] },
+          "then": { "properties": { "formatConfig": { "$ref": "#/$defs/followAlongConfig" } } }
+        },
+        {
+          "if": { "properties": { "format": { "const": "other" } }, "required": ["format"] },
+          "then": { "properties": { "formatConfig": { "$ref": "#/$defs/otherConfig" } } }
+        }
+      ]
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["platform", "videoId", "url", "videoTitle", "channelName", "availability", "checkedAt"],
+      "properties": {
+        "platform": { "const": "youtube" },
+        "videoId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{11}$" },
+        "url": { "type": "string", "format": "uri", "maxLength": 200 },
+        "videoTitle": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "channelName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "availability": { "enum": ["available", "unavailable", "embedding_disabled", "unknown"] },
+        "checkedAt": { "type": "string", "format": "date" }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["inputType", "inputSha256", "extractorVersion", "extractedAt", "warnings"],
+      "properties": {
+        "inputType": { "enum": ["authorized_caption", "authorized_transcript", "authorized_notes", "manual_observation"] },
+        "inputSha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "extractorVersion": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 80 },
+        "extractedAt": { "type": "string", "format": "date-time" },
+        "warnings": {
+          "type": "array",
+          "maxItems": 50,
+          "items": { "type": "string", "minLength": 1, "maxLength": 300 }
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reviewedBy", "reviewedAt", "sourceMatch", "availabilityWarningAcknowledged", "notes"],
+      "properties": {
+        "reviewedBy": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "reviewedAt": { "type": "string", "format": "date-time" },
+        "sourceMatch": { "const": "verified" },
+        "availabilityWarningAcknowledged": { "type": "boolean" },
+        "notes": { "type": "string", "minLength": 1, "maxLength": 500 }
+      }
+    }
+  }
+}

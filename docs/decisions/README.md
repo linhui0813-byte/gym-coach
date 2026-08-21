@@ -1,0 +1,52 @@
+# Architecture Decision Records
+
+This directory records why architecturally significant Gym Coach decisions were made. It uses a project-tailored version of the [MADR 4.0.0 minimal template](https://github.com/adr/madr/tree/4.0.0/template): the minimal decision sections plus lifecycle metadata and an optional confirmation section.
+
+## Documentation boundaries
+
+* `plans/` defines what will be built and in what order.
+* `README.md` and workflow documents explain current operation.
+* Decision records explain why a significant choice was made and which alternatives were rejected.
+* Tests and commands confirm machine-checkable invariants.
+
+## ADR triggers
+
+Create a proposed ADR when a choice:
+
+* Changes runtime architecture or a cross-component interface.
+* Changes the reviewed source of truth, public data contract, or catalog-generation boundary.
+* Changes AI authority, human-review requirements, or publication authority.
+* Changes external-source trust, CSP, embed, or credential boundaries.
+* Adds a dependency that changes runtime behavior, hosting, the content trust model, or coupling across components.
+* Is costly to reverse or has alternatives likely to be reconsidered.
+
+Use code, tests, commits, or operational documentation for styling, routine refactors, ordinary bug fixes, test organization, and minor field changes that do not cross a trigger.
+
+## Lifecycle
+
+1. Copy `adr-template.md` to the next `NNNN-short-title.md` filename.
+2. Set status to `proposed`, name the decision maker, and record real alternatives and consequences.
+3. Ask Hui to review the complete diff. AI may draft a proposal but cannot accept or reject it.
+4. Set the result to `accepted` or `rejected` only after Hui decides.
+5. Keep an accepted or rejected body unchanged. When the decision changes, create a replacement ADR and mark the old record `superseded` with a link.
+6. Use `deprecated` when a decision is intentionally retired without a replacement.
+
+Allowed lifecycle values are `proposed`, `accepted`, `rejected`, `deprecated`, and `superseded`.
+
+For an existing decision, use the minimal sections, state `Ratified retrospectively` in the context, and avoid inventing historical alternatives or arguments. Confirmation is optional and applies only to machine-checkable invariants; prefer stable commands or test names over line-number links.
+
+Keep at most three proposed ADRs awaiting review. Do not store transcripts, credentials, private authorization evidence, or other sensitive source material in an ADR.
+
+## Decision index
+
+| ADR | Status | Decision |
+|---|---|---|
+| [0000](0000-use-madr.md) | accepted | Use MADR 4.0.0 for significant decisions |
+| [0001](0001-use-static-vite-client-architecture.md) | accepted | Use a static Vite and vanilla JavaScript client architecture |
+| [0002](0002-build-catalog-from-reviewed-json.md) | accepted | Build the public catalog deterministically from reviewed JSON |
+| [0003](0003-keep-fitness-extraction-read-only.md) | accepted | Keep fitness extraction read-only and draft-only |
+| [0004](0004-enforce-source-and-embed-security-boundaries.md) | accepted | Enforce source, rendering, and embed security boundaries |
+
+## Future decision triggers
+
+Create a new ADR when the first breaking routine-schema migration, runtime or hosting architecture, server-side search, materially coupled dependency, or content-provenance/licensing strategy is actually proposed. Do not pre-write decisions before a concrete choice exists.

@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 2,
+  "enabled": true,
+  "enforceOnStop": false,
+  "blockCommitWithoutFreshGate": false,
+  "staleGateAction": "deny",
+  "gateFreshnessMinutes": 120,
+  "smartStaleness": true,
+  "bypassEnv": "TDD_GUARD_BYPASS",
+  "preflightCommand": "",
+  "lanes": [
+    {
+      "name": "unit",
+      "description": "Pure parsing, validation, search, rendering, and state logic with no external services.",
+      "command": "npm exec vitest -- run --coverage",
+      "gateOn": ["stop", "commit"],
+      "coverage": "include",
+      "coverageSummaryPath": "coverage/coverage-summary.json",
+      "probeCommand": "npm exec vitest -- list",
+      "timeoutMs": 600000
+    },
+    {
+      "name": "integration",
+      "description": "Real filesystem tests for import, promotion, validation, build, and artifact boundaries.",
+      "command": "npm exec vitest -- run --config vitest.integration.config.mjs --coverage",
+      "gateOn": ["commit"],
+      "coverage": "include",
+      "coverageSummaryPath": "coverage-integration/coverage-summary.json",
+      "probeCommand": "npm exec vitest -- list --config vitest.integration.config.mjs",
+      "timeoutMs": 600000
+    },
+    {
+      "name": "e2e",
+      "description": "Browser flows against the local Vite application using installed Google Chrome.",
+      "command": "npm exec playwright -- test --project=chromium",
+      "gateOn": ["push"],
+      "coverage": "none",
+      "probeCommand": "npm exec playwright -- test --list",
+      "timeoutMs": 1800000
+    }
+  ],
+  "coverageThresholds": {
+    "lines": 90,
+    "functions": 90,
+    "branches": 85,
+    "statements": 90
+  },
+  "coverageMode": "absolute",
+  "requireMutation": false,
+  "mutationCommand": "",
+  "mutationGateOn": ["stop"]
+}

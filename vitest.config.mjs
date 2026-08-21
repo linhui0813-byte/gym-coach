@@ -1,0 +1,21 @@
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  test: {
+    environment: "node",
+    include: ["tests/unit/**/*.test.js"],
+    coverage: {
+      provider: "v8",
+      reporter: ["text", "json-summary", "lcov"],
+      reportsDirectory: "coverage",
+      include: [
+        "scripts/lib/routine-data.mjs",
+        "src/catalog.js",
+        "src/detail.js",
+        "src/filters.js",
+        "src/router.js",
+        "src/search.js"
+      ]
+    }
+  }
+});
