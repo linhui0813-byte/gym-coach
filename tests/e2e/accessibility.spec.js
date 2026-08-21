@@ -43,10 +43,18 @@ test("empty and data-error states have no serious accessibility violations", asy
   await expectNoHighImpactViolations(page);
 });
 
-test("routine detail has no serious accessibility violations", async ({ page }) => {
+test("routine detail remains accessible and readable at 390 CSS pixels", async ({ page }) => {
   const routine = routineFixture({ status: "published", id: "accessible-detail" });
+  routine.blocks[0].exercises[0].notes =
+    "Stand tall with the dumbbell at your chest, then sit your hips down and back.";
+  routine.blocks[0].exercises[0].evidence.startSeconds = 83;
   await routeCatalog(page, [routine]);
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/?routine=accessible-detail");
   await expect(page.getByRole("heading", { level: 1, name: routine.title })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Watch demonstration at 1:23" })).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
+  ).toBe(true);
   await expectNoHighImpactViolations(page);
 });

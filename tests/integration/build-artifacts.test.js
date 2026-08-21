@@ -22,7 +22,7 @@ describe("production build boundary", () => {
     expect(relativePaths).toContain("index.html");
     expect(relativePaths).toContain("data/catalog.json");
     expect(relativePaths.join("\n")).not.toMatch(
-      /(^|\/)(private-inputs|drafts|\.codex|\.env|.*\.(?:bak|backup))($|\/)/i
+      /(^|\/)(private-inputs|drafts|\.codex|\.env|test-results|playwright-report|screenshots?|transcripts?|captions?)(\/|$)|\.(?:bak|backup|png|jpe?g|gif|webp|avif|mp4|webm|mov|mp3|wav|m4a|srt|vtt|zip)$/i
     );
 
     const text = (await Promise.all(files.map((file) => readFile(file, "utf8")))).join("\n");

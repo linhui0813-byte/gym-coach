@@ -32,6 +32,10 @@ This is a software and content-contract experiment. It does not authorize source
 
 ## WI-J1 — Add safe exercise timestamp links
 
+**Status:** DONE — 2026-08-21
+**Changed:** src/detail.js, tests/unit/detail.test.js
+**Verified:** npm run test:unit:coverage (86 passed; lines 97.36%, branches 89.09%, functions 96.61%, statements 97.36%)
+
 Use red-green-refactor in `tests/unit/detail.test.js` and `src/detail.js`.
 
 ### Requirements
@@ -52,6 +56,10 @@ Use red-green-refactor in `tests/unit/detail.test.js` and `src/detail.js`.
 - The existing routine-detail unit suite remains green.
 
 ## WI-J2 — Make short exercise cues useful and source-grounded
+
+**Status:** DONE — 2026-08-21
+**Changed:** .codex/agents/routine-extractor.toml, docs/content-workflow.md, src/detail.js, tests/integration/agent-contract.test.js, tests/unit/detail.test.js
+**Verified:** npm run test:unit:coverage (86 passed; lines 97.36%, branches 89.09%, functions 96.61%, statements 97.36%); npm run test:integration:coverage (25 passed; lines 93.43%, branches 86.20%, functions 100%, statements 93.43%)
 
 Use red-green-refactor in `tests/integration/agent-contract.test.js`, `.codex/agents/routine-extractor.toml`, `docs/content-workflow.md`, `src/detail.js`, and the relevant unit tests.
 
@@ -74,6 +82,10 @@ Use red-green-refactor in `tests/integration/agent-contract.test.js`, `.codex/ag
 - No sentence-count parser or other brittle natural-language heuristic is added.
 
 ## WI-J3 — Prove the complete routine-detail journey
+
+**Status:** DONE — 2026-08-21
+**Changed:** tests/e2e/accessibility.spec.js, tests/e2e/detail.spec.js, tests/integration/build-artifacts.test.js
+**Verified:** npm run test:unit:coverage (86 passed); npm run test:integration:coverage (25 passed); npm run test:e2e (10 passed); npm run content:validate (0 reviewed routines valid); npm run build (production build passed)
 
 Use red-green-refactor in `tests/e2e/detail.spec.js`, `tests/e2e/accessibility.spec.js`, and CSS only when the browser evidence requires a layout change.
 

@@ -32,6 +32,31 @@ describe("routine extractor agent contract", () => {
     );
   });
 
+  it("limits exercise cues to useful source-supported movement information with a null fallback", async () => {
+    const agent = await readFile(".codex/agents/routine-extractor.toml", "utf8");
+
+    for (const supportedCue of [
+      "starting position",
+      "main movement",
+      "side change",
+      "equipment position",
+      "caution",
+      "modification"
+    ]) {
+      expect(agent).toContain(supportedCue);
+    }
+    expect(agent).toContain("explicitly supported by the authorized input");
+    expect(agent).toContain("Set `notes` to `null` when the authorized input does not support a useful cue");
+    for (const forbiddenCue of [
+      "invented benefits",
+      "injury-prevention claims",
+      "diagnoses",
+      "personalized advice"
+    ]) {
+      expect(agent).toContain(forbiddenCue);
+    }
+  });
+
   it("documents the deterministic importer and human-only publication boundary", async () => {
     const workflow = await readFile("docs/content-workflow.md", "utf8");
 
@@ -41,5 +66,7 @@ describe("routine extractor agent contract", () => {
     expect(workflow).toContain("reviewMinutes");
     expect(workflow).toContain("correctedFieldCount");
     expect(workflow).toContain("No live extraction, paid run, or automatic retry");
+    expect(workflow).toContain("Compare every non-null exercise cue with the authorized source");
+    expect(workflow).toContain("Remove unsupported coaching language");
   });
 });

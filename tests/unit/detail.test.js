@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   renderRoutineDetail,
   renderRoutineNotFound,
-  youtubeEmbedUrl
+  youtubeEmbedUrl,
+  youtubeTimestampUrl
 } from "../../src/detail.js";
 import { routineFixture } from "../helpers/routine-fixtures.js";
 
@@ -29,10 +30,10 @@ describe("routine detail", () => {
     renderRoutineDetail(container, routine, { onBack() {} });
 
     expect([...container.querySelectorAll("[data-exercise]")].map((node) => node.textContent)).toEqual([
-      "Squat3 sets × 10 repsRest 30 sec",
-      "Step40 seconds per sideRest 30 sec",
-      "PlankHold 30 secondsRest 30 sec",
-      "Carry100 metersRest 30 sec"
+      "Squat3 sets × 10 repsRest 30 secWatch demonstration at 0:10",
+      "Step40 seconds per sideRest 30 secWatch demonstration at 0:10",
+      "PlankHold 30 secondsRest 30 secWatch demonstration at 0:10",
+      "Carry100 metersRest 30 secWatch demonstration at 0:10"
     ]);
     expect(container.textContent).toContain("3 rounds");
     expect(container.textContent).toContain("60 sec between rounds");
@@ -83,6 +84,113 @@ describe("routine detail", () => {
     renderRoutineDetail(container, embedDisabled, { onBack() {} });
     expect(container.querySelector("iframe")).toBeNull();
     expect(container.textContent).toContain("Embedding is disabled");
+  });
+
+  it.each([
+    [0, "https://www.youtube.com/watch?v=a1B2c3D4e5F&t=0s"],
+    [83, "https://www.youtube.com/watch?v=a1B2c3D4e5F&t=83s"],
+    [3661, "https://www.youtube.com/watch?v=a1B2c3D4e5F&t=3661s"],
+    [86400, "https://www.youtube.com/watch?v=a1B2c3D4e5F&t=86400s"]
+  ])("constructs a canonical timestamp URL for %i seconds", (startSeconds, expected) => {
+    expect(youtubeTimestampUrl("a1B2c3D4e5F", startSeconds)).toBe(expected);
+  });
+
+  it.each([
+    ["bad/id", 10],
+    ["short", 10],
+    ["a1B2c3D4e5F", -1],
+    ["a1B2c3D4e5F", 1.5],
+    ["a1B2c3D4e5F", 86401]
+  ])("rejects an invalid timestamp-link input", (videoId, startSeconds) => {
+    expect(youtubeTimestampUrl(videoId, startSeconds)).toBeNull();
+  });
+
+  it("renders text-safe demonstration links with minute and hour labels", () => {
+    const routine = published();
+    const base = routine.blocks[0].exercises[0];
+    routine.source.url = "https://malicious.example/watch?v=attacker";
+    routine.blocks[0].exercises = [
+      {
+        ...structuredClone(base),
+        order: 1,
+        name: "<img src=x onerror=window.attacked=true>",
+        evidence: { ...base.evidence, startSeconds: 83 }
+      },
+      {
+        ...structuredClone(base),
+        order: 2,
+        name: "Long hold",
+        evidence: { ...base.evidence, startSeconds: 3661 }
+      }
+    ];
+    const container = document.createElement("section");
+
+    renderRoutineDetail(container, routine, { onBack() {} });
+
+    const links = [...container.querySelectorAll(".exercise__demonstration")];
+    expect(links.map(({ textContent }) => textContent)).toEqual([
+      "Watch demonstration at 1:23",
+      "Watch demonstration at 1:01:01"
+    ]);
+    expect(links.map(({ href }) => href)).toEqual([
+      "https://www.youtube.com/watch?v=a1B2c3D4e5F&t=83s",
+      "https://www.youtube.com/watch?v=a1B2c3D4e5F&t=3661s"
+    ]);
+    expect(links.every(({ target, rel }) => target === "_blank" && rel === "noopener noreferrer")).toBe(true);
+    expect(container.querySelector("img")).toBeNull();
+  });
+
+  it.each([
+    {
+      reason: "missing evidence",
+      videoId: "a1B2c3D4e5F",
+      evidence: null
+    },
+    {
+      reason: "missing timestamp",
+      videoId: "a1B2c3D4e5F",
+      evidence: { startSeconds: null, endSeconds: 40, confidence: "high" }
+    },
+    {
+      reason: "invalid timestamp",
+      videoId: "a1B2c3D4e5F",
+      evidence: { startSeconds: -1, endSeconds: 40, confidence: "high" }
+    },
+    {
+      reason: "invalid video ID",
+      videoId: "bad/id",
+      evidence: { startSeconds: 10, endSeconds: 40, confidence: "high" }
+    }
+  ])("omits the demonstration link for $reason", ({ evidence, videoId }) => {
+    const routine = published();
+    routine.source.videoId = videoId;
+    routine.blocks[0].exercises[0].evidence = evidence;
+    const container = document.createElement("section");
+
+    renderRoutineDetail(container, routine, { onBack() {} });
+
+    expect(container.querySelector(".exercise__demonstration")).toBeNull();
+    expect(container.textContent).not.toContain("Watch demonstration");
+  });
+
+  it("labels a source-grounded movement cue and renders untrusted note text literally", () => {
+    const routine = published();
+    routine.blocks[0].exercises[0].notes = "Start tall, then squat. <img src=x onerror=window.attacked=true>";
+    const container = document.createElement("section");
+
+    renderRoutineDetail(container, routine, { onBack() {} });
+
+    expect(container.querySelector(".exercise__notes-label").textContent).toBe("How to move");
+    expect(container.querySelector(".exercise__notes-cue").textContent).toBe(
+      "Start tall, then squat. <img src=x onerror=window.attacked=true>"
+    );
+    expect(container.querySelector("img")).toBeNull();
+
+    routine.blocks[0].exercises[0].notes = null;
+    renderRoutineDetail(container, routine, { onBack() {} });
+    expect(container.querySelector(".exercise__notes-label")).toBeNull();
+    expect(container.querySelector(".exercise__notes-cue")).toBeNull();
+    expect(container.textContent).not.toContain("How to move");
   });
 
   it("renders an actionable not-found state", () => {

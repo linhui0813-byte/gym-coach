@@ -38,6 +38,13 @@ The importer validates the strict envelope and routine schema, derives `data/dra
 
 Hui or a trusted reviewer compares every exercise, order, set, repetition, interval, hold, distance, rest, side, timestamp, title, and channel with the authorized source. Resolve `source_only` and `null` prescriptions, record the difficulty basis, confirm availability, remove unsupported claims, change status to `reviewed`, and fill the review object.
 
+For every exercise cue:
+
+- Compare every non-null exercise cue with the authorized source.
+- Confirm it contains only a useful starting position, main movement, or an explicitly supported side change, equipment position, caution, or modification.
+- Remove unsupported coaching language, including invented benefits, injury-prevention claims, diagnoses, and personalized advice.
+- Use `notes: null` when the source does not support a useful cue, and keep every non-null cue within the schema's 300-character limit.
+
 For the pilot, record `reviewMinutes` and `correctedFieldCount` in `content/catalog-policy.json`. Use measured effort to choose a later batch size and launch target.
 
 ## 6. Promote with input-hash verification

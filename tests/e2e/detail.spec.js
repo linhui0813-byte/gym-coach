@@ -10,8 +10,22 @@ async function serve(page, routines) {
   );
 }
 
-test("opens a safe detail URL and returns with catalog search state intact", async ({ page }) => {
+test("completes the reviewed cue and source-demonstration journey", async ({ context, page }) => {
   const routine = routineFixture({ status: "published", id: "safe-routine", title: "Safe Dumbbell Routine" });
+  const reviewedExercise = routine.blocks[0].exercises[0];
+  reviewedExercise.notes =
+    "Stand tall with the dumbbell at your chest, then sit your hips down and back.";
+  reviewedExercise.evidence.startSeconds = 83;
+  routine.blocks[0].exercises.push({
+    ...structuredClone(reviewedExercise),
+    order: 2,
+    name: "Source-only finisher",
+    notes: null,
+    evidence: null
+  });
+  await context.route("https://www.youtube.com/watch?**", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Fixture YouTube page</title>" })
+  );
   await serve(page, [routine]);
   await page.goto("/?q=dumbbell");
 
@@ -24,10 +38,34 @@ test("opens a safe detail URL and returns with catalog search state intact", asy
     "src",
     "https://www.youtube.com/embed/a1B2c3D4e5F"
   );
-  await expect(page.getByRole("link", { name: "Open original video" })).toHaveAttribute(
-    "rel",
-    /noopener/
+  await expect(page.getByText("Stand tall with the dumbbell at your chest, then sit your hips down and back.")).toBeVisible();
+
+  const demonstration = page.getByRole("link", { name: "Watch demonstration at 1:23" });
+  await expect(demonstration).toHaveAttribute(
+    "href",
+    "https://www.youtube.com/watch?v=a1B2c3D4e5F&t=83s"
   );
+  await expect(demonstration).toHaveAttribute("target", "_blank");
+  await expect(demonstration).toHaveAttribute("rel", "noopener noreferrer");
+  const [demonstrationPage] = await Promise.all([
+    context.waitForEvent("page"),
+    demonstration.click()
+  ]);
+  await demonstrationPage.waitForLoadState("domcontentloaded");
+  await expect(demonstrationPage).toHaveURL("https://www.youtube.com/watch?v=a1B2c3D4e5F&t=83s");
+  await demonstrationPage.close();
+
+  const original = page.getByRole("link", { name: "Open original video" });
+  await expect(original).toHaveAttribute("href", "https://www.youtube.com/watch?v=a1B2c3D4e5F");
+  await expect(original).toHaveAttribute("rel", "noopener noreferrer");
+
+  const exerciseWithoutEvidence = page.locator('[data-exercise="2"]');
+  await expect(exerciseWithoutEvidence).toBeVisible();
+  await expect(exerciseWithoutEvidence.getByRole("link")).toHaveCount(0);
+  await expect(exerciseWithoutEvidence.locator(".exercise__notes-label")).toHaveCount(0);
+  await expect(exerciseWithoutEvidence.locator(".exercise__notes-cue")).toHaveCount(0);
+  await expect(exerciseWithoutEvidence).not.toContainText("Watch demonstration");
+  await expect(exerciseWithoutEvidence).not.toContainText("How to move");
 
   await page.getByRole("button", { name: "Back to catalog" }).click();
   await expect(page.getByLabel("Search routines")).toHaveValue("dumbbell");
@@ -48,4 +86,8 @@ test("falls back safely for embedding-disabled and markup-like content", async (
   await expect(page.locator("iframe")).toHaveCount(0);
   await expect(page.locator("img")).toHaveCount(0);
   await expect(page.getByText(/Embedding is disabled/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open original video" })).toHaveAttribute(
+    "href",
+    "https://www.youtube.com/watch?v=a1B2c3D4e5F"
+  );
 });

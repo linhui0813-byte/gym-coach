@@ -28,6 +28,22 @@ export function youtubeEmbedUrl(videoId) {
   return VIDEO_ID.test(String(videoId)) ? `https://www.youtube.com/embed/${videoId}` : null;
 }
 
+export function youtubeTimestampUrl(videoId, startSeconds) {
+  if (!VIDEO_ID.test(String(videoId))) return null;
+  if (!Number.isInteger(startSeconds) || startSeconds < 0 || startSeconds > 86400) return null;
+  return `https://www.youtube.com/watch?v=${videoId}&t=${startSeconds}s`;
+}
+
+function timestampLabel(totalSeconds) {
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  if (hours > 0) {
+    return `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  }
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
 function prescriptionText(prescription) {
   const side = prescription.perSide ? " per side" : "";
   if (prescription.mode === "source_only" || prescription.value === null) return null;
@@ -50,7 +66,7 @@ function blockSummary(block) {
   return details;
 }
 
-function renderExercise(exercise) {
+function renderExercise(exercise, videoId) {
   const item = element("li", { className: "exercise" });
   item.dataset.exercise = String(exercise.order);
   item.append(element("h4", { text: exercise.name }));
@@ -59,11 +75,31 @@ function renderExercise(exercise) {
   if (exercise.restAfterSeconds !== null) {
     item.append(element("p", { className: "exercise__rest", text: `Rest ${exercise.restAfterSeconds} sec` }));
   }
-  if (exercise.notes) item.append(element("p", { className: "exercise__notes", text: exercise.notes }));
+  if (exercise.notes) {
+    const notes = element("p", { className: "exercise__notes" });
+    notes.append(
+      element("strong", { className: "exercise__notes-label", text: "How to move" }),
+      document.createTextNode(": "),
+      element("span", { className: "exercise__notes-cue", text: exercise.notes })
+    );
+    item.append(notes);
+  }
+  const startSeconds = exercise.evidence?.startSeconds;
+  const timestampUrl = youtubeTimestampUrl(videoId, startSeconds);
+  if (timestampUrl) {
+    const link = element("a", {
+      className: "exercise__demonstration",
+      text: `Watch demonstration at ${timestampLabel(startSeconds)}`
+    });
+    link.href = timestampUrl;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    item.append(link);
+  }
   return item;
 }
 
-function renderBlock(block) {
+function renderBlock(block, videoId) {
   const section = element("section", { className: "routine-block" });
   section.append(element("h3", { text: block.name }));
   const format = element("p", {
@@ -76,7 +112,7 @@ function renderBlock(block) {
   if (summary.length > 0) section.append(element("p", { className: "routine-block__summary", text: summary.join(" · ") }));
   const exercises = element("ol", { className: "exercise-list" });
   for (const exercise of [...block.exercises].sort((left, right) => left.order - right.order)) {
-    exercises.append(renderExercise(exercise));
+    exercises.append(renderExercise(exercise, videoId));
   }
   section.append(exercises);
   return section;
@@ -164,7 +200,7 @@ export function renderRoutineDetail(container, routine, { onBack }) {
 
   const blocks = element("div", { className: "routine-blocks" });
   for (const block of [...routine.blocks].sort((left, right) => left.order - right.order)) {
-    blocks.append(renderBlock(block));
+    blocks.append(renderBlock(block, routine.source.videoId));
   }
   fragment.append(blocks, renderSource(routine));
   container.replaceChildren(fragment);
