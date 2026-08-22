@@ -192,6 +192,16 @@ describe("routine detail", () => {
     expect(container.querySelector(".exercise__notes-cue")).toBeNull();
     expect(container.textContent).not.toContain("How to move");
   });
+  it("labels Qwen evidence review without claiming human review", () => {
+    const routine = published();
+    const container = document.createElement("section");
+    routine.review.reviewedBy = "Qwen through cc-suite";
+
+    renderRoutineDetail(container, routine, { onBack() {} });
+
+    expect(container.querySelector(".review-note").textContent).toContain("Qwen reviewed 2026-08-20");
+    expect(container.querySelector(".review-note").textContent).not.toContain("Human reviewed");
+  });
 
   it("renders an actionable not-found state", () => {
     const container = document.createElement("section");

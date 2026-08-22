@@ -18,7 +18,7 @@ The first draft had several hidden weaknesses. This revision fixes them explicit
 
 ## 1. Product Goal
 
-Build a responsive static website where a user can browse, search, filter, and open gym workout routines. Every published routine must have an attributed source, structured workout data, provenance, and human review.
+Build a responsive static website where a user can browse, search, filter, and open gym workout routines. Every published routine must have an attributed source, structured workout data, provenance, and a matching Qwen evidence-review record.
 
 ### Feature-ready milestone
 
@@ -46,9 +46,9 @@ Passing the feature-ready milestone must never be reported as passing the conten
 
 A gym user who knows a goal or constraint, such as “beginner legs,” “20-minute dumbbell workout,” or “no-equipment cardio,” and wants to inspect a suitable routine quickly.
 
-### Content reviewer
+### Evidence reviewer
 
-Hui or a trusted editor who compares an extracted draft with the authorized source material and decides whether it can be published.
+Qwen through `cc-suite` compares an imported draft with exactly its authorized source input. The deterministic review importer, source registry, and promotion command decide whether publication gates pass.
 
 ### Core journeys
 
@@ -80,7 +80,8 @@ authorized transcript or review notes
   → candidate JSON returned to parent
   → deterministic draft importer
   → data/drafts/<video-id>--<routine-id>.json
-  → human source review
+  → read-only Qwen evidence review
+  → data/reviews/<video-id>--<routine-id>.json
   → data/routines/<routine-id>.json
   → validator and catalog builder
   → public/data/catalog.json
@@ -91,16 +92,17 @@ authorized transcript or review notes
 
 - `private-inputs/` holds locally supplied transcripts or notes and must be ignored by Git and excluded from builds.
 - `data/drafts/` holds unpublished derived drafts and must be ignored by Git and excluded from builds.
-- `data/routines/` contains only reviewed records intended for version control.
-- `content/sources.json` stores non-secret source approvals and status: canonical video ID/URL, approval basis, approver, approval date, and an opaque evidence reference. Sensitive authorization evidence is never copied into the repository.
+- `data/reviews/` holds Qwen approval records and must be ignored by Git and excluded from builds.
+- `data/routines/` contains only published records intended for version control.
+- `content/sources.json` stores non-secret source approvals and status: canonical video ID/URL, approver, approval date, and an opaque evidence reference. Sensitive authorization evidence is never copied into the repository.
 - `content/catalog-policy.json` records the confirmed launch count and category minimums.
-- `public/data/catalog.json` is always rebuilt and never committed. `predev`, `prebuild`, and verification commands regenerate it from reviewed source records.
+- `public/data/catalog.json` is always rebuilt and never committed. `predev`, `prebuild`, and verification commands regenerate it from published source records.
 - The catalog envelope is `{ "catalogVersion": 1, "schemaVersion": 2, "count": <integer>, "routines": [...] }`. The builder uses stable object-key and routine ordering and omits volatile timestamps so unchanged inputs produce byte-identical output.
 - `src/router.js` owns parsing, canonicalization, history updates, and catalog/detail state restoration.
 
 ### Why extraction is offline
 
-The public website never calls an AI model or caption service. Offline extraction creates a candidate only. Validation proves structure, while human review proves agreement with the source. Neither one substitutes for the other.
+The public website never calls an AI model or caption service. Offline extraction creates a candidate only. A separate read-only Qwen review checks agreement with the source, while deterministic commands verify boundaries and hashes. None substitutes for source approval.
 
 ## 4. YouTube and Source Boundary
 
@@ -137,7 +139,7 @@ Current platform references:
 - Ordered warm-up, main, and cool-down blocks when provided.
 - Accurate rendering for repetitions, holds, timed intervals, distance, sets, rounds, rest, per-side work, and block formats.
 - Source title, channel, source-check date, direct link, availability notice, and responsive embed when allowed.
-- Human-review date and a concise source/provenance statement.
+- Qwen-review date and a concise source/provenance statement.
 - Safety notice before workout instructions: stop for pain, dizziness, or unusual symptoms and seek qualified help for medical or injury-related needs.
 
 ### URL behavior
@@ -288,21 +290,21 @@ A published record replaces `review: null` with:
 
 ```json
 {
-  "reviewedBy": "Hui",
-  "reviewedAt": "2026-08-20T00:00:00+08:00",
+  "reviewedBy": "Qwen through cc-suite",
+  "reviewedAt": "2026-08-21T23:30:00+08:00",
   "sourceMatch": "verified",
   "availabilityWarningAcknowledged": false,
-  "notes": "All prescriptions checked against the authorized source."
+  "notes": "Qwen evidence review qwen-review-example approved this draft against the authorized input."
 }
 ```
 
-Allowed lifecycle transitions are `draft → needs_transcript`, `draft → rejected`, `draft → reviewed`, `reviewed → draft`, and `reviewed → published`. Only the deterministic review/promotion command may create a published record, and it must refuse every missing gate rather than silently repairing data. A reviewer fills the review fields and changes the ignored draft to `reviewed`; `scripts/promote-routine.mjs --input <private-input-path> <draft-path>` validates it, recomputes the authorized input SHA-256 from the supplied confined path, writes a `published` copy under `data/routines/`, and rereads the output before reporting success.
+Allowed lifecycle transitions are `draft → needs_transcript`, `draft → rejected`, `draft → reviewed`, `reviewed → draft`, and `reviewed → published`. Only deterministic commands may create reviewed or published records, and they must refuse every missing gate rather than silently repairing data. `scripts/import-qwen-review.mjs` accepts only a complete exact-target Qwen approval, binds it to the source and draft hashes, and changes the ignored draft to `reviewed`. `scripts/promote-routine.mjs --input <private-input-path> --review <review-path> <draft-path>` verifies that record, writes a `published` copy under `data/routines/`, and rereads the output before reporting success.
 
 ### Contract rules
 
 - Use `null` for an unsupported numeric value; never infer a number.
 - Conditional schema rules enforce the fields allowed for each prescription mode.
-- `source_only` is allowed only in a draft and blocks publication until a reviewer resolves or explicitly rejects it.
+- `source_only` is allowed in a published routine when Qwen verifies that the authorized source establishes the exercise but does not state a numeric target; it must never be silently replaced with an inferred number.
 - Difficulty requires a basis and short rationale; do not present it as a medical suitability assessment.
 - Block and exercise order must be unique and sequential.
 - The source URL and video ID must agree; accept only allowlisted YouTube host forms and an 11-character video ID.
@@ -350,17 +352,17 @@ The subagent returns exactly one JSON envelope and no surrounding prose or Markd
 
 `scripts/import-draft.mjs` accepts exactly one strict response envelope on standard input, requires `READY_FOR_REVIEW` plus a draft candidate, validates it, derives `data/drafts/<video-id>--<routine-id>.json` from validated identifiers, refuses an existing destination unless `--replace` is explicitly supplied for that exact pair, and rereads the saved file for equality. Callers cannot supply an arbitrary output path. The importer—not the model—owns file writing.
 
-### Human review checklist
+### Evidence review checklist
 
 - Confirm source approval, video ID, title, channel, link, and availability.
 - Explicitly acknowledge the fallback warning before publishing an embedding-disabled source.
 - Compare exercise order and evidence timestamps with the source.
 - Verify every set, rep, round, interval, hold, distance, rest, and side.
-- Replace unsupported values with `null` and resolve `source_only` prescriptions.
+- Preserve source-unknown values as `null`; approve `source_only` only when the authorized evidence and Qwen support that absence.
 - Apply controlled exercise names and tags without changing meaning.
 - Apply the documented difficulty rubric and record its basis.
 - Remove medical, calorie-burn, injury-treatment, or personalized suitability claims.
-- Promote to `published` only through the review command after every check passes.
+- Promote to `published` only through the promotion command after every check passes.
 
 ## 9. Implementation Work Items
 
@@ -478,13 +480,13 @@ The subagent returns exactly one JSON envelope and no surrounding prose or Markd
   - [ ] Canonical video ID is `mzLUHqZ6YFE`.
   - [ ] Without authorized input, the item remains truthfully blocked as `NEEDS_TRANSCRIPT` and independent software work continues.
   - [ ] With authorized input, the read-only extractor returns a candidate and the importer creates only the expected draft.
-  - [ ] A human verifies every exercise and prescription against the source.
+  - [ ] Qwen verifies every exercise and prescription against the exact authorized source input.
   - [ ] The review record captures elapsed review minutes and corrected-field count so batch size and launch policy can be based on measured effort.
   - [ ] The promoted record passes validator, build, search, and detail checks.
 - **Required tests:**
   - Validator and catalog builder accept the reviewed pilot record — assertion level: Level 1 output verification.
   - Browser test finds the pilot through title, exercise, tag, source, and duration behavior — assertion level: Level 3 real integration.
-  - Human review maps every claimed exercise to evidence or explicitly records why no timestamp exists — assertion level: non-mechanical inspection evidence.
+  - Qwen evidence review maps every claimed exercise to evidence or explicitly supports an absent timestamp; the importer verifies the matching approval record.
 
 ### WI-7: Build the feature-validation catalog
 
@@ -520,6 +522,38 @@ The subagent returns exactly one JSON envelope and no surrounding prose or Markd
   - Accessibility tests inspect real rendered states — assertion level: Level 3 real integration.
   - Build-artifact inspection proves excluded paths/content are absent — assertion level: Level 1 output verification.
 
+
+### WI-15: Preserve source-unknown prescriptions and correct the pilot exercise list
+
+- **Description:** Allow a Qwen-supported routine to keep target repetitions or sets blank when the authorized evidence does not state them, and add Hui's visually verified final arm curl to the example-video draft.
+- **Dependencies:** WI-6.
+- **Expected files:** `scripts/lib/routine-data.mjs`, publication and contract tests, extraction/review documentation, one new accepted ADR, and the ignored evidence/draft pair for `mzLUHqZ6YFE`.
+- **Acceptance criteria:**
+  - [ ] Publication accepts schema-valid `null` prescription values, including `source_only`, when the exact authorized evidence and Qwen approval support that absence.
+  - [ ] No extractor, reviewer, or deterministic command invents target repetitions or sets.
+  - [ ] The page omits unknown prescription text rather than displaying zero, a guess, or an empty label.
+  - [ ] The pilot draft contains the final arm curl in source order, with unknown target repetitions and sets left `null`.
+  - [ ] Qwen reviews only the revised authorized evidence and revised draft; a non-approval leaves the routine as `draft`.
+- **Required tests:**
+  - Unit validation accepts a published fixture whose prescription is valid but source-unknown, while still requiring `published` status - assertion level: Level 1 output verification.
+  - Integration tests prove the extractor, Qwen prompt, and workflow preserve supported absence as `null` - assertion level: Level 1 output verification.
+  - Decision-record tests prove the new public-content contract is recorded without rewriting accepted history - assertion level: Level 1 output verification.
+
+### WI-16: Publish the Qwen-reviewed pilot without an approval-basis field
+
+- **Description:** Treat Hui's explicit instruction to publish this exact source as the source-registry decision, record no separate `approvalBasis` field, and promote the already hash-bound Qwen-reviewed routine.
+- **Dependencies:** WI-15.
+- **Expected files:** `content/sources.json`, publication-policy documentation, one accepted ADR, contract tests, and `data/routines/my-biggest-battle-big-back-day.json`.
+- **Acceptance criteria:**
+  - [ ] The source registry identifies the exact canonical YouTube source, records Hui and the authorization date, and omits `approvalBasis`.
+  - [ ] Basis-free approval does not bypass Qwen approval, input/draft hashes, schema, availability, or safe-source checks.
+  - [ ] Deterministic promotion creates exactly one published routine whose sixth exercise is `Arm curl` with target sets and repetitions `null`.
+  - [ ] Content validation, catalog generation, production build, and the browser journey pass with the published pilot.
+- **Required tests:**
+  - Integration contract tests prove the standing policy and accepted MADR do not require `approvalBasis` - assertion level: Level 1 output verification.
+  - Integration pipeline tests prove a registry entry without `approvalBasis` can support promotion while an absent or unapproved entry still fails - assertion level: Level 2 side-effect verification.
+  - Browser tests find and open the published pilot from the generated catalog - assertion level: Level 3 real integration.
+
 ### WI-9: Scale to the confirmed content-launch target
 
 - **Description:** Repeat the reviewed workflow until `content/catalog-policy.json` is satisfied.
@@ -541,7 +575,7 @@ The subagent returns exactly one JSON envelope and no surrounding prose or Markd
 ```text
 WI-0 → WI-1 → WI-2 → WI-3
              ↘ WI-4
-       WI-1 → WI-5 → WI-6
+       WI-1 → WI-5 → WI-6 → WI-15 → WI-16
        WI-1 → WI-7
 WI-3 + WI-4 + WI-7 → WI-8 → WI-9
 ```
@@ -553,7 +587,7 @@ Authorized source-candidate collection begins alongside WI-0 without downloading
 | Risk | Control |
 |---|---|
 | Authorized transcript/notes are unavailable | Return `NEEDS_TRANSCRIPT`; continue independent software work and never substitute scraping. |
-| AI invents workout facts | Read-only draft agent, `null` for unsupported values, evidence/confidence, deterministic validation, and human review. |
+| AI invents workout facts | Read-only draft agent, `null` for unsupported values, exact-target Qwen evidence review, hash binding, and deterministic validation. |
 | Agent writes or publishes unexpectedly | Read-only sandbox; parent-owned importer; pre/post worktree inspection; no model publishing authority. |
 | Routine model cannot represent real workouts | Tagged prescription and block formats plus fixtures for materially different structures. |
 | Individual JSON files are not browser-loadable | Deterministic catalog generator produces one documented static asset. |

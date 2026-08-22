@@ -1,5 +1,6 @@
 ---
-status: accepted
+status: superseded
+superseded-by: 0006-use-qwen-evidence-review-for-routines.md
 date: 2026-08-21
 decision-makers: Hui
 consulted: Qwen Code through cc-suite; cto

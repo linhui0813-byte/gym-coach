@@ -8,7 +8,10 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text", "json-summary", "lcov"],
       reportsDirectory: "coverage-integration",
-      include: ["scripts/lib/content-pipeline.mjs"]
+      include: [
+        "scripts/lib/content-pipeline.mjs",
+        "scripts/lib/youtube-collector.mjs"
+      ]
     }
   }
 });

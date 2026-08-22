@@ -44,8 +44,12 @@ Keep at most three proposed ADRs awaiting review. Do not store transcripts, cred
 | [0000](0000-use-madr.md) | accepted | Use MADR 4.0.0 for significant decisions |
 | [0001](0001-use-static-vite-client-architecture.md) | accepted | Use a static Vite and vanilla JavaScript client architecture |
 | [0002](0002-build-catalog-from-reviewed-json.md) | accepted | Build the public catalog deterministically from reviewed JSON |
-| [0003](0003-keep-fitness-extraction-read-only.md) | accepted | Keep fitness extraction read-only and draft-only |
+| [0003](0003-keep-fitness-extraction-read-only.md) | superseded | Keep fitness extraction read-only and draft-only |
 | [0004](0004-enforce-source-and-embed-security-boundaries.md) | accepted | Enforce source, rendering, and embed security boundaries |
+| [0005](0005-capture-official-youtube-transcripts-with-ego-browser.md) | proposed | Capture official YouTube transcripts with Ego Browser |
+| [0006](0006-use-qwen-evidence-review-for-routines.md) | accepted | Use fail-closed Qwen evidence review instead of mandatory human routine review |
+| [0007](0007-preserve-source-unknown-prescriptions.md) | accepted | Preserve source-unknown target repetitions and sets as blank values |
+| [0008](0008-accept-explicit-publication-without-approval-basis.md) | accepted | Accept an exact publication instruction without an approval-basis field |
 
 ## Future decision triggers
 

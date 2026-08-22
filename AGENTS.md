@@ -8,10 +8,14 @@
 ## Architecture and content boundaries
 
 * Keep the public application static: Vite, semantic HTML, CSS, and modular vanilla JavaScript. The browser uses no backend, database, account system, or runtime AI service.
-* Treat reviewed files under `data/routines/` as the public-content source of truth. Regenerate `public/data/catalog.json`; never edit or commit it as source data.
-* Keep `private-inputs/` and `data/drafts/` outside Git and production builds.
-* Keep fitness extraction draft-only. The read-only extractor returns one candidate envelope; deterministic import, human source review, and promotion control publication.
-* Publish only source-approved, schema-valid, human-reviewed routines. Unsupported facts remain `null`; missing authorized input remains `NEEDS_TRANSCRIPT`.
+* Treat published files under `data/routines/` as the public-content source of truth. Regenerate `public/data/catalog.json`; never edit or commit it as source data.
+* Keep `private-inputs/`, `data/drafts/`, and `data/reviews/` outside Git and production builds.
+* Keep fitness extraction draft-only. The read-only extractor returns one candidate envelope; deterministic import, Qwen evidence review, and promotion control publication.
+* When Hui requests extraction for an exact source, import a valid candidate and then send exactly the authorized input and imported draft to Qwen through `cc-suite` for one read-only review. This authorizes no other files, retries, or publication.
+* Accept a Qwen approval only through `npm run review:accept`. The command must verify the completed job, exact read targets, strict review output, source evidence, and content hashes.
+* If Qwen rejects, escalates, is unavailable, reads an unexpected target, or cannot support every claimed fact or supported absence, keep the routine as `draft`. Do not use a human reviewer as a fallback.
+* Publish only source-approved, schema-valid routines bound to a completed Qwen approval record. Unknown target sets or repetitions remain `null` and may pass only when the exact evidence and Qwen support that absence; never invent them. Missing authorized input remains `NEEDS_TRANSCRIPT`.
+* Hui's explicit instruction to publish an exact source is sufficient for the source-registry decision. Record the exact canonical identity, `status: approved`, Hui, the date, and an opaque evidence reference; do not require an `approvalBasis` field. Extraction or Qwen review alone never implies publication approval.
 * Keep feature readiness separate from content-launch readiness. Neither state authorizes deployment.
 
 ## Repository map
@@ -43,6 +47,7 @@ npm run test:unit:coverage
 npm run test:integration:coverage
 npm run test:e2e
 npm run content:validate
+npm run review:accept
 ```
 
 Use the project-local TDD Guardian for code behavior changes. Start with a failing test, run the narrowest proving lane, and keep its enforcement switches off unless Hui explicitly enables them.

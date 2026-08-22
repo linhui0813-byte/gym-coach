@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import {
+  acceptQwenReview,
   buildCatalog,
   importDraft,
   promoteRoutine,
@@ -43,6 +44,67 @@ async function workspace() {
   return { rootDir, inputPath };
 }
 
+const QWEN_CHECK_NAMES = [
+  "sourceIdentity",
+  "routineMetadata",
+  "exerciseOrder",
+  "exerciseIdentity",
+  "prescriptions",
+  "timestamps",
+  "movementCues",
+  "safety"
+];
+
+function qwenWrapper(candidate) {
+  const draftTarget = `data/drafts/${VIDEO_ID}--${candidate.id}.json`;
+  const result = {
+    reviewSchemaVersion: 1,
+    verdict: "approve",
+    summary: "Every candidate field is supported by the authorized notes.",
+    checks: Object.fromEntries(QWEN_CHECK_NAMES.map((name) => [name, "supported"])),
+    exerciseChecks: candidate.blocks
+      .flatMap((block) => block.exercises)
+      .map(({ order, name }) => ({
+        order,
+        name,
+        status: "supported",
+        evidenceRef: "00:10-00:40",
+        note: "The authorized notes support this exercise."
+      })),
+    blockedReasons: []
+  };
+  return {
+    jobId: `qwen-review-${candidate.id}`,
+    status: "completed",
+    rawOutput: JSON.stringify(result),
+    attempts: [{
+      attempt: 1,
+      purpose: "review",
+      outcome: "completed",
+      toolBoundaryVerified: true,
+      toolCalls: [
+        { name: "read_file", path: "private-inputs/fixture-notes.txt" },
+        { name: "read_file", path: draftTarget }
+      ]
+    }],
+    targetsVerified: true
+  };
+}
+
+async function acceptCandidate({ rootDir, inputPath, candidate }) {
+  const draftPath = join(rootDir, "data", "drafts", `${VIDEO_ID}--${candidate.id}.json`);
+  await mkdir(join(rootDir, "data", "drafts"), { recursive: true });
+  await writeFile(draftPath, JSON.stringify(candidate, null, 2));
+  const accepted = await acceptQwenReview({
+    rootDir,
+    draftPath,
+    inputPath,
+    wrapperText: JSON.stringify(qwenWrapper(candidate)),
+    reviewedAt: "2026-08-21T23:30:00+08:00"
+  });
+  return { draftPath, reviewPath: join(rootDir, accepted.reviewRelativePath) };
+}
+
 describe("content pipeline", () => {
   it("imports one strict draft to the derived confined destination", async () => {
     const { rootDir } = await workspace();
@@ -73,48 +135,135 @@ describe("content pipeline", () => {
   it("promotes only a reviewed draft whose authorized input hash matches", async () => {
     const { rootDir, inputPath } = await workspace();
     const inputSha256 = createHash("sha256").update(INPUT_TEXT).digest("hex");
-    const reviewed = routineFixture({ status: "reviewed", id: "promoted-routine", inputSha256 });
-    const draftPath = join(rootDir, "data", "drafts", `${VIDEO_ID}--promoted-routine.json`);
-    await mkdir(join(rootDir, "data", "drafts"), { recursive: true });
-    await writeFile(draftPath, JSON.stringify(reviewed, null, 2));
+    const candidate = routineFixture({ id: "promoted-routine", inputSha256 });
+    const { draftPath, reviewPath } = await acceptCandidate({
+      rootDir,
+      inputPath,
+      candidate
+    });
 
-    const result = await promoteRoutine({ rootDir, draftPath, inputPath });
+    const result = await promoteRoutine({ rootDir, draftPath, inputPath, reviewPath });
     const published = JSON.parse(await readFile(join(rootDir, result.relativePath), "utf8"));
 
     expect(result.relativePath).toBe("data/routines/promoted-routine.json");
     expect(published.status).toBe("published");
+    expect(published.review.reviewedBy).toBe("Qwen through cc-suite");
     expect(published.provenance.inputSha256).toBe(inputSha256);
+  });
+
+  it("promotes an explicitly approved source without an approvalBasis field", async () => {
+    const { rootDir, inputPath } = await workspace();
+    const registry = sourceRegistry();
+    delete registry.sources[0].approvalBasis;
+    await writeFile(
+      join(rootDir, "content", "sources.json"),
+      JSON.stringify(registry, null, 2)
+    );
+    const inputSha256 = createHash("sha256").update(INPUT_TEXT).digest("hex");
+    const candidate = routineFixture({ id: "basis-free-source", inputSha256 });
+    const { draftPath, reviewPath } = await acceptCandidate({
+      rootDir,
+      inputPath,
+      candidate
+    });
+
+    const result = await promoteRoutine({ rootDir, draftPath, inputPath, reviewPath });
+    const published = JSON.parse(await readFile(join(rootDir, result.relativePath), "utf8"));
+    const storedRegistry = JSON.parse(
+      await readFile(join(rootDir, "content", "sources.json"), "utf8")
+    );
+
+    expect(Object.hasOwn(storedRegistry.sources[0], "approvalBasis")).toBe(false);
+    expect(published).toMatchObject({
+      id: "basis-free-source",
+      status: "published"
+    });
+  });
+
+  it("promotes a Qwen-supported exercise whose source omits target sets and repetitions", async () => {
+    const { rootDir, inputPath } = await workspace();
+    const inputSha256 = createHash("sha256").update(INPUT_TEXT).digest("hex");
+    const candidate = routineFixture({ id: "source-unknown-prescription", inputSha256 });
+    candidate.blocks[0].exercises[0].prescription = {
+      mode: "source_only",
+      value: null,
+      unit: null,
+      sets: null,
+      perSide: false
+    };
+    const { draftPath, reviewPath } = await acceptCandidate({
+      rootDir,
+      inputPath,
+      candidate
+    });
+
+    const result = await promoteRoutine({ rootDir, draftPath, inputPath, reviewPath });
+    const published = JSON.parse(await readFile(join(rootDir, result.relativePath), "utf8"));
+
+    expect(result.relativePath).toBe("data/routines/source-unknown-prescription.json");
+    expect(published.blocks[0].exercises[0].prescription).toEqual({
+      mode: "source_only",
+      value: null,
+      unit: null,
+      sets: null,
+      perSide: false
+    });
   });
 
   it("rejects promotion when the recomputed authorized input hash differs", async () => {
     const { rootDir, inputPath } = await workspace();
-    const reviewed = routineFixture({ status: "reviewed", id: "bad-hash" });
-    const draftPath = join(rootDir, "data", "drafts", `${VIDEO_ID}--bad-hash.json`);
-    await mkdir(join(rootDir, "data", "drafts"), { recursive: true });
-    await writeFile(draftPath, JSON.stringify(reviewed, null, 2));
+    const inputSha256 = createHash("sha256").update(INPUT_TEXT).digest("hex");
+    const candidate = routineFixture({ id: "bad-hash", inputSha256 });
+    const { draftPath, reviewPath } = await acceptCandidate({
+      rootDir,
+      inputPath,
+      candidate
+    });
+    await writeFile(inputPath, "00:10 Changed evidence after Qwen review.");
 
-    await expect(promoteRoutine({ rootDir, draftPath, inputPath })).rejects.toThrow(
-      "INPUT_HASH_MISMATCH: provenance.inputSha256 does not match the supplied authorized input"
+    await expect(promoteRoutine({ rootDir, draftPath, inputPath, reviewPath })).rejects.toThrow(
+      "INPUT_HASH_MISMATCH: draft and review must match the supplied authorized input"
     );
   });
 
   it("rejects missing, escaped, unreviewed, and unexpected promotion inputs", async () => {
     const { rootDir, inputPath } = await workspace();
     await mkdir(join(rootDir, "data", "drafts"), { recursive: true });
+    await mkdir(join(rootDir, "data", "reviews"), { recursive: true });
     const outsidePath = join(rootDir, "outside.json");
     await writeFile(outsidePath, "{}");
+    const dummyReviewPath = join(rootDir, "data", "reviews", "dummy.json");
+    await writeFile(dummyReviewPath, "{}");
 
     await expect(promoteRoutine({ rootDir })).rejects.toThrow(
-      "PROMOTION_USAGE: draftPath and inputPath are required"
+      "PROMOTION_USAGE: draftPath, inputPath, and reviewPath are required"
     );
-    await expect(promoteRoutine({ rootDir, draftPath: outsidePath, inputPath })).rejects.toThrow(
+    await expect(promoteRoutine({
+      rootDir,
+      draftPath: outsidePath,
+      inputPath,
+      reviewPath: dummyReviewPath
+    })).rejects.toThrow(
       "DRAFT_PATH_INVALID: path must stay under data/drafts/"
     );
 
     const unreviewed = routineFixture({ id: "unreviewed" });
     const unreviewedPath = join(rootDir, "data", "drafts", `${VIDEO_ID}--unreviewed.json`);
     await writeFile(unreviewedPath, JSON.stringify(unreviewed));
-    await expect(promoteRoutine({ rootDir, draftPath: unreviewedPath, inputPath })).rejects.toThrow(
+    await expect(promoteRoutine({
+      rootDir,
+      draftPath: unreviewedPath,
+      inputPath,
+      reviewPath: outsidePath
+    })).rejects.toThrow(
+      "REVIEW_PATH_INVALID: path must stay under data/reviews/"
+    );
+    await expect(promoteRoutine({
+      rootDir,
+      draftPath: unreviewedPath,
+      inputPath,
+      reviewPath: dummyReviewPath
+    })).rejects.toThrow(
       "PROMOTION_BLOCKED: draft status must be reviewed"
     );
 
@@ -122,7 +271,12 @@ describe("content pipeline", () => {
     const reviewed = routineFixture({ status: "reviewed", id: "wrong-name", inputSha256 });
     const wrongPath = join(rootDir, "data", "drafts", "unexpected.json");
     await writeFile(wrongPath, JSON.stringify(reviewed));
-    await expect(promoteRoutine({ rootDir, draftPath: wrongPath, inputPath })).rejects.toThrow(
+    await expect(promoteRoutine({
+      rootDir,
+      draftPath: wrongPath,
+      inputPath,
+      reviewPath: dummyReviewPath
+    })).rejects.toThrow(
       `DRAFT_PATH_INVALID: expected data/drafts/${VIDEO_ID}--wrong-name.json`
     );
   });
@@ -132,23 +286,33 @@ describe("content pipeline", () => {
     await writeFile(inputPath, "Authorized observation without a timestamp.");
     const inputText = await readFile(inputPath);
     const inputSha256 = createHash("sha256").update(inputText).digest("hex");
-    const reviewed = routineFixture({ status: "reviewed", id: "manual-review", inputSha256 });
-    reviewed.provenance.inputType = "manual_observation";
-    const draftPath = join(rootDir, "data", "drafts", `${VIDEO_ID}--manual-review.json`);
-    await mkdir(join(rootDir, "data", "drafts"), { recursive: true });
-    await writeFile(draftPath, JSON.stringify(reviewed));
+    const candidate = routineFixture({ id: "manual-review", inputSha256 });
+    candidate.provenance.inputType = "manual_observation";
+    const { draftPath, reviewPath } = await acceptCandidate({
+      rootDir,
+      inputPath,
+      candidate
+    });
 
-    await expect(promoteRoutine({ rootDir, draftPath, inputPath })).rejects.toThrow(
+    await expect(promoteRoutine({ rootDir, draftPath, inputPath, reviewPath })).rejects.toThrow(
       "PROMOTION_BLOCKED: manual_observation requires timestamped reviewer notes"
     );
 
-    await writeFile(inputPath, INPUT_TEXT);
-    reviewed.provenance.inputType = "authorized_notes";
-    reviewed.provenance.inputSha256 = createHash("sha256").update(INPUT_TEXT).digest("hex");
-    await writeFile(draftPath, JSON.stringify(reviewed));
-    await writeFile(join(rootDir, "data", "routines", "manual-review.json"), "{}");
-    await expect(promoteRoutine({ rootDir, draftPath, inputPath })).rejects.toThrow(
-      "PUBLISHED_EXISTS: data/routines/manual-review.json"
+    const collision = await workspace();
+    const collisionSha = createHash("sha256").update(INPUT_TEXT).digest("hex");
+    const collisionCandidate = routineFixture({ id: "collision-review", inputSha256: collisionSha });
+    const accepted = await acceptCandidate({
+      rootDir: collision.rootDir,
+      inputPath: collision.inputPath,
+      candidate: collisionCandidate
+    });
+    await writeFile(join(collision.rootDir, "data", "routines", "collision-review.json"), "{}");
+    await expect(promoteRoutine({
+      rootDir: collision.rootDir,
+      inputPath: collision.inputPath,
+      ...accepted
+    })).rejects.toThrow(
+      "PUBLISHED_EXISTS: data/routines/collision-review.json"
     );
   });
 
@@ -212,6 +376,26 @@ describe("content pipeline", () => {
     await expect(validateRepository({ rootDir: malformed.rootDir })).rejects.toThrow(
       /ROUTINE_INVALID: data\/routines\/broken.json: ROUTINE_JSON_INVALID:/
     );
+  });
+
+  it("accepts the controlled vocabulary needed for an observed machine hypertrophy routine", async () => {
+    const { rootDir } = await workspace();
+    const projectVocabulary = await readFile(resolve("content/vocabularies.json"), "utf8");
+    await writeFile(join(rootDir, "content", "vocabularies.json"), projectVocabulary);
+    const routine = routineFixture({
+      status: "published",
+      id: "machine-back-day",
+      goals: ["hypertrophy"],
+      equipment: ["back-extension-bench", "cable-machine", "plate-loaded-machine"]
+    });
+    await writeFile(
+      join(rootDir, "data", "routines", "machine-back-day.json"),
+      JSON.stringify(routine)
+    );
+
+    await expect(validateRepository({ rootDir })).resolves.toMatchObject({
+      report: { routineCount: 1 }
+    });
   });
 
   it("fails launch policy validation until a confirmed target is satisfied", async () => {

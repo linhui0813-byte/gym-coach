@@ -18,6 +18,8 @@
     "test:integration:coverage": "vitest run --config vitest.integration.config.mjs --coverage",
     "test:e2e": "playwright test --project=chromium",
     "draft:import": "node scripts/import-draft.mjs",
+    "review:accept": "node scripts/import-qwen-review.mjs",
+    "youtube:collect": "node scripts/collect-youtube-transcript.mjs",
     "routine:promote": "node scripts/promote-routine.mjs",
     "content:validate": "node scripts/validate-routines.mjs",
     "catalog:build": "node scripts/build-catalog.mjs"

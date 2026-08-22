@@ -95,23 +95,29 @@ describe("routine data contract", () => {
     );
   });
 
-  it("requires published status and resolved numeric prescriptions at publication", () => {
+  it("requires published status but preserves source-unknown prescriptions", () => {
     const reviewed = routineFixture({ status: "reviewed" });
-    const unresolved = routineFixture({ status: "published" });
-    unresolved.blocks[0].exercises[0].prescription = {
+    const sourceOnly = routineFixture({ status: "published" });
+    sourceOnly.blocks[0].exercises[0].prescription = {
       mode: "source_only",
       value: null,
       unit: null,
       sets: null,
       perSide: false
     };
+    const missingRepetitions = routineFixture({ status: "published" });
+    missingRepetitions.blocks[0].exercises[0].prescription.value = null;
+    missingRepetitions.blocks[0].exercises[0].prescription.sets = null;
 
     expect(() => validateRoutine(reviewed, { publication: true })).toThrow(
       "PUBLICATION_BLOCKED: status must be published"
     );
-    expect(() => validateRoutine(unresolved, { publication: true })).toThrow(
-      "PUBLICATION_BLOCKED: unresolved prescription for exercise Goblet squat"
-    );
+    expect(
+      validateRoutine(sourceOnly, { publication: true })
+    ).toEqual(sourceOnly);
+    expect(
+      validateRoutine(missingRepetitions, { publication: true })
+    ).toEqual(missingRepetitions);
   });
 
   it("fails each strict envelope guard with a stable error", () => {

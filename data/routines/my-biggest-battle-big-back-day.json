@@ -1,0 +1,191 @@
+{
+  "blocks": [
+    {
+      "durationSeconds": null,
+      "exercises": [
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "medium",
+            "endSeconds": 378,
+            "startSeconds": 2
+          },
+          "name": "Plate-loaded unilateral lat pulldown",
+          "notes": "Sit at the plate-loaded machine and pull one independent overhead handle down at a time.",
+          "order": 1,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": true,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "medium",
+            "endSeconds": 766,
+            "startSeconds": 503
+          },
+          "name": "Plate-loaded high row",
+          "notes": "Row the high handles toward the torso while keeping the chest supported; pull back and drive.",
+          "order": 2,
+          "prescription": {
+            "mode": "reps",
+            "perSide": false,
+            "sets": 3,
+            "unit": "reps",
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 1120,
+            "startSeconds": 769
+          },
+          "name": "Seated low cable row",
+          "notes": "Sit at the low cable station and pull the handle toward the torso.",
+          "order": 3,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "medium",
+            "endSeconds": 1308,
+            "startSeconds": 1223
+          },
+          "name": "Plate-loaded chest-supported row",
+          "notes": "Row on the plate-loaded machine with the chest supported.",
+          "order": 4,
+          "prescription": {
+            "mode": "reps",
+            "perSide": false,
+            "sets": 1,
+            "unit": "reps",
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [
+            "Prodigy extensions"
+          ],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 1638,
+            "startSeconds": 1314
+          },
+          "name": "45-degree back extension",
+          "notes": "Flex and extend the trunk on a 45-degree back-extension bench.",
+          "order": 5,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "medium",
+            "endSeconds": 1662,
+            "startSeconds": 1650
+          },
+          "name": "Arm curl",
+          "notes": null,
+          "order": 6,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        }
+      ],
+      "format": "other",
+      "formatConfig": {
+        "description": "Six exercises in observed order; exact block repeats and source-unknown prescription targets remain blank.",
+        "kind": "other"
+      },
+      "name": "Observed back and arm workout",
+      "order": 1,
+      "phase": "main",
+      "repeatCount": null,
+      "restBetweenRoundsSeconds": null
+    }
+  ],
+  "difficulty": {
+    "basis": "reviewer_rubric",
+    "level": "advanced",
+    "notes": "Inferred from heavy machine loading and assisted high-effort repetitions."
+  },
+  "durationMinutes": 29,
+  "equipment": [
+    "plate-loaded-machine",
+    "cable-machine",
+    "back-extension-bench"
+  ],
+  "goals": [
+    "hypertrophy"
+  ],
+  "id": "my-biggest-battle-big-back-day",
+  "muscleGroups": [
+    "back",
+    "shoulders",
+    "biceps"
+  ],
+  "provenance": {
+    "extractedAt": "2026-08-22T11:17:08+08:00",
+    "extractorVersion": "routine-extractor-v1",
+    "inputSha256": "7ee05509a1baeca115fa8c5ed5b13276a17891ea5e9aa42a73ea1201a1f8c7d5",
+    "inputType": "manual_observation",
+    "warnings": [
+      "This input is AI-assisted draft evidence and has not received Qwen evidence approval or source approval.",
+      "Hypertrophy and advanced difficulty are reviewer-rubric inferences, not source-stated facts.",
+      "Exact block repeats, rest periods, and unknown target sets or repetitions remain null.",
+      "The high-row observation supports three sets, but repetitions remain unresolved.",
+      "The chest-supported-row observation supports one working set, but counted assisted repetitions were not treated as a target.",
+      "Hui visually verified the final arm curl; its exact variation, equipment, target sets, and target repetitions are not established.",
+      "Several exercise names are visual naming observations rather than source-stated names."
+    ]
+  },
+  "review": {
+    "availabilityWarningAcknowledged": false,
+    "notes": "Qwen evidence review qwen-review-mt3t7i9e-36wdju approved this draft against the authorized input.",
+    "reviewedAt": "2026-08-22T03:24:15.544Z",
+    "reviewedBy": "Qwen through cc-suite",
+    "sourceMatch": "verified"
+  },
+  "schemaVersion": 2,
+  "source": {
+    "availability": "available",
+    "channelName": "Keone prodigy",
+    "checkedAt": "2026-08-21",
+    "platform": "youtube",
+    "url": "https://www.youtube.com/watch?v=mzLUHqZ6YFE",
+    "videoId": "mzLUHqZ6YFE",
+    "videoTitle": "My Biggest Battle is Against Myself | Big Back Day"
+  },
+  "status": "published",
+  "summary": "An observed upper-body workout with five back-focused exercises followed by an arm curl.",
+  "title": "My Biggest Battle is Against Myself | Big Back Day",
+  "workoutType": "upper-body"
+}

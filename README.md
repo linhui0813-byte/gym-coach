@@ -2,7 +2,7 @@
 
 Gym Coach is a static, responsive routine catalog built with vanilla HTML, CSS, JavaScript, and Vite. Users can browse reviewed routines, search with ordinary keywords and duration phrases, combine filters, and open source-attributed routine details.
 
-The software is implemented, but the public catalog is intentionally empty until authorized source material has been extracted, human-reviewed, and promoted. An empty catalog is not a launch-ready catalog.
+The public catalog contains one extracted, Qwen-reviewed, deterministically promoted pilot routine. Feature validation still requires three routines with materially different workout structures, so one published pilot is not a launch-ready catalog.
 
 ## Requirements and setup
 
@@ -27,20 +27,22 @@ npm run test:integration:coverage
 npm run test:e2e
 npm run content:validate
 npm run catalog:build
+npm run youtube:collect -- --url 'https://www.youtube.com/watch?v=<video-id>'
 ```
 
 Content-maintenance commands are described in [docs/content-workflow.md](docs/content-workflow.md):
 
 ```sh
 npm run draft:import < /path/to/local-envelope.json
-npm run routine:promote -- --input private-inputs/<authorized-file> data/drafts/<video-id>--<routine-id>.json
+npm run review:accept -- --input private-inputs/<authorized-file> data/drafts/<video-id>--<routine-id>.json < /path/to/cc-suite-wrapper.json
+npm run routine:promote -- --input private-inputs/<authorized-file> --review data/reviews/<video-id>--<routine-id>.json data/drafts/<video-id>--<routine-id>.json
 ```
 
 ## Generated data
 
 Reviewed routine files under `data/routines/` are the public-content source of truth. `npm run catalog:build` validates and compiles them into `public/data/catalog.json`. That generated file is ignored by Git and is rebuilt before development and production builds. Unchanged inputs must produce byte-identical output.
 
-`private-inputs/`, `data/drafts/`, test output, coverage output, local TDD state, environment files, and backups are ignored and must never enter production assets.
+`private-inputs/`, `data/drafts/`, `data/reviews/`, test output, coverage output, local TDD state, environment files, and backups are ignored and must never enter production assets.
 
 ## Search semantics
 
@@ -54,17 +56,19 @@ Search is deterministic and runs entirely in the browser. It covers routine titl
 
 ## Source and review policy
 
-Only approved YouTube sources with authorized captions, transcripts, or reviewer-authored timestamped notes may enter the workflow. The project does not download video or audio, scrape unofficial captions, or call AI at website runtime.
+Only approved YouTube sources with authorized captions, transcripts, or reviewer-authored timestamped notes may enter the workflow. For an exact user-approved source, the optional Ego Browser collector can save the official transcript shown on the YouTube page under ignored `private-inputs/`. The project does not download video, audio, or screenshots, scrape unofficial captions, or call AI at website runtime.
 
-The project-local `routine_extractor` agent is read-only. It returns one untrusted draft envelope and cannot write or publish files. Unsupported facts remain `null`. A deterministic importer validates the envelope, then Hui or a trusted reviewer checks every exercise and prescription against the authorized source. Only the promotion command may create a published record.
+The project-local `routine_extractor` agent is read-only. It returns one untrusted draft envelope and cannot write or publish files. Unsupported target sets or repetitions remain `null` and render as omitted text; no extractor or reviewer may invent them. After deterministic import, Codex sends exactly the authorized input and imported draft to Qwen through `cc-suite` for one read-only evidence review. No human routine review is required.
 
-The example video remains `NEEDS_TRANSCRIPT` until authorized source input is supplied. Do not replace missing evidence with invented workout details.
+The deterministic review importer accepts only a completed, exact-target Qwen approval in which every required check and exercise is supported. Rejection, escalation, malformed output, unavailable Qwen, or unexpected file access leaves the routine as `draft`. Source approval remains separate, and only the promotion command may create a published record that matches its Qwen review record.
+
+The example video's transcript, timestamped observation, draft, and Qwen review remain private until every publication gate passes. Qwen approval alone does not approve the source or publish the routine. Do not replace missing evidence with invented workout details.
 
 ## Readiness milestones
 
 ### Feature-ready
 
-Feature-ready requires all software checks plus three human-reviewed routines representing at least three workout structures. It proves catalog, search, filters, URL restoration, detail rendering, accessibility, and static production behavior.
+Feature-ready requires all software checks plus three Qwen-approved routines representing at least three workout structures. It proves catalog, search, filters, URL restoration, detail rendering, accessibility, and static production behavior.
 
 ### Content-launch-ready
 

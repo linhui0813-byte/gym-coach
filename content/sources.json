@@ -1,4 +1,15 @@
 {
   "registryVersion": 1,
-  "sources": []
+  "sources": [
+    {
+      "allowMultipleRoutines": false,
+      "approvedAt": "2026-08-22",
+      "approvedBy": "Hui",
+      "canonicalUrl": "https://www.youtube.com/watch?v=mzLUHqZ6YFE",
+      "evidenceRef": "chat-publication-instruction:2026-08-22",
+      "platform": "youtube",
+      "status": "approved",
+      "videoId": "mzLUHqZ6YFE"
+    }
+  ]
 }

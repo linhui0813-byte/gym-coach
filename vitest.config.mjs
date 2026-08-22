@@ -10,6 +10,7 @@ export default defineConfig({
       reportsDirectory: "coverage",
       include: [
         "scripts/lib/routine-data.mjs",
+        "scripts/lib/youtube-evidence.mjs",
         "src/catalog.js",
         "src/detail.js",
         "src/filters.js",

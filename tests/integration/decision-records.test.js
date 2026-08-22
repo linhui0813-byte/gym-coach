@@ -1,13 +1,24 @@
 import { readFile, readdir } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 
-const decisionFiles = [
+const acceptedDecisionFiles = [
   "0000-use-madr.md",
   "0001-use-static-vite-client-architecture.md",
   "0002-build-catalog-from-reviewed-json.md",
-  "0003-keep-fitness-extraction-read-only.md",
-  "0004-enforce-source-and-embed-security-boundaries.md"
+  "0004-enforce-source-and-embed-security-boundaries.md",
+  "0006-use-qwen-evidence-review-for-routines.md",
+  "0007-preserve-source-unknown-prescriptions.md",
+  "0008-accept-explicit-publication-without-approval-basis.md"
 ];
+const supersededDecisionFiles = [
+  "0003-keep-fitness-extraction-read-only.md"
+];
+const proposedDecisionFile = "0005-capture-official-youtube-transcripts-with-ego-browser.md";
+const expectedDecisionFiles = [
+  ...acceptedDecisionFiles,
+  ...supersededDecisionFiles,
+  proposedDecisionFile
+].sort();
 
 describe("architecture decision record policy", () => {
   it("gives every Codex session concise project and MADR routing instructions", async () => {
@@ -48,14 +59,16 @@ describe("architecture decision record policy", () => {
     expect(template).toContain("## Confirmation");
   });
 
-  it("records only the five approved bootstrap decisions", async () => {
+  it("records accepted, proposed, and superseded decisions", async () => {
     const entries = await readdir("docs/decisions");
-    expect(entries.filter((name) => /^\d{4}-.*\.md$/.test(name)).sort()).toEqual(decisionFiles);
+    expect(entries.filter((name) => /^\d{4}-.*\.md$/.test(name)).sort()).toEqual(
+      expectedDecisionFiles
+    );
 
-    for (const file of decisionFiles) {
+    for (const file of acceptedDecisionFiles) {
       const record = await readFile(`docs/decisions/${file}`, "utf8");
       expect(record).toContain("status: accepted");
-      expect(record).toContain("date: 2026-08-21");
+      expect(record).toMatch(/date: 2026-08-(21|22)/);
       expect(record).toContain("decision-makers: Hui");
       expect(record).toContain("## Context and Problem Statement");
       expect(record).toContain("## Considered Options");
@@ -64,9 +77,46 @@ describe("architecture decision record policy", () => {
       expect(record).toContain("## Confirmation");
     }
 
-    for (const file of decisionFiles.slice(1)) {
+    for (const file of supersededDecisionFiles) {
       const record = await readFile(`docs/decisions/${file}`, "utf8");
-      expect(record).toContain("Ratified retrospectively");
+      expect(record).toContain("status: superseded");
+      expect(record).toContain("superseded-by: 0006-use-qwen-evidence-review-for-routines.md");
     }
+
+    const qwenDecision = await readFile(
+      "docs/decisions/0006-use-qwen-evidence-review-for-routines.md",
+      "utf8"
+    );
+    expect(qwenDecision).toContain("No human routine review is required");
+    expect(qwenDecision).toContain("Qwen through cc-suite");
+    expect(qwenDecision).toContain("fails closed");
+    expect(qwenDecision).toContain("deterministic promotion");
+    expect(qwenDecision).toContain("supersedes: 0003-keep-fitness-extraction-read-only.md");
+    expect(qwenDecision).not.toContain("supersedes: 0002-build-catalog-from-reviewed-json.md");
+
+    const sourceUnknownDecision = await readFile(
+      "docs/decisions/0007-preserve-source-unknown-prescriptions.md",
+      "utf8"
+    );
+    expect(sourceUnknownDecision).toContain("date: 2026-08-22");
+    expect(sourceUnknownDecision).toContain(
+      "Leave target repetitions and sets `null` when the authorized source does not state them"
+    );
+    expect(sourceUnknownDecision).toContain("Qwen-supported absence");
+    expect(sourceUnknownDecision).toContain("Do not invent numeric prescriptions");
+    const publicationDecision = await readFile(
+      "docs/decisions/0008-accept-explicit-publication-without-approval-basis.md",
+      "utf8"
+    );
+    expect(publicationDecision).toContain("date: 2026-08-22");
+    expect(publicationDecision).toContain("Hui's explicit publication instruction");
+    expect(publicationDecision).toContain("No `approvalBasis` field is required");
+    expect(publicationDecision).toContain("does not bypass Qwen evidence approval");
+
+
+    const proposed = await readFile(`docs/decisions/${proposedDecisionFile}`, "utf8");
+    expect(proposed).toContain("status: proposed");
+    expect(proposed).toContain("decision-makers: Hui");
+    expect(proposed).toContain("Ego Browser");
   });
 });

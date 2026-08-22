@@ -150,6 +150,9 @@ function sourceAvailability(routine, sourceSection) {
 
 function renderSource(routine) {
   const section = element("section", { className: "routine-source" });
+  const reviewLabel = routine.review.reviewedBy === "Qwen through cc-suite"
+    ? "Qwen reviewed"
+    : "Reviewed";
   section.append(element("h2", { text: "Source and review" }));
   section.append(
     element("p", {
@@ -165,7 +168,7 @@ function renderSource(routine) {
   section.append(
     element("p", {
       className: "review-note",
-      text: `Human reviewed ${routine.review.reviewedAt.slice(0, 10)} · ${routine.provenance.inputType.replaceAll("_", " ")}`
+      text: `${reviewLabel} ${routine.review.reviewedAt.slice(0, 10)} · ${routine.provenance.inputType.replaceAll("_", " ")}`
     })
   );
   return section;

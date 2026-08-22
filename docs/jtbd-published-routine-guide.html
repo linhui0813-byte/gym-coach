@@ -378,7 +378,7 @@
           </article>
           <article class="card">
             <h3>AI confidence is not the same as proof</h3>
-            <p>Exercise names, repetitions, timing, and rest must be checked by a person before the routine is published.</p>
+            <p>Exercise names, repetitions, timing, and rest must pass Qwen evidence review and deterministic checks before publication.</p>
           </article>
         </div>
       </section>
@@ -399,7 +399,7 @@
           <article class="card answer answer--yes">
             <span class="label label--yes">Yes</span>
             <h3>A short exercise explanation?</h3>
-            <p><strong>Yes.</strong> Keep it to one or two simple sentences that come from the source or a human review.</p>
+            <p><strong>Yes.</strong> Keep it to one or two simple sentences that come from the source and pass Qwen evidence review.</p>
             <p>Do not make up health benefits, injury claims, or extra instructions.</p>
           </article>
           <article class="card answer answer--yes">
@@ -481,9 +481,9 @@
                 <td>Keeps the original creator and source visible.</td>
               </tr>
               <tr>
-                <th scope="row">Human review status</th>
+                <th scope="row">Qwen evidence-review record</th>
                 <td><span class="label label--yes">Save</span></td>
-                <td>Shows that someone checked the routine against the source.</td>
+                <td>Shows that Qwen checked the routine against the authorized source evidence.</td>
               </tr>
               <tr>
                 <th scope="row">One image for every exercise</th>
@@ -498,7 +498,7 @@
               <tr>
                 <th scope="row">AI guesses</th>
                 <td><span class="label label--no">Never publish</span></td>
-                <td>Unknown facts should stay empty until a person can verify them.</td>
+                <td>Unknown facts stay empty unless Qwen evidence review supports the absence; never invent them.</td>
               </tr>
             </tbody>
           </table>
@@ -510,13 +510,13 @@
         <h2 id="example-heading">What the user would see</h2>
         <article class="example">
           <p class="eyebrow">Example only · not extracted facts</p>
-          <h3>Human-verified workout title</h3>
+          <h3>Evidence-reviewed workout title</h3>
           <div class="example__meta" aria-label="Routine facts">
             <span>Duration: verified value</span>
             <span>Difficulty: verified level</span>
             <span>Equipment: verified list</span>
           </div>
-          <p><strong>Exercise 1:</strong> Human-verified exercise name</p>
+          <p><strong>Exercise 1:</strong> Evidence-reviewed exercise name</p>
           <ul>
             <li><strong>Do:</strong> Verified repetitions or time</li>
             <li><strong>Tip:</strong> Short cue supported by the source</li>
@@ -536,8 +536,9 @@
         <ol>
           <li>Use an approved transcript, caption file, or timestamped reviewer notes.</li>
           <li>Let the extractor create a draft. It may not publish anything.</li>
-          <li>Have Hui or a trusted reviewer check every exercise, number, timestamp, title, and channel.</li>
-          <li>Publish only after validation and human approval succeed.</li>
+          <li>Send only the authorized source input and imported draft to Qwen for a read-only evidence review.</li>
+          <li>Accept only a complete Qwen approval in which every required check is supported.</li>
+          <li>Publish only after deterministic validation, source approval, and review-hash checks succeed.</li>
         </ol>
         <p class="warning">
           The example video URL is a reference for this decision guide. This file does not claim that its actual
@@ -557,7 +558,7 @@
           <p>Reconsider them after user testing shows that timestamps and short cues are not enough.</p>
           <p>
             If images are added, each one should have a clear owner or permission record, useful alternative text,
-            an exercise link, and a human review. That change should receive its own architecture decision record.
+            an exercise link, and an evidence review. That change should receive its own architecture decision record.
           </p>
         </details>
       </section>

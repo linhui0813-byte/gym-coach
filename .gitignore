@@ -9,6 +9,7 @@ test-results/
 # Private, draft, and generated content
 private-inputs/
 data/drafts/
+data/reviews/
 public/data/catalog.json
 
 # Local configuration and state

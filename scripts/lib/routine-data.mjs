@@ -113,18 +113,6 @@ export function validateRoutine(routine, { publication = false } = {}) {
     );
   }
 
-  for (const block of routine.blocks) {
-    for (const exercise of block.exercises) {
-      if (
-        exercise.prescription.mode === "source_only" ||
-        exercise.prescription.value === null
-      ) {
-        throw new Error(
-          `PUBLICATION_BLOCKED: unresolved prescription for exercise ${exercise.name}`
-        );
-      }
-    }
-  }
 
   return routine;
 }

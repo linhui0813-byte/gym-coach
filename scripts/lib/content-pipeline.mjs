@@ -5,6 +5,7 @@ import {
   readFile,
   readdir,
   realpath,
+  rm,
   writeFile
 } from "node:fs/promises";
 import { basename, join, relative, resolve, sep } from "node:path";
@@ -14,6 +15,198 @@ import {
   stableJsonStringify,
   validateRoutine
 } from "./routine-data.mjs";
+
+const QWEN_CHECK_NAMES = [
+  "sourceIdentity",
+  "routineMetadata",
+  "exerciseOrder",
+  "exerciseIdentity",
+  "prescriptions",
+  "timestamps",
+  "movementCues",
+  "safety"
+];
+
+function exactKeys(value, expected) {
+  if (!value || Array.isArray(value) || typeof value !== "object") return false;
+  return JSON.stringify(Object.keys(value).sort()) === JSON.stringify([...expected].sort());
+}
+
+function workspaceRelativePath(rootDir, filePath) {
+  return relative(resolve(rootDir), resolve(filePath)).split(sep).join("/");
+}
+
+function parseJsonDocument(inputText, code) {
+  const trimmed = String(inputText).trim();
+  if (!trimmed.startsWith("{") || !trimmed.endsWith("}")) {
+    throw new Error(`${code}: expected exactly one JSON document`);
+  }
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    throw new Error(`${code}: expected exactly one JSON document`);
+  }
+}
+
+function parseQwenReviewWrapper(wrapperText, { inputTarget, draftTarget, exercises }) {
+  const wrapper = parseJsonDocument(wrapperText, "QWEN_REVIEW_INVALID");
+  if (wrapper?.status !== "completed") {
+    throw new Error("QWEN_REVIEW_INVALID: cc-suite job status must be completed");
+  }
+  if (wrapper.targetsVerified !== true) {
+    throw new Error("QWEN_REVIEW_INVALID: targetsVerified must be true");
+  }
+  if (typeof wrapper.jobId !== "string" || wrapper.jobId.length < 1 || wrapper.jobId.length > 120) {
+    throw new Error("QWEN_REVIEW_INVALID: jobId must be a non-empty string");
+  }
+  if (!Array.isArray(wrapper.attempts) || wrapper.attempts.length === 0) {
+    throw new Error("QWEN_REVIEW_INVALID: attempts must contain a completed attempt");
+  }
+
+  const lastAttempt = wrapper.attempts.at(-1);
+  if (lastAttempt?.outcome !== "completed" || lastAttempt.toolBoundaryVerified !== true) {
+    throw new Error("QWEN_REVIEW_INVALID: final attempt must complete with a verified tool boundary");
+  }
+
+  const toolCalls = wrapper.attempts.flatMap((attempt) =>
+    Array.isArray(attempt?.toolCalls) ? attempt.toolCalls : []
+  );
+  const authorizedTargets = new Set([inputTarget, draftTarget]);
+  const readTargets = new Set(toolCalls.map((call) => call?.path));
+  if (
+    toolCalls.length !== 2 ||
+    toolCalls.some(
+      (call) => call?.name !== "read_file" || !authorizedTargets.has(call.path)
+    ) ||
+    readTargets.size !== 2
+  ) {
+    throw new Error(
+      "QWEN_REVIEW_INVALID: tool calls must read only the authorized input and draft"
+    );
+  }
+
+  const result = parseJsonDocument(wrapper.rawOutput, "QWEN_REVIEW_INVALID");
+  const expectedResultKeys = [
+    "reviewSchemaVersion",
+    "verdict",
+    "summary",
+    "checks",
+    "exerciseChecks",
+    "blockedReasons"
+  ];
+  if (!exactKeys(result, expectedResultKeys) || result.reviewSchemaVersion !== 1) {
+    throw new Error("QWEN_REVIEW_INVALID: output does not match review schema version 1");
+  }
+  if (result.verdict !== "approve") {
+    throw new Error("QWEN_REVIEW_BLOCKED: verdict must be approve");
+  }
+  if (
+    typeof result.summary !== "string" ||
+    result.summary.length < 1 ||
+    result.summary.length > 500
+  ) {
+    throw new Error("QWEN_REVIEW_INVALID: summary must contain 1 to 500 characters");
+  }
+  if (
+    !exactKeys(result.checks, QWEN_CHECK_NAMES) ||
+    QWEN_CHECK_NAMES.some((name) => result.checks[name] !== "supported")
+  ) {
+    throw new Error("QWEN_REVIEW_BLOCKED: every review check must be supported");
+  }
+  if (!Array.isArray(result.blockedReasons) || result.blockedReasons.length !== 0) {
+    throw new Error("QWEN_REVIEW_BLOCKED: blockedReasons must be empty");
+  }
+  if (
+    !Array.isArray(result.exerciseChecks) ||
+    result.exerciseChecks.length !== exercises.length
+  ) {
+    throw new Error("QWEN_REVIEW_INVALID: exercise checks must match the draft exercises");
+  }
+
+  for (const [index, check] of result.exerciseChecks.entries()) {
+    const exercise = exercises[index];
+    if (
+      !exactKeys(check, ["order", "name", "status", "evidenceRef", "note"]) ||
+      check.order !== exercise.order ||
+      check.name !== exercise.name ||
+      check.status !== "supported" ||
+      typeof check.evidenceRef !== "string" ||
+      check.evidenceRef.length === 0 ||
+      typeof check.note !== "string" ||
+      check.note.length === 0
+    ) {
+      throw new Error("QWEN_REVIEW_BLOCKED: every exercise must have supported evidence");
+    }
+  }
+
+  return { jobId: wrapper.jobId, result };
+}
+
+function storedQwenReviewIsValid(
+  reviewRecord,
+  { reviewed, reviewedDraftBytes, inputTarget, draftTarget }
+) {
+  const expectedKeys = [
+    "reviewSchemaVersion",
+    "jobId",
+    "reviewer",
+    "verdict",
+    "reviewedAt",
+    "routineId",
+    "videoId",
+    "inputPath",
+    "inputSha256",
+    "draftPath",
+    "extractedDraftSha256",
+    "reviewedDraftSha256",
+    "summary",
+    "checks",
+    "exerciseChecks",
+    "blockedReasons"
+  ];
+  const hashPattern = /^[a-f0-9]{64}$/;
+  const exercises = reviewed.blocks.flatMap((block) => block.exercises);
+  if (
+    !exactKeys(reviewRecord, expectedKeys) ||
+    reviewRecord.reviewSchemaVersion !== 1 ||
+    reviewRecord.reviewer !== "qwen-through-cc-suite" ||
+    reviewRecord.verdict !== "approve" ||
+    typeof reviewRecord.jobId !== "string" ||
+    reviewRecord.jobId.length === 0 ||
+    reviewRecord.reviewedAt !== reviewed.review?.reviewedAt ||
+    reviewRecord.routineId !== reviewed.id ||
+    reviewRecord.videoId !== reviewed.source.videoId ||
+    reviewRecord.inputPath !== inputTarget ||
+    reviewRecord.draftPath !== draftTarget ||
+    !hashPattern.test(reviewRecord.inputSha256) ||
+    !hashPattern.test(reviewRecord.extractedDraftSha256) ||
+    reviewRecord.reviewedDraftSha256 !== sha256(reviewedDraftBytes) ||
+    typeof reviewRecord.summary !== "string" ||
+    reviewRecord.summary.length === 0 ||
+    !exactKeys(reviewRecord.checks, QWEN_CHECK_NAMES) ||
+    QWEN_CHECK_NAMES.some((name) => reviewRecord.checks[name] !== "supported") ||
+    !Array.isArray(reviewRecord.blockedReasons) ||
+    reviewRecord.blockedReasons.length !== 0 ||
+    !Array.isArray(reviewRecord.exerciseChecks) ||
+    reviewRecord.exerciseChecks.length !== exercises.length
+  ) {
+    return false;
+  }
+
+  return reviewRecord.exerciseChecks.every((check, index) => {
+    const exercise = exercises[index];
+    return (
+      exactKeys(check, ["order", "name", "status", "evidenceRef", "note"]) &&
+      check.order === exercise.order &&
+      check.name === exercise.name &&
+      check.status === "supported" &&
+      typeof check.evidenceRef === "string" &&
+      check.evidenceRef.length > 0 &&
+      typeof check.note === "string" &&
+      check.note.length > 0
+    );
+  });
+}
 
 async function readJson(filePath, label) {
   let text;
@@ -148,13 +341,15 @@ export async function importDraft({ rootDir = process.cwd(), inputText, replace 
   }
 }
 
-export async function promoteRoutine({
+export async function acceptQwenReview({
   rootDir = process.cwd(),
   draftPath,
-  inputPath
+  inputPath,
+  wrapperText,
+  reviewedAt = new Date().toISOString()
 }) {
-  if (!draftPath || !inputPath) {
-    throw new Error("PROMOTION_USAGE: draftPath and inputPath are required");
+  if (!draftPath || !inputPath || !wrapperText) {
+    throw new Error("QWEN_REVIEW_USAGE: draftPath, inputPath, and wrapperText are required");
   }
 
   const confinedDraft = await confinedExistingPath(
@@ -169,7 +364,141 @@ export async function promoteRoutine({
     inputPath,
     "INPUT_PATH_INVALID"
   );
+  const extractedDraftBytes = await readFile(confinedDraft);
+  const candidate = await readJson(confinedDraft, "DRAFT");
+  validateRoutine(candidate);
+  if (candidate.status !== "draft" || candidate.review !== null) {
+    throw new Error("QWEN_REVIEW_BLOCKED: routine must be an unreviewed draft");
+  }
+
+  const expectedName = `${candidate.source.videoId}--${candidate.id}.json`;
+  if (basename(confinedDraft) !== expectedName) {
+    throw new Error(`DRAFT_PATH_INVALID: expected data/drafts/${expectedName}`);
+  }
+
+  const inputBytes = await readFile(confinedInput);
+  const inputSha256 = sha256(inputBytes);
+  if (inputSha256 !== candidate.provenance.inputSha256) {
+    throw new Error(
+      "INPUT_HASH_MISMATCH: provenance.inputSha256 does not match the supplied authorized input"
+    );
+  }
+
+  const resolvedRoot = await realpath(rootDir);
+  const inputTarget = workspaceRelativePath(resolvedRoot, confinedInput);
+  const draftTarget = workspaceRelativePath(resolvedRoot, confinedDraft);
+  const exercises = candidate.blocks.flatMap((block) => block.exercises);
+  const { jobId, result } = parseQwenReviewWrapper(wrapperText, {
+    inputTarget,
+    draftTarget,
+    exercises
+  });
+
+  const reviewed = structuredClone(candidate);
+  reviewed.status = "reviewed";
+  reviewed.review = {
+    reviewedBy: "Qwen through cc-suite",
+    reviewedAt,
+    sourceMatch: "verified",
+    availabilityWarningAcknowledged:
+      reviewed.source.availability === "embedding_disabled",
+    notes: `Qwen evidence review ${jobId} approved this draft against the authorized input.`
+  };
+  validateRoutine(reviewed);
+
+  const reviewedDraftBytes = stableJsonStringify(reviewed);
+  const reviewRecord = {
+    reviewSchemaVersion: 1,
+    jobId,
+    reviewer: "qwen-through-cc-suite",
+    verdict: "approve",
+    reviewedAt,
+    routineId: reviewed.id,
+    videoId: reviewed.source.videoId,
+    inputPath: inputTarget,
+    inputSha256,
+    draftPath: draftTarget,
+    extractedDraftSha256: sha256(extractedDraftBytes),
+    reviewedDraftSha256: sha256(reviewedDraftBytes),
+    summary: result.summary,
+    checks: result.checks,
+    exerciseChecks: result.exerciseChecks,
+    blockedReasons: result.blockedReasons
+  };
+
+  const reviewDirectory = await confinedOutputDirectory(rootDir, join("data", "reviews"));
+  const reviewPath = join(reviewDirectory, expectedName);
+  const reviewRelativePath = join("data", "reviews", expectedName);
+  if (await pathExists(reviewPath)) throw new Error(`QWEN_REVIEW_EXISTS: ${reviewRelativePath}`);
+
+  let reviewVerification;
+  try {
+    reviewVerification = await writeAndVerify(reviewPath, reviewRecord);
+  } catch (error) {
+    if (error.code === "EEXIST") {
+      throw new Error(`QWEN_REVIEW_EXISTS: ${reviewRelativePath}`);
+    }
+    throw error;
+  }
+  try {
+    await writeAndVerify(confinedDraft, reviewed, { replace: true });
+  } catch (error) {
+    try {
+      await rm(reviewPath, { force: true });
+      await writeFile(confinedDraft, extractedDraftBytes, { flag: "w" });
+      const restoredDraftBytes = await readFile(confinedDraft);
+      if (!restoredDraftBytes.equals(extractedDraftBytes)) {
+        throw new Error(`DRAFT_ROLLBACK_VERIFY_FAILED: ${draftTarget}`);
+      }
+    } catch (rollbackError) {
+      throw new AggregateError(
+        [error, rollbackError],
+        `QWEN_REVIEW_ROLLBACK_FAILED: ${reviewRelativePath}`
+      );
+    }
+
+    throw error;
+  }
+
+  return {
+    draftRelativePath: draftTarget,
+    reviewRelativePath,
+    reviewedDraftSha256: reviewRecord.reviewedDraftSha256,
+    reviewSha256: reviewVerification.sha256
+  };
+}
+
+export async function promoteRoutine({
+  rootDir = process.cwd(),
+  draftPath,
+  inputPath,
+  reviewPath
+}) {
+  if (!draftPath || !inputPath || !reviewPath) {
+    throw new Error("PROMOTION_USAGE: draftPath, inputPath, and reviewPath are required");
+  }
+
+  const confinedDraft = await confinedExistingPath(
+    rootDir,
+    join("data", "drafts"),
+    draftPath,
+    "DRAFT_PATH_INVALID"
+  );
+  const confinedInput = await confinedExistingPath(
+    rootDir,
+    "private-inputs",
+    inputPath,
+    "INPUT_PATH_INVALID"
+  );
+  const confinedReview = await confinedExistingPath(
+    rootDir,
+    join("data", "reviews"),
+    reviewPath,
+    "REVIEW_PATH_INVALID"
+  );
+  const reviewedDraftBytes = await readFile(confinedDraft);
   const reviewed = await readJson(confinedDraft, "DRAFT");
+  const reviewRecord = await readJson(confinedReview, "QWEN_REVIEW");
   validateRoutine(reviewed);
 
   if (reviewed.status !== "reviewed") {
@@ -179,12 +508,34 @@ export async function promoteRoutine({
   if (basename(confinedDraft) !== expectedDraftName) {
     throw new Error(`DRAFT_PATH_INVALID: expected data/drafts/${expectedDraftName}`);
   }
+  if (basename(confinedReview) !== expectedDraftName) {
+    throw new Error(`REVIEW_PATH_INVALID: expected data/reviews/${expectedDraftName}`);
+  }
+  const resolvedRoot = await realpath(rootDir);
+  if (
+    !storedQwenReviewIsValid(reviewRecord, {
+      reviewed,
+      reviewedDraftBytes,
+      inputTarget: workspaceRelativePath(resolvedRoot, confinedInput),
+      draftTarget: workspaceRelativePath(resolvedRoot, confinedDraft)
+    }) ||
+    reviewed.review?.reviewedBy !== "Qwen through cc-suite" ||
+    typeof reviewed.review.notes !== "string" ||
+    !reviewed.review.notes.includes(reviewRecord.jobId)
+  ) {
+    throw new Error(
+      "PROMOTION_BLOCKED: draft must match its completed Qwen approval record"
+    );
+  }
 
   const inputBytes = await readFile(confinedInput);
   const inputSha256 = sha256(inputBytes);
-  if (inputSha256 !== reviewed.provenance.inputSha256) {
+  if (
+    inputSha256 !== reviewed.provenance.inputSha256 ||
+    inputSha256 !== reviewRecord.inputSha256
+  ) {
     throw new Error(
-      "INPUT_HASH_MISMATCH: provenance.inputSha256 does not match the supplied authorized input"
+      "INPUT_HASH_MISMATCH: draft and review must match the supplied authorized input"
     );
   }
   if (
@@ -206,7 +557,15 @@ export async function promoteRoutine({
   const relativePath = join("data", "routines", `${published.id}.json`);
   if (await pathExists(outputPath)) throw new Error(`PUBLISHED_EXISTS: ${relativePath}`);
 
-  const verification = await writeAndVerify(outputPath, published);
+  let verification;
+  try {
+    verification = await writeAndVerify(outputPath, published);
+  } catch (error) {
+    if (error.code === "EEXIST") {
+      throw new Error(`PUBLISHED_EXISTS: ${relativePath}`);
+    }
+    throw error;
+  }
   const reread = await readJson(outputPath, "PUBLISHED");
   if (stableJsonStringify(reread) !== stableJsonStringify(published)) {
     throw new Error(`WRITE_VERIFY_FAILED: ${relativePath}`);

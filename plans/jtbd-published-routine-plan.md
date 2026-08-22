@@ -18,8 +18,8 @@ This is a software and content-contract experiment. It does not authorize source
 - Do not add exercise screenshots or a visual-asset field in this experiment.
 - Build all YouTube links from a validated 11-character video ID and validated integer timestamp. Routine data must not control a link origin.
 - Treat exercise notes as untrusted text and render them only through text-safe DOM APIs.
-- Keep the extractor read-only and draft-only. A human reviewer remains responsible for every published cue and timestamp.
-- Preserve source attribution, embed fallbacks, and the accepted boundaries in ADR-0003 and ADR-0004.
+- Keep the extractor read-only and draft-only. Qwen evidence review plus deterministic acceptance remains responsible for every published cue and timestamp.
+- Preserve the read-only extraction boundary retained by ADR-0006 and the source/embed security boundary in ADR-0004.
 - Add no runtime dependency, backend, account, database, or AI call.
 
 ## 3. Non-goals
@@ -73,11 +73,11 @@ Use red-green-refactor in `tests/integration/agent-contract.test.js`, `.codex/ag
   - a side change, equipment position, caution, or modification explicitly present in the authorized input.
 - Require `notes: null` when the authorized input does not support a useful cue.
 - Explicitly forbid invented benefits, injury-prevention claims, diagnoses, and personalized advice.
-- Update the human-review checklist to compare every non-null cue with the authorized source and remove unsupported coaching language.
+- Update the Qwen review contract to compare every non-null cue with the authorized source and reject unsupported coaching language.
 
 ### Acceptance criteria
 
-- Integration tests prove the extractor and reviewer contracts contain the cue boundary and null fallback.
+- Integration tests prove the extractor and Qwen reviewer contracts contain the cue boundary and null fallback.
 - Unit tests prove the `How to move` label appears only when a note exists and untrusted note text remains literal text.
 - No sentence-count parser or other brittle natural-language heuristic is added.
 
@@ -106,11 +106,11 @@ Use red-green-refactor in `tests/e2e/detail.spec.js`, `tests/e2e/accessibility.s
 
 ## 4. Final gap audit
 
-After all work items pass, compare the implementation with `docs/jtbd-published-routine-guide.html`, ADR-0003, ADR-0004, and every acceptance criterion above.
+After all work items pass, compare the implementation with `docs/jtbd-published-routine-guide.html`, ADR-0004, ADR-0006, and every acceptance criterion above.
 
 Report and fix any of these gaps:
 
-- A cue can be published without a source-grounding rule or human review.
+- A cue can be published without a source-grounding rule or a matching Qwen evidence-review record.
 - A timestamp link can use an unapproved origin or invalid time.
 - A missing cue or timestamp leaves confusing empty UI.
 - The implementation introduces screenshots, fake routine content, or a new runtime dependency.
