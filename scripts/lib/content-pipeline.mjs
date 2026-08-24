@@ -17,6 +17,7 @@ import {
   stableJsonStringify,
   validateRoutine
 } from "./routine-data.mjs";
+import { parseYouTubeUrl } from "./youtube-evidence.mjs";
 
 const QWEN_CHECK_NAMES = [
   "sourceIdentity",
@@ -472,6 +473,210 @@ async function writeAndVerify(filePath, value, { replace = false } = {}) {
     throw new Error(`WRITE_VERIFY_FAILED: ${filePath}`);
   }
   return { bytes: Buffer.byteLength(savedBytes), sha256: sha256(savedBytes) };
+}
+
+const SOURCE_APPROVAL_KEYS = [
+  "allowMultipleRoutines",
+  "approvedAt",
+  "approvedBy",
+  "canonicalUrl",
+  "evidenceRef",
+  "platform",
+  "status",
+  "videoId"
+];
+const SOURCE_APPROVAL_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const SOURCE_APPROVAL_EVIDENCE_REF = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/;
+const SOURCE_APPROVAL_VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
+
+function sourceApprovalDate(clock) {
+  const date = clock();
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) {
+    throw new Error("SOURCE_APPROVAL_CLOCK_INVALID: clock must return a valid Date");
+  }
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function validStoredSourceApproval(entry) {
+  if (!entry || Array.isArray(entry) || typeof entry !== "object") return false;
+  const keys = Object.keys(entry);
+  const allowedKeys = new Set([...SOURCE_APPROVAL_KEYS, "approvalBasis"]);
+  if (keys.some((key) => !allowedKeys.has(key))) return false;
+  if (SOURCE_APPROVAL_KEYS.some((key) => !keys.includes(key))) return false;
+  return (
+    entry.platform === "youtube" &&
+    SOURCE_APPROVAL_VIDEO_ID.test(entry.videoId) &&
+    entry.canonicalUrl === canonicalYouTubeUrl(entry.videoId) &&
+    typeof entry.status === "string" &&
+    entry.status.length > 0 &&
+    typeof entry.approvedBy === "string" &&
+    entry.approvedBy.length > 0 &&
+    SOURCE_APPROVAL_DATE.test(entry.approvedAt) &&
+    typeof entry.evidenceRef === "string" &&
+    entry.evidenceRef.length > 0 &&
+    entry.evidenceRef.length <= 200 &&
+    typeof entry.allowMultipleRoutines === "boolean" &&
+    (entry.approvalBasis === undefined || typeof entry.approvalBasis === "string")
+  );
+}
+
+function exactSourceApproval(entry, expected) {
+  return (
+    exactKeys(entry, SOURCE_APPROVAL_KEYS) &&
+    entry.platform === expected.platform &&
+    entry.videoId === expected.videoId &&
+    entry.canonicalUrl === expected.canonicalUrl &&
+    entry.status === expected.status &&
+    entry.approvedBy === expected.approvedBy &&
+    SOURCE_APPROVAL_DATE.test(entry.approvedAt) &&
+    entry.evidenceRef === expected.evidenceRef &&
+    entry.allowMultipleRoutines === expected.allowMultipleRoutines
+  );
+}
+
+function validateSourceRegistryForApproval(registry, targetVideoId) {
+  if (registry?.registryVersion !== 1 || !Array.isArray(registry.sources)) {
+    throw new Error("SOURCE_REGISTRY_INVALID: expected registryVersion 1 and sources array");
+  }
+
+  const identities = new Set();
+  for (const entry of registry.sources) {
+    if (entry?.videoId === targetVideoId && !validStoredSourceApproval(entry)) {
+      throw new Error(`SOURCE_APPROVAL_CONFLICT: ${targetVideoId}`);
+    }
+    if (!validStoredSourceApproval(entry)) {
+      throw new Error("SOURCE_REGISTRY_INVALID: invalid source approval entry");
+    }
+    const identity = `${entry.platform}:${entry.videoId}`;
+    if (identities.has(identity)) {
+      throw new Error(`SOURCE_APPROVAL_CONFLICT: ${entry.videoId}`);
+    }
+    identities.add(identity);
+  }
+}
+
+function validateSourceApprovalOptions(options) {
+  const forbiddenAuthority = ["approvedBy", "approvedAt", "allowMultipleRoutines"];
+  if (forbiddenAuthority.some((key) => Object.hasOwn(options, key))) {
+    throw new Error("SOURCE_APPROVAL_AUTHORITY_FORBIDDEN: approver, date, and multiplicity are derived internally");
+  }
+  if (Object.hasOwn(options, "replace")) {
+    throw new Error("SOURCE_APPROVAL_REPLACEMENT_FORBIDDEN: replacement is not supported");
+  }
+  const allowed = new Set(["rootDir", "url", "evidenceRef", "clock"]);
+  if (Object.keys(options).some((key) => !allowed.has(key))) {
+    throw new Error("SOURCE_APPROVAL_USAGE: url and evidenceRef are required");
+  }
+  if (!SOURCE_APPROVAL_EVIDENCE_REF.test(options.evidenceRef ?? "")) {
+    throw new Error(
+      "SOURCE_APPROVAL_EVIDENCE_REF_INVALID: use 1 to 200 opaque letters, digits, dots, colons, underscores, or hyphens"
+    );
+  }
+}
+
+export async function approveSource(options = {}) {
+  validateSourceApprovalOptions(options);
+  const {
+    rootDir = process.cwd(),
+    url,
+    evidenceRef,
+    clock = () => new Date()
+  } = options;
+  const { videoId, canonicalUrl } = parseYouTubeUrl(url);
+  const contentDirectory = await confinedOutputDirectory(rootDir, "content");
+  const registryPath = join(contentDirectory, "sources.json");
+  const relativePath = "content/sources.json";
+  const lockPath = join(contentDirectory, ".source-approval.lock");
+
+  try {
+    await mkdir(lockPath);
+  } catch (error) {
+    if (error.code === "EEXIST") {
+      throw new Error("SOURCE_APPROVAL_BUSY: another source approval is in progress");
+    }
+    throw error;
+  }
+
+  try {
+    let originalBytes;
+    try {
+      originalBytes = await readFile(registryPath, "utf8");
+    } catch (error) {
+      throw new Error(`SOURCE_REGISTRY_READ_FAILED: ${relativePath} (${error.code ?? "read error"})`);
+    }
+
+    let registry;
+    try {
+      registry = JSON.parse(originalBytes);
+    } catch {
+      throw new Error(`SOURCE_REGISTRY_INVALID: ${relativePath} must contain valid JSON`);
+    }
+    validateSourceRegistryForApproval(registry, videoId);
+
+    const expected = {
+      allowMultipleRoutines: false,
+      approvedBy: "Hui",
+      canonicalUrl,
+      evidenceRef,
+      platform: "youtube",
+      status: "approved",
+      videoId
+    };
+    const existing = registry.sources.find((entry) => entry.videoId === videoId);
+    if (existing) {
+      if (!exactSourceApproval(existing, expected)) {
+        throw new Error(`SOURCE_APPROVAL_CONFLICT: ${videoId}`);
+      }
+      return {
+        status: "approved",
+        result: "unchanged",
+        videoId,
+        relativePath,
+        bytes: Buffer.byteLength(originalBytes),
+        sha256: sha256(originalBytes)
+      };
+    }
+
+    const nextEntry = {
+      ...expected,
+      approvedAt: sourceApprovalDate(clock)
+    };
+    const sources = [...registry.sources, nextEntry].sort((left, right) =>
+      left.platform.localeCompare(right.platform, "en") ||
+      left.videoId.localeCompare(right.videoId, "en") ||
+      left.canonicalUrl.localeCompare(right.canonicalUrl, "en")
+    );
+    const savedBytes = stableJsonStringify({ registryVersion: 1, sources });
+    const stagingDirectory = await mkdtemp(join(contentDirectory, ".source-approval-"));
+    try {
+      const stagedPath = join(stagingDirectory, "sources.json");
+      await writeFile(stagedPath, savedBytes, { encoding: "utf8", flag: "wx" });
+      if (await readFile(stagedPath, "utf8") !== savedBytes) {
+        throw new Error(`SOURCE_APPROVAL_WRITE_VERIFY_FAILED: ${relativePath}`);
+      }
+      await rename(stagedPath, registryPath);
+      const reread = await readFile(registryPath, "utf8");
+      if (reread !== savedBytes) {
+        throw new Error(`SOURCE_APPROVAL_WRITE_VERIFY_FAILED: ${relativePath}`);
+      }
+    } finally {
+      await rm(stagingDirectory, { recursive: true, force: true });
+    }
+
+    return {
+      status: "approved",
+      result: "created",
+      videoId,
+      relativePath,
+      bytes: Buffer.byteLength(savedBytes),
+      sha256: sha256(savedBytes)
+    };
+  } finally {
+    await rm(lockPath, { recursive: true, force: true });
+  }
 }
 
 export async function importDraft({ rootDir = process.cwd(), inputText, replace = false }) {

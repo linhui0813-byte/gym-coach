@@ -2,11 +2,20 @@
 
 Published routines pass four separate boundaries: authorized source input, deterministic validation, Qwen evidence review, and deterministic promotion. None substitutes for another. The agent never writes files and never has publication authority.
 
+For one exact YouTube workout, `$publish-routine <one exact YouTube URL>` is the recommended orchestrator. It applies the authorization and stop rules in this document. The manual commands remain the recovery and audit interface, and the skill does not replace them.
+
 ## 1. Register source authorization
 Hui's explicit instruction to publish one exact source is sufficient for this registry decision. Record the canonical identity, `status: approved`, Hui, the date, and an opaque evidence reference. No `approvalBasis` field is required. Extraction or Qwen review alone does not supply this instruction.
 
+Use the deterministic source-approval command instead of editing the registry:
 
-Add the canonical YouTube identity and non-secret approval metadata to `content/sources.json`. Keep contracts, messages, transcripts, and other sensitive evidence outside the repository; store only an opaque evidence reference.
+```sh
+npm run source:approve -- --url '<exact-url>' --evidence-ref '<opaque-publication-reference>'
+```
+
+The command canonicalizes the YouTube identity, fixes the approver to Hui, derives the date internally, records `allowMultipleRoutines: false`, writes atomically, and rereads the stored bytes. An exact repeated approval is a byte-preserving no-op. Conflicts, malformed registry data, unsafe evidence references, unsupported URLs, and replacement attempts fail without changing `content/sources.json`.
+
+Keep contracts, messages, transcripts, and other sensitive evidence outside the repository; store only an opaque evidence reference.
 
 ## 2. Place private input locally
 
@@ -156,3 +165,15 @@ npm run build
 ```
 
 `public/data/catalog.json` is generated and ignored. Unchanged published inputs must produce byte-identical catalog output. Feature-ready and content-launch-ready remain separate milestones; neither authorizes deployment.
+
+## 11. Resume and report the orchestrated workflow
+
+Existing exact hash-bound artifacts are resumed without rewriting them. Derive the next stage from the source registry, authorized private input, imported draft, accepted review record, published routine, private candidate manifest, and approved-media registry. Do not create a second workflow-state file. A conflicting identity, hash, lifecycle state, or destination blocks the run; do not add a broad replacement flag to continue.
+
+The orchestrator returns one truthful terminal state:
+
+* `COMPLETE`: the routine and one exact approved image for every exercise are present; content validation, stable catalog generation, production build, unit and integration coverage, E2E, and desktop/mobile QA all pass.
+* `PARTIAL`: a valid local boundary exists, such as a promoted routine awaiting frame permission, candidate inspection, exact-file approval, or remaining exercise media.
+* `BLOCKED`: source/evidence, Qwen, validation, collision, permission, browser, or environment failure prevents the next stage.
+
+Every report names the last completed stage, artifact paths, verification evidence, and one concrete next requirement. An explicit publication request authorizes the E2E verification for that local content operation. Commit, push, pull request, merge, and deployment remain separately authorized actions.

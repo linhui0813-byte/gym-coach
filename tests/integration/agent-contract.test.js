@@ -138,4 +138,43 @@ describe("routine extractor agent contract", () => {
     expect(workflow).toContain("does not download video, audio, or screenshots");
     expect(workflow).toContain("does not approve the source or publish a routine");
   });
+
+  it("documents publish-routine as a bounded orchestrator while retaining manual recovery commands", async () => {
+    const [agents, workflow, packageJson, decisions] = await Promise.all([
+      readFile("AGENTS.md", "utf8"),
+      readFile("docs/content-workflow.md", "utf8"),
+      readFile("package.json", "utf8"),
+      readFile("docs/decisions/README.md", "utf8")
+    ]);
+
+    expect(agents).toContain("route the request through `$publish-routine`");
+    expect(agents).toContain("does not expand source, Qwen, media, Git, or deployment authority");
+    expect(workflow).toContain("$publish-routine <one exact YouTube URL>");
+    expect(workflow).toContain("recommended orchestrator");
+    expect(workflow).toContain("manual commands remain the recovery and audit interface");
+    expect(workflow).toContain(
+      "npm run source:approve -- --url '<exact-url>' --evidence-ref '<opaque-publication-reference>'"
+    );
+    expect(workflow).toContain("Existing exact hash-bound artifacts are resumed without rewriting them");
+    expect(workflow).toContain("COMPLETE");
+    expect(workflow).toContain("PARTIAL");
+    expect(workflow).toContain("BLOCKED");
+    for (const script of [
+      "source:approve",
+      "youtube:collect",
+      "draft:import",
+      "review:accept",
+      "routine:promote",
+      "media:capture",
+      "media:approve",
+      "content:validate",
+      "catalog:build"
+    ]) {
+      expect(JSON.parse(packageJson).scripts).toHaveProperty(script);
+    }
+    expect(decisions).toContain("| [0005](0005-capture-official-youtube-transcripts-with-ego-browser.md) | proposed |");
+    for (const accepted of ["0001", "0002", "0004", "0006", "0007", "0008", "0009", "0012"]) {
+      expect(decisions).toMatch(new RegExp(`\\| \\[${accepted}\\].*\\| accepted \\|`));
+    }
+  });
 });

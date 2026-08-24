@@ -17,6 +17,7 @@
     "test:integration": "vitest run --config vitest.integration.config.mjs",
     "test:integration:coverage": "vitest run --config vitest.integration.config.mjs --coverage",
     "test:e2e": "playwright test --project=chromium",
+    "source:approve": "node scripts/approve-source.mjs",
     "draft:import": "node scripts/import-draft.mjs",
     "review:accept": "node scripts/import-qwen-review.mjs",
     "youtube:collect": "node scripts/collect-youtube-transcript.mjs",

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Publish Routine"
+  short_description: "Publish one reviewed YouTube workout"
+  default_prompt: "Use $publish-routine to add one exact YouTube workout to the local reviewed catalog."
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,187 @@
+import { readFile } from "node:fs/promises";
+import { describe, expect, it } from "vitest";
+
+function parseFrontmatter(text) {
+  const match = text.match(/^---\n([\s\S]*?)\n---\n/);
+  if (!match) throw new Error("frontmatter missing");
+  return Object.fromEntries(match[1].split("\n").map((line) => {
+    const separator = line.indexOf(":");
+    const key = line.slice(0, separator).trim();
+    const value = line.slice(separator + 1).trim().replace(/^['"]|['"]$/g, "");
+    return [key, value];
+  }));
+}
+
+function scoreSkillWithNlpmRubric(skill, parentDirectory) {
+  const frontmatter = parseFrontmatter(skill);
+  const description = frontmatter.description ?? "";
+  const lines = skill.split("\n");
+  const body = skill.replace(/^---\n[\s\S]*?\n---\n/, "");
+  const proseOutsideFences = body.replace(/```[\s\S]*?```/g, "");
+  const exampleCount = (proseOutsideFences.match(/<example>/g) ?? []).length;
+  const vagueTerms = body.match(/\b(appropriate|relevant|as needed|sufficient|adequate|reasonable|properly|correctly|some|several|various)\b/gi) ?? [];
+  const triggerPhrases = ["adding", "onboarding", "publishing"]
+    .filter((phrase) => description.includes(phrase));
+  const penalties = [];
+
+  if (!frontmatter.name) penalties.push({ rule: "name", points: 25 });
+  if (frontmatter.name && frontmatter.name !== parentDirectory) penalties.push({ rule: "name-match", points: 15 });
+  if (!description) penalties.push({ rule: "R04-description", points: 25 });
+  if (description && triggerPhrases.length <= 1) penalties.push({ rule: "R04-trigger-quality", points: 15 });
+  if (description.length >= 500 && description.length <= 800) penalties.push({ rule: "R04-description-length", points: 5 });
+  if (description.length > 800) penalties.push({ rule: "R04-description-length", points: 10 });
+  if (lines.length >= 400 && lines.length <= 500) penalties.push({ rule: "R05-body-length", points: 5 });
+  if (lines.length > 500) penalties.push({ rule: "R05-body-length", points: 10 });
+  if (!body.includes("```")) penalties.push({ rule: "R06-code-examples", points: 10 });
+  if (exampleCount === 0) penalties.push({ rule: "R06-example-blocks", points: 10 });
+  if (!body.includes("> Scope:")) penalties.push({ rule: "R07-scope-note", points: 3 });
+  vagueTerms.slice(0, 10).forEach(() => penalties.push({ rule: "R01-vague-quantifier", points: 2 }));
+
+  return {
+    score: Math.max(0, 100 - penalties.reduce((total, penalty) => total + penalty.points, 0)),
+    penalties,
+    exampleCount
+  };
+}
+
+describe("publish-routine skill contract", () => {
+  it("has a discoverable Codex skill identity and bounded invocation", async () => {
+    const [skill, metadata] = await Promise.all([
+      readFile(".agents/skills/publish-routine/SKILL.md", "utf8"),
+      readFile(".agents/skills/publish-routine/agents/openai.yaml", "utf8")
+    ]);
+    const frontmatter = parseFrontmatter(skill);
+
+    expect(frontmatter.name).toBe("publish-routine");
+    expect(frontmatter.description).toMatch(/^Use when /);
+    for (const trigger of ["adding", "onboarding", "publishing", "YouTube", "Gym Coach"]) {
+      expect(frontmatter.description).toContain(trigger);
+    }
+    for (const exclusion of [
+      "summarization",
+      "workout advice",
+      "multiple-URL batches",
+      "catalog search",
+      "Git shipping",
+      "deployment"
+    ]) {
+      expect(frontmatter.description).toContain(exclusion);
+    }
+    expect(skill).toContain("$publish-routine <one exact YouTube URL>");
+    expect(metadata).toContain('display_name: "Publish Routine"');
+    expect(metadata).toContain('allow_implicit_invocation: true');
+    expect(metadata).toContain("$publish-routine");
+  });
+
+  it("routes to the existing authorities instead of duplicating them", async () => {
+    const skill = await readFile(".agents/skills/publish-routine/SKILL.md", "utf8");
+
+    for (const reference of [
+      "routine_extractor",
+      "AGENTS.md",
+      "docs/content-workflow.md",
+      "docs/decisions/README.md"
+    ]) {
+      expect(skill).toContain(reference);
+    }
+    for (const command of [
+      "npm run source:approve",
+      "npm run draft:import",
+      "cc-suite",
+      "npm run review:accept",
+      "npm run routine:promote",
+      "npm run media:capture",
+      "npm run media:approve",
+      "npm run content:validate",
+      "npm run catalog:build",
+      "npm run build"
+    ]) {
+      expect(skill).toContain(command);
+    }
+    expect(skill).not.toContain("mzLUHqZ6YFE");
+    expect(skill.split("\n").length).toBeLessThan(500);
+  });
+
+  it("states mutation, evidence, Qwen, media, and Git boundaries", async () => {
+    const skill = await readFile(".agents/skills/publish-routine/SKILL.md", "utf8");
+
+    expect(skill).toContain("A bare URL is read-only");
+    expect(skill).toContain("exactly one canonical YouTube URL");
+    expect(skill).toContain("one authorized private input");
+    expect(skill).toContain("NEEDS_TRANSCRIPT");
+    expect(skill).toContain("exactly the authorized input and imported draft");
+    expect(skill).toContain("one read-only Qwen review");
+    expect(skill).toContain("no automatic retry or human fallback");
+    expect(skill).toContain("does not authorize frame reuse");
+    expect(skill).toContain("exact final bytes");
+    expect(skill).toContain("separate explicit authority");
+    expect(skill).toContain("commit, push, pull request, merge, or deployment");
+  });
+
+  it("derives resume state from artifacts and defines the complete stage order", async () => {
+    const skill = await readFile(".agents/skills/publish-routine/SKILL.md", "utf8");
+    const orderedStages = [
+      "Source approval",
+      "Evidence acquisition",
+      "Read-only extraction",
+      "Draft import",
+      "Qwen evidence review",
+      "Review acceptance",
+      "Routine promotion",
+      "Optional media capture",
+      "Exact-byte media approval",
+      "Verification and local QA"
+    ];
+    const positions = orderedStages.map((stage) => skill.indexOf(stage));
+
+    expect(positions.every((position) => position >= 0)).toBe(true);
+    expect([...positions].sort((left, right) => left - right)).toEqual(positions);
+    expect(skill).toContain("validated repository and ignored local artifacts");
+    expect(skill).toContain("no second workflow-state file");
+    expect(skill).toContain("Existing exact hash-bound artifacts are resumable");
+    expect(skill).toContain("Conflicting bytes, identities, or lifecycle states block");
+  });
+
+  it("defines truthful terminal reports and completion requirements", async () => {
+    const skill = await readFile(".agents/skills/publish-routine/SKILL.md", "utf8");
+
+    expect(skill).toContain("COMPLETE | PARTIAL | BLOCKED");
+    for (const field of [
+      "Last completed stage",
+      "Artifacts",
+      "Verification evidence",
+      "Next requirement"
+    ]) {
+      expect(skill).toContain(field);
+    }
+    expect(skill).toContain("one exact approved image for every published exercise");
+    expect(skill).toContain("npm run test:unit:coverage");
+    expect(skill).toContain("npm run test:integration:coverage");
+    expect(skill).toContain("npm run test:e2e");
+    expect(skill).toContain("desktop and 390 CSS pixels");
+    expect(skill).toContain("OpenCLI");
+    expect(skill).toContain("opencli doctor");
+  });
+
+  it("records balanced NLPM trigger examples and enforces a perfect score", async () => {
+    const [skill, spec] = await Promise.all([
+      readFile(".agents/skills/publish-routine/SKILL.md", "utf8"),
+      readFile(".nlpm-test/publish-routine.spec.md", "utf8")
+    ]);
+
+    expect(spec).toContain("artifact: .agents/skills/publish-routine/SKILL.md");
+    expect(spec).toContain("type: skill");
+    expect(spec).toContain("min_score: 100");
+    const positive = spec.split("## Triggers On")[1].split("## Does Not Trigger On")[0]
+      .split("\n").filter((line) => line.startsWith("- "));
+    const negative = spec.split("## Does Not Trigger On")[1].split("## Frontmatter Valid")[0]
+      .split("\n").filter((line) => line.startsWith("- "));
+    expect(positive).toHaveLength(5);
+    expect(negative).toHaveLength(7);
+
+    const score = scoreSkillWithNlpmRubric(skill, "publish-routine");
+    expect(score.penalties).toEqual([]);
+    expect(score.exampleCount).toBe(3);
+    expect(score.score).toBe(100);
+  });
+});

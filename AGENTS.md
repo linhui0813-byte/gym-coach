@@ -16,6 +16,7 @@
 * If Qwen rejects, escalates, is unavailable, reads an unexpected target, or cannot support every claimed fact or supported absence, keep the routine as `draft`. Do not use a human reviewer as a fallback.
 * Publish only source-approved, schema-valid routines bound to a completed Qwen approval record. Unknown target sets or repetitions remain `null` and may pass only when the exact evidence and Qwen support that absence; never invent them. Missing authorized input remains `NEEDS_TRANSCRIPT`.
 * Hui's explicit instruction to publish an exact source is sufficient for the source-registry decision. Record the exact canonical identity, `status: approved`, Hui, the date, and an opaque evidence reference; do not require an `approvalBasis` field. Extraction or Qwen review alone never implies publication approval.
+* When Hui explicitly asks to add, onboard, or publish one exact YouTube workout, route the request through `$publish-routine`. The skill coordinates the commands below and does not expand source, Qwen, media, Git, or deployment authority.
 * Automatic exercise-still capture is an offline maintenance operation. It requires Hui's explicit frame-reuse permission for one exact published routine and one run, writes candidates only under ignored `private-inputs/`, and never approves or publishes them. The static public application never captures video frames.
 * Keep feature readiness separate from content-launch readiness. Neither state authorizes deployment.
 
