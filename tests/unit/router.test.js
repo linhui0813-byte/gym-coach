@@ -10,6 +10,10 @@ const routine = routineFixture({ status: "published", id: "safe-routine" });
 const allowed = allowedFiltersFromRoutines([routine]);
 
 describe("URL state", () => {
+  it("does not expose edited video length as an allowed routine filter", () => {
+    expect(allowed).not.toHaveProperty("duration");
+  });
+
   it("uses the first non-empty query and canonicalizes deduplicated filters", () => {
     const state = parseUrlState(
       "?q=&q=dumbbell&q=ignored&equipment=dumbbell&equipment=dumbbell&difficulty=beginner",
@@ -34,7 +38,7 @@ describe("URL state", () => {
     expect(serializeUrlState(state)).toBe("?q=%3Cimg+onerror%3Dx%3E");
   });
 
-  it("preserves catalog state when a valid routine detail is opened", () => {
+  it("preserves catalog state but drops a legacy duration filter when a routine is opened", () => {
     const state = parseUrlState(
       "?q=dumbbell&routine=safe-routine&equipment=dumbbell&duration=under-20",
       allowed
@@ -42,7 +46,7 @@ describe("URL state", () => {
 
     expect(state.routineId).toBe("safe-routine");
     expect(serializeUrlState(state)).toBe(
-      "?q=dumbbell&duration=under-20&equipment=dumbbell&routine=safe-routine"
+      "?q=dumbbell&equipment=dumbbell&routine=safe-routine"
     );
   });
 });

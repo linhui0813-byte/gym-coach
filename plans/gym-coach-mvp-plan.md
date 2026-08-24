@@ -11,7 +11,7 @@ The first draft had several hidden weaknesses. This revision fixes them explicit
 - Replaces the too-simple sets/reps model with structures that can represent straight sets, circuits, supersets, timed intervals, AMRAP, EMOM, and follow-along workouts.
 - Makes the extraction subagent read-only. It returns a candidate draft; a deterministic importer validates and writes the file.
 - Adds provenance without storing full transcripts in the repository.
-- Defines how searches such as “20-minute dumbbell workout” interpret duration text.
+- Avoids presenting edited source-video length as routine duration.
 - Adds safe-rendering and YouTube URL allowlist requirements for untrusted catalog data.
 - Replaces the arbitrary “20 means complete” rule with two explicit milestones and a recorded launch target.
 - Records the accepted implementation decisions from an independent Qwen review: strict extraction envelopes, deterministic uncommitted catalog output, input-hash verification during promotion, explicit format configuration, CSP, and measured scaling gates.
@@ -25,7 +25,7 @@ Build a responsive static website where a user can browse, search, filter, and o
 The software is feature-ready when:
 
 - Three reviewed routines representing at least three workout structures render correctly.
-- Keyword search, duration phrases, filters, URL restoration, and routine details behave as specified.
+- Keyword search, filters, URL restoration, and routine details behave as specified.
 - The example video `https://www.youtube.com/watch?v=mzLUHqZ6YFE` has either a verified routine or a truthful `NEEDS_TRANSCRIPT` blocker; unavailable source input does not become invented content.
 - All configured test lanes run nonzero tests and pass.
 - The production build works from a local static server without a backend, user account, database, or runtime AI key.
@@ -44,7 +44,7 @@ Passing the feature-ready milestone must never be reported as passing the conten
 
 ### Primary user
 
-A gym user who knows a goal or constraint, such as “beginner legs,” “20-minute dumbbell workout,” or “no-equipment cardio,” and wants to inspect a suitable routine quickly.
+A gym user who knows a goal or constraint, such as “beginner legs,” “dumbbell workout,” or “no-equipment cardio,” and wants to inspect a suitable routine quickly.
 
 ### Evidence reviewer
 
@@ -53,7 +53,7 @@ Qwen through `cc-suite` compares an imported draft with exactly its authorized s
 ### Core journeys
 
 1. Browse all published routines.
-2. Search by ordinary terms, including exercise, goal, equipment, muscle, source, and duration phrases.
+2. Search by ordinary terms, including exercise, goal, equipment, muscle, and source.
 3. Combine search with filters.
 4. Open a routine and inspect its structure, prescription, source, and review state.
 5. Watch or open the original source video.
@@ -97,7 +97,7 @@ authorized transcript or review notes
 - `content/sources.json` stores non-secret source approvals and status: canonical video ID/URL, approver, approval date, and an opaque evidence reference. Sensitive authorization evidence is never copied into the repository.
 - `content/catalog-policy.json` records the confirmed launch count and category minimums.
 - `public/data/catalog.json` is always rebuilt and never committed. `predev`, `prebuild`, and verification commands regenerate it from published source records.
-- The catalog envelope is `{ "catalogVersion": 1, "schemaVersion": 2, "count": <integer>, "routines": [...] }`. The builder uses stable object-key and routine ordering and omits volatile timestamps so unchanged inputs produce byte-identical output.
+- The catalog envelope is `{ "catalogVersion": 3, "schemaVersion": 2, "count": <integer>, "routines": [...] }`. The builder uses stable object-key and routine ordering and omits volatile timestamps so unchanged inputs produce byte-identical output.
 - `src/router.js` owns parsing, canonicalization, history updates, and catalog/detail state restoration.
 
 ### Why extraction is offline
@@ -127,15 +127,15 @@ Current platform references:
 
 - Product name and short explanation.
 - Visible search label, input, and clear action.
-- Filters for goal, muscle group, equipment, difficulty, workout structure, and duration.
+- Filters for goal, muscle group, equipment, difficulty, and workout structure.
 - Active-filter summary and “Clear all” action.
 - Result count announced accessibly after changes.
-- Routine cards with title, summary, duration, difficulty, goal, muscles, equipment, and structure.
+- Routine cards with title, summary, difficulty, goal, muscles, equipment, and structure.
 - Distinct loading, data-error, unexpected-error, and no-results states.
 
 ### Routine detail page
 
-- Title, summary, total duration, difficulty, workout type, goals, muscles, and equipment.
+- Title, summary, difficulty, workout type, goals, muscles, and equipment.
 - Ordered warm-up, main, and cool-down blocks when provided.
 - Accurate rendering for repetitions, holds, timed intervals, distance, sets, rounds, rest, per-side work, and block formats.
 - Source title, channel, source-check date, direct link, availability notice, and responsive embed when allowed.
@@ -161,7 +161,6 @@ Current platform references:
 - Muscle groups and equipment.
 - Exercise names and approved aliases.
 - Source channel and source video title.
-- Normalized duration phrases generated from `durationMinutes`.
 
 ### Normalization
 
@@ -170,11 +169,9 @@ Current platform references:
 - Collapse repeated whitespace.
 - Ignore common punctuation and diacritic differences.
 - Use a versioned, reviewable alias file; do not call AI at search time.
-- Interpret `20 min`, `20-minute`, and `20 minutes` as an exact 20-minute constraint.
-- Interpret `under 30 min` as `durationMinutes < 30` and `over 30 min` as `durationMinutes > 30`.
-- Interpret `30 min or less` as `durationMinutes <= 30` and `30 min or more` as `durationMinutes >= 30`.
-- Treat malformed or impossible duration phrases as ordinary text rather than guessing.
-- When a valid duration phrase occurs inside a mixed query, extract it as a duration filter and search with the remaining normalized tokens. Every remaining token must match at least one searchable field; the tokens do not need to appear in the same field.
+- Do not index or infer routine duration from edited source-video length.
+- Ignore generic request words such as `workout` and `routine` when evaluating relevance; a generic-only query returns the filtered catalog rather than creating a false match.
+- Prefer routines matching every meaningful term. When none exist, show routines matching at least one meaningful term as explicitly labelled closest matches.
 
 ### Ranking
 
@@ -183,16 +180,16 @@ For a non-empty query, sort deterministically by:
 1. Exact routine-title match.
 2. Routine-title prefix match.
 3. All remaining text tokens present in the title.
-4. Matches in exercise, goal, muscle, equipment, structure, or source fields.
-5. Alphabetical title, then stable routine ID, as tie-breakers.
-
-Duration constraints filter the candidate set; they do not add an undocumented relevance score.
+4. All meaningful terms matched across exercise, goal, muscle, equipment, structure, or source fields.
+5. For closest matches only, more matching terms, then more title-term matches.
+6. Alphabetical title, then stable routine ID, as tie-breakers.
 
 ### Filter combination
 
 - Multiple values within one filter category use OR logic.
 - Different filter categories use AND logic.
 - Search and filters combine with AND logic.
+- Selected filters remain exact constraints even when free-text search falls back to closest matches.
 - No search or filters returns all published routines in alphabetical order.
 - Draft, reviewed-but-unpublished, rejected, and `needs_transcript` records never enter the public catalog.
 

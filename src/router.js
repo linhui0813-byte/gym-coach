@@ -1,4 +1,4 @@
-const FILTER_ORDER = ["difficulty", "duration", "equipment", "goal", "muscle", "structure", "type"];
+const FILTER_ORDER = ["difficulty", "equipment", "goal", "muscle", "structure", "type"];
 const ROUTINE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 function values(routines, selector) {
@@ -8,7 +8,6 @@ function values(routines, selector) {
 export function allowedFiltersFromRoutines(routines) {
   return {
     difficulty: values(routines, (routine) => [routine.difficulty.level]),
-    duration: new Set(["under-20", "20-30", "31-45", "46-plus"]),
     equipment: values(routines, (routine) => routine.equipment),
     goal: values(routines, (routine) => routine.goals),
     muscle: values(routines, (routine) => routine.muscleGroups),

@@ -1,5 +1,3 @@
-const DURATION_UNITS = "(?:min|mins|minute|minutes)";
-
 export function normalizeSearchText(value) {
   return String(value ?? "")
     .normalize("NFD")
@@ -10,55 +8,22 @@ export function normalizeSearchText(value) {
     .replace(/\s+/g, " ");
 }
 
-function validMinutes(rawMinutes) {
-  const minutes = Number(rawMinutes);
-  return Number.isInteger(minutes) && minutes > 0 && minutes <= 600 ? minutes : null;
-}
+const GENERIC_QUERY_TOKENS = new Set([
+  "exercise",
+  "exercises",
+  "routine",
+  "routines",
+  "training",
+  "workout",
+  "workouts"
+]);
 
-export function parseDurationQuery(query) {
-  const normalized = normalizeSearchText(query);
-  const patterns = [
-    {
-      regex: new RegExp(`\\b(\\d{1,3})\\s+${DURATION_UNITS}\\s+or\\s+(less|more)\\b`, "i"),
-      result: (match) => ({
-        operator: match[2] === "less" ? "lte" : "gte",
-        minutes: validMinutes(match[1])
-      })
-    },
-    {
-      regex: new RegExp(`\\b(under|over)\\s+(\\d{1,3})\\s+${DURATION_UNITS}\\b`, "i"),
-      result: (match) => ({
-        operator: match[1] === "under" ? "lt" : "gt",
-        minutes: validMinutes(match[2])
-      })
-    },
-    {
-      regex: new RegExp(`\\b(\\d{1,3})\\s+${DURATION_UNITS}\\b`, "i"),
-      result: (match) => ({ operator: "eq", minutes: validMinutes(match[1]) })
-    }
-  ];
-
-  for (const { regex, result } of patterns) {
-    const match = normalized.match(regex);
-    if (!match) continue;
-    const parsed = result(match);
-    if (parsed.minutes === null) break;
-    return {
-      ...parsed,
-      remainingText: normalizeSearchText(normalized.replace(match[0], " "))
-    };
-  }
-
-  return { operator: null, minutes: null, remainingText: normalized };
-}
-
-function durationMatches(actual, { operator, minutes }) {
-  if (!operator) return true;
-  if (operator === "eq") return actual === minutes;
-  if (operator === "lt") return actual < minutes;
-  if (operator === "gt") return actual > minutes;
-  if (operator === "lte") return actual <= minutes;
-  return actual >= minutes;
+function meaningfulTokens(normalizedQuery) {
+  return [...new Set(
+    normalizedQuery
+      .split(" ")
+      .filter((token) => token && !GENERIC_QUERY_TOKENS.has(token))
+  )];
 }
 
 function searchFields(routine) {
@@ -74,9 +39,7 @@ function searchFields(routine) {
     ...routine.equipment,
     ...exerciseFields,
     routine.source.channelName,
-    routine.source.videoTitle,
-    `${routine.durationMinutes} min`,
-    `${routine.durationMinutes} minutes`
+    routine.source.videoTitle
   ];
 
   return {
@@ -97,24 +60,10 @@ const filterReaders = {
   workoutType: (routine) => [routine.workoutType]
 };
 
-function durationBucketMatches(durationMinutes, values) {
-  return values.some((value) => {
-    if (value === "under-20") return durationMinutes < 20;
-    if (value === "20-30") return durationMinutes >= 20 && durationMinutes <= 30;
-    if (value === "31-45") return durationMinutes >= 31 && durationMinutes <= 45;
-    if (value === "46-plus") return durationMinutes >= 46;
-    return false;
-  });
-}
-
 function filtersMatch(routine, filters) {
   for (const [category, rawValues] of Object.entries(filters ?? {})) {
     const values = Array.isArray(rawValues) ? rawValues : [];
     if (values.length === 0) continue;
-    if (category === "duration") {
-      if (!durationBucketMatches(routine.durationMinutes, values)) return false;
-      continue;
-    }
     const reader = filterReaders[category];
     if (!reader || !values.some((value) => reader(routine).includes(value))) return false;
   }
@@ -129,26 +78,64 @@ function alphabetical(left, right) {
   return left.id < right.id ? -1 : left.id > right.id ? 1 : 0;
 }
 
-export function searchRoutines(routines, { query = "", filters = {} } = {}) {
-  const duration = parseDurationQuery(query);
-  const normalizedQuery = duration.remainingText;
-  const tokens = normalizedQuery.split(" ").filter(Boolean);
+function activeFilters(filters) {
+  return Object.values(filters ?? {}).some((values) => Array.isArray(values) && values.length > 0);
+}
 
-  const matches = routines
-    .filter((routine) => durationMatches(routine.durationMinutes, duration))
-    .filter((routine) => filtersMatch(routine, filters))
+export function searchRoutineMatches(routines, { query = "", filters = {} } = {}) {
+  const normalizedQuery = normalizeSearchText(query);
+  const tokens = meaningfulTokens(normalizedQuery);
+  const filteredRoutines = routines.filter((routine) => filtersMatch(routine, filters));
+
+  if (filteredRoutines.length === 0) {
+    return {
+      routines: [],
+      matchKind: "none",
+      emptyReason: activeFilters(filters) ? "filters" : "query"
+    };
+  }
+
+  if (tokens.length === 0) {
+    return {
+      routines: [...filteredRoutines].sort(alphabetical),
+      matchKind: "all",
+      emptyReason: null
+    };
+  }
+
+  const matches = filteredRoutines
     .map((routine) => {
       const fields = searchFields(routine);
-      if (!tokens.every((token) => fields.all.includes(token))) return null;
+      const matchedTokens = tokens.filter((token) => fields.all.includes(token));
+      if (matchedTokens.length === 0) return null;
+      const titleTokenCount = tokens.filter((token) => fields.title.includes(token)).length;
+      const allTermsMatch = matchedTokens.length === tokens.length;
 
-      let score = 4;
+      let score = 5;
       if (normalizedQuery && fields.title === normalizedQuery) score = 1;
       else if (normalizedQuery && fields.title.startsWith(normalizedQuery)) score = 2;
-      else if (tokens.length > 0 && tokens.every((token) => fields.title.includes(token))) score = 3;
-      return { routine, score };
+      else if (titleTokenCount === tokens.length) score = 3;
+      else if (allTermsMatch) score = 4;
+      return { routine, score, matchedTokenCount: matchedTokens.length, titleTokenCount, allTermsMatch };
     })
     .filter(Boolean);
 
-  matches.sort((left, right) => left.score - right.score || alphabetical(left.routine, right.routine));
-  return matches.map(({ routine }) => routine);
+  const allTermMatches = matches.filter(({ allTermsMatch }) => allTermsMatch);
+  const ranked = allTermMatches.length > 0 ? allTermMatches : matches;
+  ranked.sort((left, right) =>
+    left.score - right.score
+    || right.matchedTokenCount - left.matchedTokenCount
+    || right.titleTokenCount - left.titleTokenCount
+    || alphabetical(left.routine, right.routine)
+  );
+
+  return {
+    routines: ranked.map(({ routine }) => routine),
+    matchKind: ranked.length === 0 ? "none" : allTermMatches.length > 0 ? "all-terms" : "closest",
+    emptyReason: ranked.length === 0 ? "query" : null
+  };
+}
+
+export function searchRoutines(routines, options = {}) {
+  return searchRoutineMatches(routines, options).routines;
 }

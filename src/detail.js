@@ -69,11 +69,12 @@ function blockSummary(block) {
 function renderExercise(exercise, videoId) {
   const item = element("li", { className: "exercise" });
   item.dataset.exercise = String(exercise.order);
-  item.append(element("h4", { text: exercise.name }));
+  const content = element("div", { className: "exercise__content" });
+  content.append(element("h4", { text: exercise.name }));
   const prescription = prescriptionText(exercise.prescription);
-  if (prescription) item.append(element("p", { className: "exercise__prescription", text: prescription }));
+  if (prescription) content.append(element("p", { className: "exercise__prescription", text: prescription }));
   if (exercise.restAfterSeconds !== null) {
-    item.append(element("p", { className: "exercise__rest", text: `Rest ${exercise.restAfterSeconds} sec` }));
+    content.append(element("p", { className: "exercise__rest", text: `Rest ${exercise.restAfterSeconds} sec` }));
   }
   if (exercise.notes) {
     const notes = element("p", { className: "exercise__notes" });
@@ -82,7 +83,7 @@ function renderExercise(exercise, videoId) {
       document.createTextNode(": "),
       element("span", { className: "exercise__notes-cue", text: exercise.notes })
     );
-    item.append(notes);
+    content.append(notes);
   }
   const startSeconds = exercise.evidence?.startSeconds;
   const timestampUrl = youtubeTimestampUrl(videoId, startSeconds);
@@ -94,8 +95,27 @@ function renderExercise(exercise, videoId) {
     link.href = timestampUrl;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
-    item.append(link);
+    content.append(link);
   }
+
+  if (exercise.demonstrationImage) {
+    const media = element("div", { className: "exercise__media" });
+    const image = element("img", { className: "exercise__image" });
+    image.src = exercise.demonstrationImage.src;
+    image.alt = exercise.demonstrationImage.alt;
+    image.width = 640;
+    image.height = 360;
+    image.setAttribute("loading", "lazy");
+    image.setAttribute("decoding", "async");
+    image.addEventListener("error", () => {
+      media.remove();
+      item.classList.remove("exercise--with-image");
+    });
+    media.append(image);
+    item.classList.add("exercise--with-image");
+    item.append(media);
+  }
+  item.append(content);
   return item;
 }
 
@@ -194,7 +214,6 @@ export function renderRoutineDetail(container, routine, { onBack }) {
 
   const overview = element("ul", { className: "detail-overview" });
   for (const text of [
-    `${routine.durationMinutes} min`,
     routine.difficulty.level,
     routine.workoutType,
     routine.equipment.join(", ")

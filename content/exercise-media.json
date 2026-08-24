@@ -1,0 +1,77 @@
+{
+  "media": [
+    {
+      "approvedAt": "2026-08-23",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/my-biggest-battle-big-back-day/1-1.png",
+      "blockOrder": 1,
+      "evidenceRef": "chat:ordered-exercise-images-approved:2026-08-23",
+      "exerciseOrder": 1,
+      "routineId": "my-biggest-battle-big-back-day",
+      "sha256": "ea789951f659f556e9d100f0aa8e1f97b71298022cdc228194787685a0e7a99f",
+      "status": "approved",
+      "videoId": "mzLUHqZ6YFE"
+    },
+    {
+      "approvedAt": "2026-08-23",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/my-biggest-battle-big-back-day/1-2.png",
+      "blockOrder": 1,
+      "evidenceRef": "chat:ordered-exercise-images-approved:2026-08-23",
+      "exerciseOrder": 2,
+      "routineId": "my-biggest-battle-big-back-day",
+      "sha256": "3decad4471251f4efbff8309fe7eb60553d79cad090f5cd22bd14b744c545c2e",
+      "status": "approved",
+      "videoId": "mzLUHqZ6YFE"
+    },
+    {
+      "approvedAt": "2026-08-23",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/my-biggest-battle-big-back-day/1-3.png",
+      "blockOrder": 1,
+      "evidenceRef": "chat:ordered-exercise-images-approved:2026-08-23",
+      "exerciseOrder": 3,
+      "routineId": "my-biggest-battle-big-back-day",
+      "sha256": "4ce190f0bf5f9c3f522f4e58e8bb1a21c940455bc3e87404e97a3b989f648578",
+      "status": "approved",
+      "videoId": "mzLUHqZ6YFE"
+    },
+    {
+      "approvedAt": "2026-08-23",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/my-biggest-battle-big-back-day/1-4.png",
+      "blockOrder": 1,
+      "evidenceRef": "chat:ordered-exercise-images-approved:2026-08-23",
+      "exerciseOrder": 4,
+      "routineId": "my-biggest-battle-big-back-day",
+      "sha256": "974fb9033447b0de2ff1dcef5dd779991f02da128ff7012f150a573a67327e23",
+      "status": "approved",
+      "videoId": "mzLUHqZ6YFE"
+    },
+    {
+      "approvedAt": "2026-08-23",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/my-biggest-battle-big-back-day/1-5.png",
+      "blockOrder": 1,
+      "evidenceRef": "chat:ordered-exercise-images-approved:2026-08-23",
+      "exerciseOrder": 5,
+      "routineId": "my-biggest-battle-big-back-day",
+      "sha256": "d09c7ebfeb6ff1aae0feefb6333dc95730e19d65116ca27ac61f61c3a199cb0a",
+      "status": "approved",
+      "videoId": "mzLUHqZ6YFE"
+    },
+    {
+      "approvedAt": "2026-08-23",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/my-biggest-battle-big-back-day/1-6.png",
+      "blockOrder": 1,
+      "evidenceRef": "chat:ordered-exercise-images-approved:2026-08-23",
+      "exerciseOrder": 6,
+      "routineId": "my-biggest-battle-big-back-day",
+      "sha256": "1fdb75b439e7c4c0268ced98f40155f0192177fc91ea4c5b63f29f823e8daef3",
+      "status": "approved",
+      "videoId": "mzLUHqZ6YFE"
+    }
+  ],
+  "registryVersion": 2
+}

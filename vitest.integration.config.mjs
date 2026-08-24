@@ -10,6 +10,8 @@ export default defineConfig({
       reportsDirectory: "coverage-integration",
       include: [
         "scripts/lib/content-pipeline.mjs",
+        "scripts/lib/exercise-media-capture.mjs",
+        "scripts/lib/exercise-media-player.mjs",
         "scripts/lib/youtube-collector.mjs"
       ]
     }

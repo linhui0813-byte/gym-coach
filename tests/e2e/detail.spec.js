@@ -5,7 +5,7 @@ async function serve(page, routines) {
   await page.route("**/data/catalog.json", (route) =>
     route.fulfill({
       contentType: "application/json",
-      body: JSON.stringify({ catalogVersion: 1, schemaVersion: 2, count: routines.length, routines })
+      body: JSON.stringify({ catalogVersion: 3, schemaVersion: 2, count: routines.length, routines })
     })
   );
 }
@@ -90,4 +90,22 @@ test("falls back safely for embedding-disabled and markup-like content", async (
     "href",
     "https://www.youtube.com/watch?v=a1B2c3D4e5F"
   );
+});
+
+test("shows an approved exercise image and keeps the exercise usable when it fails", async ({ page }) => {
+  const routine = routineFixture({ status: "published", id: "safe-routine" });
+  routine.blocks[0].exercises[0].demonstrationImage = {
+    src: "/media/exercises/safe-routine/1-1.png",
+    alt: "Exercise demonstration: Goblet squat"
+  };
+  await page.route("**/media/exercises/safe-routine/1-1.png", (route) =>
+    route.fulfill({ status: 404, contentType: "text/plain", body: "missing" })
+  );
+  await serve(page, [routine]);
+  await page.goto("/?routine=safe-routine");
+
+  const exercise = page.locator('[data-exercise="1"]');
+  await expect(exercise.locator(".exercise__image")).toHaveCount(0);
+  await expect(exercise.getByRole("heading", { name: "Goblet squat" })).toBeVisible();
+  await expect(exercise.getByRole("link", { name: "Watch demonstration at 0:10" })).toBeVisible();
 });

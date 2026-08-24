@@ -16,6 +16,7 @@
 * If Qwen rejects, escalates, is unavailable, reads an unexpected target, or cannot support every claimed fact or supported absence, keep the routine as `draft`. Do not use a human reviewer as a fallback.
 * Publish only source-approved, schema-valid routines bound to a completed Qwen approval record. Unknown target sets or repetitions remain `null` and may pass only when the exact evidence and Qwen support that absence; never invent them. Missing authorized input remains `NEEDS_TRANSCRIPT`.
 * Hui's explicit instruction to publish an exact source is sufficient for the source-registry decision. Record the exact canonical identity, `status: approved`, Hui, the date, and an opaque evidence reference; do not require an `approvalBasis` field. Extraction or Qwen review alone never implies publication approval.
+* Automatic exercise-still capture is an offline maintenance operation. It requires Hui's explicit frame-reuse permission for one exact published routine and one run, writes candidates only under ignored `private-inputs/`, and never approves or publishes them. The static public application never captures video frames.
 * Keep feature readiness separate from content-launch readiness. Neither state authorizes deployment.
 
 ## Repository map
@@ -36,6 +37,13 @@
 * Treat accepted ADR bodies as immutable history. Create a new ADR that supersedes the old record; update only lifecycle metadata and supersession links on the old record.
 * Use confirmation only for machine-checkable invariants. Link to stable commands or test names instead of line numbers.
 * Keep routine implementation choices, styling changes, ordinary bug fixes, and minor schema-field edits in code, tests, commits, or operational documentation unless they cross an ADR trigger above.
+
+## Browser verification
+
+* Use the in-app browser for interactive and visual verification when it is available.
+* When the in-app browser reports that it is unavailable, use OpenCLI through its Browser Bridge as the browser-testing fallback. Run `opencli doctor` first and proceed only when the daemon, extension, and connectivity checks pass.
+* Use an isolated OpenCLI session for each task. Verify the rendered page state, capture desktop and mobile screenshots, test the requested interactions, inspect `console --level error`, and release the session with `opencli browser <session> close` when finished.
+* Treat OpenCLI as a replacement for the testing workflow, not as a repair for the OpenAI in-app browser. Keep `OPENCLI_PROFILE`, cookies, and browser credentials out of command output and reports.
 
 ## Build and verification
 

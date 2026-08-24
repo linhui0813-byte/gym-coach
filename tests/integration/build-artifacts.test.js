@@ -1,10 +1,29 @@
-import { readFile, readdir } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
-import { relative, resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { buildCatalog } from "../../scripts/lib/content-pipeline.mjs";
+import { routineFixture, sourceRegistry, VIDEO_ID } from "../helpers/routine-fixtures.js";
 
 const FORBIDDEN_ARTIFACT_PATTERN =
-  /(^|[\\/])(private-inputs|drafts|reviews|\.codex|\.env|test-results|playwright-report|screenshots?|transcripts?|captions?)([\\/]|$)|\.(?:bak|backup|png|jpe?g|gif|webp|avif|mp4|webm|mov|mp3|wav|m4a|srt|vtt|zip)$/i;
+  /(^|[\\/])(private-inputs|drafts|reviews|\.codex|\.env|test-results|playwright-report|screenshots?|transcripts?|captions?)([\\/]|$)|\.(?:bak|backup|gif|avif|mp4|webm|mov|mp3|wav|m4a|srt|vtt|zip)$/i;
+const IMAGE_ARTIFACT_PATTERN = /\.(?:png|jpe?g|webp)$/i;
+const GENERATED_EXERCISE_IMAGE_PATTERN =
+  /^media\/exercises\/[a-z0-9]+(?:-[a-z0-9]+)*\/[1-9]\d*-[1-9]\d*\.(?:png|jpe?g|webp)$/;
+
+function isForbiddenArtifact(path) {
+  const portablePath = path.replaceAll("\\", "/");
+  if (FORBIDDEN_ARTIFACT_PATTERN.test(portablePath)) return true;
+  return IMAGE_ARTIFACT_PATTERN.test(portablePath) &&
+    !GENERATED_EXERCISE_IMAGE_PATTERN.test(portablePath);
+}
+
+const PNG_BYTES = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M/wHwAF/gL+AvzZAAAAAElFTkSuQmCC",
+  "base64"
+);
 
 async function filesUnder(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
@@ -20,13 +39,105 @@ describe("production build boundary", () => {
     const paths = [
       "assets/app.js",
       "reviews/secret.json",
+      "media/exercises/safe-routine/1-1.png",
       "assets/frame.png",
       "index.html"
     ];
 
-    expect(paths.filter((path) => FORBIDDEN_ARTIFACT_PATTERN.test(path))).toEqual(
+    expect(paths.filter(isForbiddenArtifact)).toEqual(
       ["reviews/secret.json", "assets/frame.png"]
     );
+  });
+
+  it("puts only the registered hash-matching exercise image in a real Vite build", async () => {
+    const rootDir = await mkdtemp(join(tmpdir(), "gym-coach-build-media-"));
+    try {
+      const routine = routineFixture({ status: "published", id: "safe-routine" });
+      const sourceAsset = join(
+        rootDir,
+        "content",
+        "exercise-media-assets",
+        "safe-routine",
+        "goblet-squat.png"
+      );
+      await mkdir(join(rootDir, "content", "exercise-media-assets", "safe-routine"), {
+        recursive: true
+      });
+      await mkdir(join(rootDir, "data", "routines"), { recursive: true });
+      await mkdir(join(rootDir, "public", "media", "exercises", "orphan-routine"), {
+        recursive: true
+      });
+      await writeFile(join(rootDir, "index.html"), "<!doctype html><title>Exercise media fixture</title>");
+      await writeFile(sourceAsset, PNG_BYTES);
+      await writeFile(
+        join(rootDir, "public", "media", "exercises", "orphan-routine", "9-9.png"),
+        Buffer.from("unregistered")
+      );
+      await writeFile(
+        join(rootDir, "data", "routines", "safe-routine.json"),
+        JSON.stringify(routine)
+      );
+      await writeFile(
+        join(rootDir, "content", "sources.json"),
+        JSON.stringify(sourceRegistry())
+      );
+      await writeFile(
+        join(rootDir, "content", "catalog-policy.json"),
+        JSON.stringify({ policyVersion: 1, status: "unconfirmed", targetPublishedRoutines: null })
+      );
+      await writeFile(
+        join(rootDir, "content", "vocabularies.json"),
+        JSON.stringify({
+          vocabularyVersion: 1,
+          workoutTypes: ["full-body"],
+          goals: ["strength"],
+          muscleGroups: ["quadriceps"],
+          equipment: ["dumbbell"]
+        })
+      );
+      await writeFile(
+        join(rootDir, "content", "exercise-media.json"),
+        JSON.stringify({
+          registryVersion: 2,
+          media: [{
+            status: "approved",
+            routineId: "safe-routine",
+            videoId: VIDEO_ID,
+            blockOrder: 1,
+            exerciseOrder: 1,
+            assetPath: "content/exercise-media-assets/safe-routine/goblet-squat.png",
+            sha256: createHash("sha256").update(PNG_BYTES).digest("hex"),
+            approvedBy: "Hui",
+            approvedAt: "2026-08-23",
+            evidenceRef: "chat-media-approval:fixture"
+          }]
+        })
+      );
+
+      await buildCatalog({ rootDir });
+      const viteBuild = spawnSync(
+        process.execPath,
+        [resolve("node_modules/vite/bin/vite.js"), "build"],
+        { cwd: rootDir, encoding: "utf8" }
+      );
+      expect({ status: viteBuild.status, stderr: viteBuild.stderr }).toEqual({
+        status: 0,
+        stderr: ""
+      });
+
+      const buildFiles = await filesUnder(join(rootDir, "dist"));
+      const buildPaths = buildFiles.map((file) => relative(join(rootDir, "dist"), file));
+      expect(buildPaths).toContain("media/exercises/safe-routine/1-1.png");
+      expect(buildPaths).not.toContain("media/exercises/orphan-routine/9-9.png");
+      expect(
+        createHash("sha256")
+          .update(await readFile(join(rootDir, "dist", "media", "exercises", "safe-routine", "1-1.png")))
+          .digest("hex")
+      ).toBe(createHash("sha256").update(PNG_BYTES).digest("hex"));
+      for (const path of buildPaths) expect(isForbiddenArtifact(path)).toBe(false);
+    } finally {
+      await rm(rootDir, { recursive: true, force: true });
+    }
   });
 
   it("builds the static app without private, draft, secret, backup, or local-state artifacts", async () => {
@@ -38,7 +149,7 @@ describe("production build boundary", () => {
     expect(relativePaths).toContain("index.html");
     expect(relativePaths).toContain("data/catalog.json");
     for (const path of relativePaths) {
-      expect(path).not.toMatch(FORBIDDEN_ARTIFACT_PATTERN);
+      expect(isForbiddenArtifact(path)).toBe(false);
     }
 
     const text = (await Promise.all(files.map((file) => readFile(file, "utf8")))).join("\n");

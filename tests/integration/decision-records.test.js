@@ -8,23 +8,31 @@ const acceptedDecisionFiles = [
   "0004-enforce-source-and-embed-security-boundaries.md",
   "0006-use-qwen-evidence-review-for-routines.md",
   "0007-preserve-source-unknown-prescriptions.md",
-  "0008-accept-explicit-publication-without-approval-basis.md"
+  "0008-accept-explicit-publication-without-approval-basis.md",
+  "0009-load-youtube-thumbnails-for-routine-cards.md",
+  "0012-bind-exercise-stills-by-order.md"
 ];
 const supersededDecisionFiles = [
-  "0003-keep-fitness-extraction-read-only.md"
+  "0003-keep-fitness-extraction-read-only.md",
+  "0010-publish-approved-local-exercise-stills.md",
+  "0011-capture-exercise-still-candidates-automatically.md"
 ];
-const proposedDecisionFile = "0005-capture-official-youtube-transcripts-with-ego-browser.md";
+const proposedDecisionFiles = [
+  "0005-capture-official-youtube-transcripts-with-ego-browser.md"
+];
 const expectedDecisionFiles = [
   ...acceptedDecisionFiles,
   ...supersededDecisionFiles,
-  proposedDecisionFile
+  ...proposedDecisionFiles
 ].sort();
 
 describe("architecture decision record policy", () => {
   it("gives every Codex session concise project and MADR routing instructions", async () => {
-    const [agents, projectReadme] = await Promise.all([
+    const [agents, projectReadme, contentWorkflow, gitignore] = await Promise.all([
       readFile("AGENTS.md", "utf8"),
-      readFile("README.md", "utf8")
+      readFile("README.md", "utf8"),
+      readFile("docs/content-workflow.md", "utf8"),
+      readFile(".gitignore", "utf8")
     ]);
 
     expect(agents).toContain("## Architecture decision records");
@@ -36,6 +44,16 @@ describe("architecture decision record policy", () => {
     expect(agents).toContain("ADRs explain why");
     expect(agents).toContain("npm run test:integration:coverage");
     expect(projectReadme).toContain("docs/decisions/README.md");
+    expect(projectReadme).toContain("content/exercise-media.json");
+    expect(contentWorkflow).toContain("content/exercise-media-assets/<routine-id>/");
+    expect(contentWorkflow).not.toContain("capturedAtSeconds");
+    expect(contentWorkflow).toContain("block order and exercise order");
+    expect(contentWorkflow).toContain("npm run media:approve");
+    expect(contentWorkflow).toContain("SHA-256");
+    expect(contentWorkflow).toContain("Hui explicitly approves the exact final file");
+    expect(contentWorkflow).toContain("Capture private exercise-still candidates automatically");
+    expect(projectReadme).toContain("the static public application never captures frames");
+    expect(gitignore).toContain("public/media/exercises/");
   });
 
   it("pins a project-tailored MADR 4.0.0 minimal template and lifecycle", async () => {
@@ -68,7 +86,7 @@ describe("architecture decision record policy", () => {
     for (const file of acceptedDecisionFiles) {
       const record = await readFile(`docs/decisions/${file}`, "utf8");
       expect(record).toContain("status: accepted");
-      expect(record).toMatch(/date: 2026-08-(21|22)/);
+      expect(record).toMatch(/date: 2026-08-(21|22|23)/);
       expect(record).toContain("decision-makers: Hui");
       expect(record).toContain("## Context and Problem Statement");
       expect(record).toContain("## Considered Options");
@@ -80,8 +98,13 @@ describe("architecture decision record policy", () => {
     for (const file of supersededDecisionFiles) {
       const record = await readFile(`docs/decisions/${file}`, "utf8");
       expect(record).toContain("status: superseded");
-      expect(record).toContain("superseded-by: 0006-use-qwen-evidence-review-for-routines.md");
     }
+    expect(await readFile("docs/decisions/0003-keep-fitness-extraction-read-only.md", "utf8"))
+      .toContain("superseded-by: 0006-use-qwen-evidence-review-for-routines.md");
+    expect(await readFile("docs/decisions/0010-publish-approved-local-exercise-stills.md", "utf8"))
+      .toContain("superseded-by: 0011-capture-exercise-still-candidates-automatically.md");
+    expect(await readFile("docs/decisions/0011-capture-exercise-still-candidates-automatically.md", "utf8"))
+      .toContain("superseded-by: 0012-bind-exercise-stills-by-order.md");
 
     const qwenDecision = await readFile(
       "docs/decisions/0006-use-qwen-evidence-review-for-routines.md",
@@ -112,11 +135,55 @@ describe("architecture decision record policy", () => {
     expect(publicationDecision).toContain("Hui's explicit publication instruction");
     expect(publicationDecision).toContain("No `approvalBasis` field is required");
     expect(publicationDecision).toContain("does not bypass Qwen evidence approval");
+    for (const file of proposedDecisionFiles) {
+      const proposed = await readFile(`docs/decisions/${file}`, "utf8");
+      expect(proposed).toContain("status: proposed");
+      expect(proposed).toContain("decision-makers: Hui");
+    }
 
+    const transcriptProposal = await readFile(
+      "docs/decisions/0005-capture-official-youtube-transcripts-with-ego-browser.md",
+      "utf8"
+    );
+    expect(transcriptProposal).toContain("Ego Browser");
 
-    const proposed = await readFile(`docs/decisions/${proposedDecisionFile}`, "utf8");
-    expect(proposed).toContain("status: proposed");
-    expect(proposed).toContain("decision-makers: Hui");
-    expect(proposed).toContain("Ego Browser");
+    const exerciseStillProposal = await readFile(
+      "docs/decisions/0010-publish-approved-local-exercise-stills.md",
+      "utf8"
+    );
+    expect(exerciseStillProposal).toContain("explicitly approved, user-provided local still images");
+    expect(exerciseStillProposal).toContain("data/routines/");
+    expect(exerciseStillProposal).toContain("will not capture, download, or infer still images automatically");
+
+    const automaticCaptureProposal = await readFile(
+      "docs/decisions/0011-capture-exercise-still-candidates-automatically.md",
+      "utf8"
+    );
+    expect(automaticCaptureProposal).toContain("status: superseded");
+    expect(automaticCaptureProposal).toContain(
+      "supersedes: 0010-publish-approved-local-exercise-stills.md"
+    );
+    expect(automaticCaptureProposal).toContain("official YouTube embed");
+    expect(automaticCaptureProposal).toContain("never publishes automatically");
+    expect(automaticCaptureProposal).toContain("Hui must inspect and approve the exact generated bytes");
+    expect(automaticCaptureProposal).toContain("manual path remains available");
+    expect(automaticCaptureProposal).toContain("Failure is per-exercise and fail-closed");
+    expect(automaticCaptureProposal).toContain("local fixture pages");
+    expect(automaticCaptureProposal).toContain("explicit permission to reuse the source video frames");
+
+    const orderBindingProposal = await readFile(
+      "docs/decisions/0012-bind-exercise-stills-by-order.md",
+      "utf8"
+    );
+    expect(orderBindingProposal).toContain("status: accepted");
+    expect(orderBindingProposal).toContain(
+      "supersedes: 0011-capture-exercise-still-candidates-automatically.md"
+    );
+    expect(orderBindingProposal).toContain("block order and exercise order");
+    expect(orderBindingProposal).toContain("does not require `capturedAtSeconds`");
+    expect(orderBindingProposal).toContain("exact approved image SHA-256");
+    expect(orderBindingProposal).toContain(
+      "This decision supersedes ADR 0011"
+    );
   });
 });

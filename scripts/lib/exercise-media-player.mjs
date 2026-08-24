@@ -1,0 +1,404 @@
+import { createHash } from "node:crypto";
+import { createServer } from "node:http";
+import { chromium } from "@playwright/test";
+
+const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
+const MIN_LUMA_MEAN = 5;
+const MIN_LUMA_STANDARD_DEVIATION = 5;
+const DEFAULT_TIMEOUT_MS = 30000;
+
+function sha256(bytes) {
+  return createHash("sha256").update(bytes).digest("hex");
+}
+
+function playerError(target, code) {
+  return new Error(`EXERCISE_MEDIA_PLAYER_${code}: ${target.target}`);
+}
+
+function validateTarget(target) {
+  if (
+    !target ||
+    typeof target.target !== "string" ||
+    !VIDEO_ID.test(target.videoId) ||
+    !Number.isInteger(target.requestedSeconds) ||
+    !Number.isInteger(target.evidenceStartSeconds) ||
+    !Number.isInteger(target.evidenceEndSeconds) ||
+    !Number.isInteger(target.expectedWidth) ||
+    !Number.isInteger(target.expectedHeight)
+  ) {
+    throw new Error("EXERCISE_MEDIA_PLAYER_TARGET_INVALID");
+  }
+}
+
+function validateLoopbackUrl(pageUrl) {
+  let parsed;
+  try {
+    parsed = new URL(pageUrl);
+  } catch {
+    throw new Error("EXERCISE_MEDIA_PLAYER_URL_INVALID");
+  }
+  if (
+    parsed.protocol !== "http:" ||
+    !["127.0.0.1", "localhost"].includes(parsed.hostname) ||
+    parsed.username ||
+    parsed.password
+  ) {
+    throw new Error("EXERCISE_MEDIA_PLAYER_URL_INVALID");
+  }
+  return parsed;
+}
+
+async function analyzePng(context, pngBytes) {
+  const analysisPage = await context.newPage();
+  try {
+    const dataUrl = `data:image/png;base64,${pngBytes.toString("base64")}`;
+    await analysisPage.setContent(`<img id="image" alt="" src="${dataUrl}">`);
+    await analysisPage.locator("#image").evaluate((image) => image.decode());
+    return await analysisPage.locator("#image").evaluate((image) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const drawing = canvas.getContext("2d", { willReadFrequently: true });
+      drawing.drawImage(image, 0, 0);
+      const pixels = drawing.getImageData(0, 0, canvas.width, canvas.height).data;
+      let sum = 0;
+      let squaredSum = 0;
+      const count = pixels.length / 4;
+      for (let index = 0; index < pixels.length; index += 4) {
+        const luma = (0.2126 * pixels[index]) +
+          (0.7152 * pixels[index + 1]) +
+          (0.0722 * pixels[index + 2]);
+        sum += luma;
+        squaredSum += luma * luma;
+      }
+      const mean = sum / count;
+      return {
+        width: canvas.width,
+        height: canvas.height,
+        lumaMean: mean,
+        lumaStandardDeviation: Math.sqrt(Math.max(0, (squaredSum / count) - (mean * mean)))
+      };
+    });
+  } finally {
+    await analysisPage.close();
+  }
+}
+
+// Cross-origin YouTube error, consent, and advertisement DOM states are verified only in the
+// authorized live smoke run because stable fixtures must not impersonate the official embed.
+/* v8 ignore start */
+async function inspectOfficialPlayerFrame(page, target) {
+  const playerFrame = page.frames().find((frame) => {
+    try {
+      const hostname = new URL(frame.url()).hostname;
+      return hostname === "www.youtube.com" || hostname === "www.youtube-nocookie.com";
+    } catch {
+      return false;
+    }
+  });
+  if (!playerFrame) throw playerError(target, "FRAME_MISSING");
+
+  const bodyText = await playerFrame.locator("body").innerText({ timeout: 2000 }).catch(() => "");
+  if (/video unavailable|an error occurred|sign in to confirm|before you continue|consent/i.test(bodyText)) {
+    throw playerError(target, "BLOCKED_STATE");
+  }
+  const adSelectors = [
+    ".ytp-ad-player-overlay",
+    ".ytp-ad-skip-button-container",
+    ".ytp-ad-text"
+  ];
+  for (const selector of adSelectors) {
+    const matches = playerFrame.locator(selector);
+    for (let index = 0; index < await matches.count(); index += 1) {
+      if (await matches.nth(index).isVisible()) throw playerError(target, "AD_ACTIVE");
+    }
+  }
+  return playerFrame;
+}
+
+async function activateOfficialPlayer(playerFrame, target) {
+  const activationSelectors = [
+    ".ytmCuedOverlayPlayButtonIcon",
+    ".ytp-large-play-button"
+  ];
+  for (const selector of activationSelectors) {
+    const activationControl = playerFrame.locator(selector).first();
+    if (await activationControl.isVisible().catch(() => false)) {
+      await activationControl.click({ timeout: 5000 });
+      return;
+    }
+  }
+  const playerSurface = playerFrame.locator(".html5-video-player");
+  if (!(await playerSurface.isVisible().catch(() => false))) {
+    throw playerError(target, "ACTIVATION_FAILED");
+  }
+  await playerSurface.click({
+    position: { x: 640, y: 360 },
+    timeout: 5000,
+    force: true
+  });
+}
+/* v8 ignore stop */
+
+async function waitForController(page, target, timeoutMs) {
+  try {
+    await page.waitForFunction(() => {
+      const controller = window.__exerciseMediaCapture;
+      return controller?.status === "ready" || controller?.status === "error";
+    }, null, { timeout: timeoutMs });
+  } catch (error) {
+    if (error.name === "TimeoutError") throw playerError(target, "TIMEOUT");
+    throw error;
+  }
+  const controller = await page.evaluate(() => ({
+    status: window.__exerciseMediaCapture.status,
+    error: window.__exerciseMediaCapture.error ?? null
+  }));
+  if (controller.status === "error") {
+    throw new Error(`EXERCISE_MEDIA_PLAYER_ERROR: ${controller.error ?? "unknown"}`);
+  }
+}
+
+async function requestControllerCapture(page, target, timeoutMs) {
+  let timeoutHandle;
+  try {
+    return await Promise.race([
+      page.evaluate((requestedSeconds) =>
+        window.__exerciseMediaCapture.capture(requestedSeconds), target.requestedSeconds),
+      new Promise((_, reject) => {
+        timeoutHandle = setTimeout(() => reject(playerError(target, "TIMEOUT")), timeoutMs);
+      })
+    ]);
+  } catch (error) {
+    const match = /PLAYER_ERROR:([^\n]+)/.exec(error.message);
+    if (match) throw new Error(`EXERCISE_MEDIA_PLAYER_ERROR: ${match[1].trim()}`);
+    throw error;
+  } finally {
+    clearTimeout(timeoutHandle);
+  }
+}
+
+export async function captureVisiblePlayerFrame({
+  pageUrl,
+  target,
+  headless = false,
+  channel = "chrome",
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+  inspectYouTubeFrame = true
+}) {
+  validateTarget(target);
+  const expectedUrl = validateLoopbackUrl(pageUrl);
+  const browser = await chromium.launch({
+    headless,
+    channel,
+    args: ["--autoplay-policy=no-user-gesture-required"]
+  });
+  try {
+    const context = await browser.newContext({
+      viewport: {
+        width: Math.max(1360, target.expectedWidth + 80),
+        height: Math.max(800, target.expectedHeight + 80)
+      },
+      deviceScaleFactor: 1
+    });
+    const page = await context.newPage();
+    await page.goto(expectedUrl.href, { waitUntil: "domcontentloaded", timeout: timeoutMs });
+    await waitForController(page, target, timeoutMs);
+    if (page.url() !== expectedUrl.href) throw playerError(target, "UNEXPECTED_NAVIGATION");
+    const officialPlayerFrame = inspectYouTubeFrame
+      ? await inspectOfficialPlayerFrame(page, target)
+      : null;
+
+    const player = page.locator("#capture-frame");
+    await player.waitFor({ state: "visible", timeout: timeoutMs });
+    const box = await player.boundingBox();
+    if (!box || box.width !== target.expectedWidth || box.height !== target.expectedHeight) {
+      throw playerError(target, "DIMENSIONS_INVALID");
+    }
+    if (officialPlayerFrame) {
+      await activateOfficialPlayer(officialPlayerFrame, target);
+    } else {
+      await page.mouse.click(box.x + (box.width / 2), box.y + (box.height / 2));
+    }
+    await page.waitForTimeout(250);
+
+    const controllerResult = await requestControllerCapture(page, target, timeoutMs);
+    if (controllerResult?.videoId !== target.videoId) throw playerError(target, "VIDEO_MISMATCH");
+    if (
+      typeof controllerResult.reportedSeconds !== "number" ||
+      !Number.isFinite(controllerResult.reportedSeconds) ||
+      controllerResult.reportedSeconds < target.evidenceStartSeconds ||
+      controllerResult.reportedSeconds > target.evidenceEndSeconds
+    ) {
+      throw new Error(
+        `EXERCISE_MEDIA_PLAYER_TIMESTAMP_OUTSIDE_EVIDENCE: ${target.target} ` +
+        `(reported ${controllerResult.reportedSeconds})`
+      );
+    }
+    if (controllerResult.playerState !== "paused") throw playerError(target, "STATE_INVALID");
+    if (inspectYouTubeFrame) await inspectOfficialPlayerFrame(page, target);
+
+    const pngBytes = await player.screenshot({ type: "png", animations: "disabled" });
+    const analysis = await analyzePng(context, pngBytes);
+    if (
+      analysis.width !== target.expectedWidth ||
+      analysis.height !== target.expectedHeight
+    ) {
+      throw playerError(target, "DIMENSIONS_INVALID");
+    }
+    if (
+      analysis.lumaMean < MIN_LUMA_MEAN ||
+      analysis.lumaStandardDeviation < MIN_LUMA_STANDARD_DEVIATION
+    ) {
+      throw playerError(target, "FRAME_BLANK");
+    }
+    return {
+      pngBytes,
+      sha256: sha256(pngBytes),
+      videoId: controllerResult.videoId,
+      reportedSeconds: controllerResult.reportedSeconds,
+      playerState: controllerResult.playerState,
+      ...analysis
+    };
+  } finally {
+    await browser.close();
+  }
+}
+
+export async function seekAndPausePlayer(player, seconds, { waitUntil, sleep }) {
+  const videoId = player.getVideoData().video_id;
+  player.loadVideoById({ videoId, startSeconds: seconds });
+  player.playVideo();
+  await waitUntil(() => player.getDuration() >= seconds, 12000);
+  player.seekTo(seconds, true);
+  player.playVideo();
+  await waitUntil(() => player.getCurrentTime() >= seconds, 20000);
+  player.playVideo();
+  await waitUntil(() => player.getPlayerState() === 1, 12000);
+  player.pauseVideo();
+  await waitUntil(() => player.getPlayerState() === 2, 5000);
+  await sleep(300);
+  return {
+    videoId: player.getVideoData().video_id,
+    reportedSeconds: player.getCurrentTime(),
+    playerState: player.getPlayerState() === 2 ? "paused" : "other"
+  };
+}
+
+// The live YouTube harness is the documented manual smoke boundary; stable tests cover the
+// Playwright screenshot, controller, identity, timing, dimensions, and pixel-analysis adapter.
+/* v8 ignore start */
+function harnessHtml(videoId) {
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Exercise media capture</title>
+  <style>
+    html, body { margin: 0; background: #fff; }
+    #capture-frame { width: 1280px; height: 720px; overflow: hidden; }
+    #player { width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <div id="capture-frame"><div id="player"></div></div>
+  <script>
+    (() => {
+      let player = null;
+      const state = { status: "loading", error: null };
+      const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+      const seekAndPausePlayer = ${seekAndPausePlayer.toString()};
+      async function waitUntil(predicate, timeoutMs) {
+        const started = Date.now();
+        while (!predicate()) {
+          if (state.status === "error") throw new Error("PLAYER_ERROR:" + (state.error || "unknown"));
+          if (Date.now() - started >= timeoutMs) {
+            throw new Error("PLAYER_TIMEOUT:" + player.getCurrentTime() + ":" + player.getPlayerState());
+          }
+          await sleep(100);
+        }
+      }
+      window.__exerciseMediaCapture = {
+        get status() { return state.status; },
+        get error() { return state.error; },
+        async capture(seconds) {
+          if (state.status !== "ready" || !player) throw new Error("PLAYER_NOT_READY");
+          return seekAndPausePlayer(player, seconds, { waitUntil, sleep });
+        }
+      };
+      window.onYouTubeIframeAPIReady = () => {
+        player = new YT.Player("player", {
+          width: "1280",
+          height: "720",
+          videoId: ${JSON.stringify(videoId)},
+          playerVars: {
+            controls: 1,
+            playsinline: 1,
+            rel: 0,
+            origin: window.location.origin
+          },
+          events: {
+            onReady: () => { state.status = "ready"; },
+            onError: (event) => {
+              state.error = String(event.data);
+              state.status = "error";
+            }
+          }
+        });
+      };
+      const script = document.createElement("script");
+      script.src = "https://www.youtube.com/iframe_api";
+      document.head.appendChild(script);
+    })();
+  </script>
+</body>
+</html>`;
+}
+
+async function startYouTubeHarness(videoId) {
+  if (!VIDEO_ID.test(videoId)) throw new Error("EXERCISE_MEDIA_PLAYER_VIDEO_INVALID");
+  const html = harnessHtml(videoId);
+  const server = createServer((request, response) => {
+    if (request.url === "/favicon.ico") {
+      response.writeHead(204);
+      response.end();
+      return;
+    }
+    if (request.url !== "/") {
+      response.writeHead(404);
+      response.end("Not found");
+      return;
+    }
+    response.writeHead(200, {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+      "X-Content-Type-Options": "nosniff"
+    });
+    response.end(html);
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const address = server.address();
+  return {
+    url: `http://127.0.0.1:${address.port}/`,
+    close: () => new Promise((resolve, reject) => {
+      server.close((error) => error ? reject(error) : resolve());
+    })
+  };
+}
+
+export async function captureYouTubePlayerFrame(target) {
+  validateTarget(target);
+  const harness = await startYouTubeHarness(target.videoId);
+  try {
+    return await captureVisiblePlayerFrame({ pageUrl: harness.url, target });
+  } finally {
+    await harness.close();
+  }
+}
+/* v8 ignore stop */

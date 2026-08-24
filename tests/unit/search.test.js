@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   normalizeSearchText,
-  parseDurationQuery,
+  searchRoutineMatches,
   searchRoutines
 } from "../../src/search.js";
 import { routineFixture } from "../helpers/routine-fixtures.js";
@@ -56,39 +56,51 @@ describe("search", () => {
     expect(normalizeSearchText("  CAFÉ—Cardio!!  ")).toBe("cafe cardio");
   });
 
-  it.each([
-    ["20 min dumbbell", { operator: "eq", minutes: 20, remainingText: "dumbbell" }],
-    ["20-minute dumbbell", { operator: "eq", minutes: 20, remainingText: "dumbbell" }],
-    ["under 30 minutes legs", { operator: "lt", minutes: 30, remainingText: "legs" }],
-    ["over 30 min cardio", { operator: "gt", minutes: 30, remainingText: "cardio" }],
-    ["30 min or less legs", { operator: "lte", minutes: 30, remainingText: "legs" }],
-    ["30 minutes or more cardio", { operator: "gte", minutes: 30, remainingText: "cardio" }]
-  ])("parses duration phrase %s", (query, expected) => {
-    expect(parseDurationQuery(query)).toEqual(expected);
+  it("does not use edited video length as searchable routine duration", () => {
+    expect(searchRoutines(routines, { query: "20 minutes" })).toEqual([]);
   });
 
-  it("treats impossible duration phrases as ordinary text", () => {
-    expect(parseDurationQuery("under 0 min legs")).toEqual({
-      operator: null,
-      minutes: null,
-      remainingText: "under 0 min legs"
+  it("returns deterministic closest matches when no routine matches every meaningful term", () => {
+    const result = searchRoutineMatches(routines, { query: "legs dumbbell workout" });
+
+    expect(result.matchKind).toBe("closest");
+    expect(result.routines.map(({ id }) => id)).toEqual([
+      "beginner-legs",
+      "alpha-dumbbell"
+    ]);
+  });
+
+  it("ignores generic request words instead of using them as false matches", () => {
+    expect(searchRoutines(routines, { query: "pilates workout routine" })).toEqual([]);
+    const genericResult = searchRoutineMatches(routines, { query: "workout routine" });
+    expect(genericResult.matchKind).toBe("all");
+    expect(genericResult.routines.map(({ id }) => id)).toEqual([
+      "beginner-legs",
+      "cafe-cardio",
+      "alpha-dumbbell"
+    ]);
+  });
+
+  it("labels results that match every meaningful term", () => {
+    expect(searchRoutineMatches(routines, { query: "cafe cardio workout" })).toMatchObject({
+      matchKind: "all-terms",
+      emptyReason: null
     });
   });
 
-  it("requires every mixed-query token while applying duration as a filter", () => {
-    expect(searchRoutines(routines, { query: "20-minute dumbbell workout" }).map(({ id }) => id)).toEqual([
-      "alpha-dumbbell"
-    ]);
-    expect(searchRoutines(routines, { query: "20-minute dumbbell cardio" })).toEqual([]);
-  });
-
-  it.each([
-    ["under 30 minutes", ["beginner-legs", "alpha-dumbbell"]],
-    ["over 30 min", ["cafe-cardio"]],
-    ["25 min or less", ["beginner-legs", "alpha-dumbbell"]],
-    ["25 minutes or more", ["beginner-legs", "cafe-cardio"]]
-  ])("applies %s as an exact duration constraint", (query, expectedIds) => {
-    expect(searchRoutines(routines, { query }).map(({ id }) => id)).toEqual(expectedIds);
+  it("reports whether terms or selected filters caused an empty result", () => {
+    expect(searchRoutineMatches(routines, { query: "pilates workout" })).toMatchObject({
+      matchKind: "none",
+      emptyReason: "query",
+      routines: []
+    });
+    expect(searchRoutineMatches(routines, {
+      filters: { equipment: ["dumbbell"], goal: ["conditioning"] }
+    })).toMatchObject({
+      matchKind: "none",
+      emptyReason: "filters",
+      routines: []
+    });
   });
 
   it("searches titles, aliases, tags, source fields, case, punctuation, and diacritics", () => {
@@ -134,11 +146,7 @@ describe("search", () => {
     ["goal", ["conditioning"], ["beginner-legs", "cafe-cardio"]],
     ["muscle", ["glutes"], ["beginner-legs"]],
     ["structure", ["interval"], ["cafe-cardio"]],
-    ["type", ["cardio"], ["cafe-cardio"]],
-    ["duration", ["20-30"], ["beginner-legs", "alpha-dumbbell"]],
-    ["duration", ["31-45"], ["cafe-cardio"]],
-    ["duration", ["under-20"], []],
-    ["duration", ["46-plus"], []]
+    ["type", ["cardio"], ["cafe-cardio"]]
   ])("applies the %s filter values", (category, values, expectedIds) => {
     expect(searchRoutines(routines, { filters: { [category]: values } }).map(({ id }) => id)).toEqual(
       expectedIds

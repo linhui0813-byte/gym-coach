@@ -12,10 +12,11 @@ import {
 } from "./filters.js";
 import { renderRoutineDetail, renderRoutineNotFound } from "./detail.js";
 import { allowedFiltersFromRoutines, parseUrlState, serializeUrlState } from "./router.js";
-import { searchRoutines } from "./search.js";
+import { searchRoutineMatches } from "./search.js";
 
 const results = document.querySelector("#routine-results");
 const resultStatus = document.querySelector("#result-status");
+const catalogHeading = document.querySelector("#catalog-heading");
 const controls = document.querySelector("#catalog-controls");
 const searchInput = document.querySelector("#routine-search");
 const clearControls = document.querySelector("#clear-controls");
@@ -26,8 +27,12 @@ let allRoutines = [];
 let allowedFilters = allowedFiltersFromRoutines([]);
 let currentState = { query: "", routineId: null, filters: {} };
 
-function announceCount(count) {
-  resultStatus.textContent = `${count} ${count === 1 ? "routine" : "routines"}`;
+function announceSearchResult({ routines, matchKind }) {
+  const count = routines.length;
+  const closest = matchKind === "closest";
+  const noun = count === 1 ? "routine" : "routines";
+  resultStatus.textContent = closest ? `${count} closest ${noun}` : `${count} ${noun}`;
+  catalogHeading.textContent = closest ? "Closest published routines" : "Published routines";
 }
 
 function stateFromControls() {
@@ -64,12 +69,17 @@ function renderState(state, { historyMode = "none" } = {}) {
   heroSection.hidden = false;
   catalogSection.hidden = false;
   detailSection.hidden = true;
-  const matches = searchRoutines(allRoutines, state);
-  announceCount(matches.length);
-  if (matches.length === 0) {
-    renderCatalogState(results, allRoutines.length === 0 ? "catalog-empty" : "empty");
+  const searchResult = searchRoutineMatches(allRoutines, state);
+  announceSearchResult(searchResult);
+  if (searchResult.routines.length === 0) {
+    const emptyState = allRoutines.length === 0
+      ? "catalog-empty"
+      : searchResult.emptyReason === "filters"
+        ? "filter-empty"
+        : "query-empty";
+    renderCatalogState(results, emptyState);
   } else {
-    renderCatalog(results, matches);
+    renderCatalog(results, searchResult.routines);
   }
   results.setAttribute("aria-busy", "false");
 }
@@ -90,7 +100,7 @@ async function start() {
     populateFilterOptions(controls, allRoutines);
     restoreState();
   } catch (error) {
-    announceCount(0);
+    announceSearchResult({ routines: [], matchKind: "none" });
     renderCatalogState(results, error instanceof CatalogDataError ? "data-error" : "unexpected-error");
     results.setAttribute("aria-busy", "false");
   }

@@ -1,14 +1,16 @@
 import { createHash } from "node:crypto";
 import {
   access,
+  mkdtemp,
   mkdir,
   readFile,
   readdir,
   realpath,
+  rename,
   rm,
   writeFile
 } from "node:fs/promises";
-import { basename, join, relative, resolve, sep } from "node:path";
+import { basename, extname, join, relative, resolve, sep } from "node:path";
 import {
   canonicalYouTubeUrl,
   parseExtractionEnvelope,
@@ -279,6 +281,165 @@ function approvedSource(registry, routine) {
     throw new Error(`SOURCE_NOT_APPROVED: ${routine.source.videoId}`);
   }
   return source;
+}
+
+const EXERCISE_MEDIA_ENTRY_KEYS = [
+  "status",
+  "routineId",
+  "videoId",
+  "blockOrder",
+  "exerciseOrder",
+  "assetPath",
+  "sha256",
+  "approvedBy",
+  "approvedAt",
+  "evidenceRef"
+];
+const EXERCISE_MEDIA_HASH = /^[a-f0-9]{64}$/;
+const EXERCISE_MEDIA_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const EXERCISE_MEDIA_FILENAME = /^[a-z0-9][a-z0-9._-]*\.(?:png|jpe?g|webp)$/;
+const EXERCISE_MEDIA_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".webp"]);
+
+function mediaTarget(entry) {
+  return `${entry.routineId}/${entry.blockOrder}/${entry.exerciseOrder}`;
+}
+
+function validExerciseMediaEntry(entry) {
+  return (
+    exactKeys(entry, EXERCISE_MEDIA_ENTRY_KEYS) &&
+    entry.status === "approved" &&
+    typeof entry.routineId === "string" &&
+    typeof entry.videoId === "string" &&
+    Number.isInteger(entry.blockOrder) &&
+    entry.blockOrder > 0 &&
+    Number.isInteger(entry.exerciseOrder) &&
+    entry.exerciseOrder > 0 &&
+    typeof entry.assetPath === "string" &&
+    EXERCISE_MEDIA_HASH.test(entry.sha256) &&
+    entry.approvedBy === "Hui" &&
+    typeof entry.approvedAt === "string" &&
+    EXERCISE_MEDIA_DATE.test(entry.approvedAt) &&
+    typeof entry.evidenceRef === "string" &&
+    entry.evidenceRef.length > 0 &&
+    entry.evidenceRef.length <= 200
+  );
+}
+
+async function validateExerciseMedia(rootDir, registry, routines) {
+  if (registry?.registryVersion !== 2 || !Array.isArray(registry.media)) {
+    throw new Error(
+      "EXERCISE_MEDIA_REGISTRY_INVALID: expected registryVersion 2 and media array"
+    );
+  }
+
+  const catalogRoutines = structuredClone(routines);
+  const routineById = new Map(catalogRoutines.map((routine) => [routine.id, routine]));
+  const seenTargets = new Set();
+  const assets = [];
+
+  for (const [index, entry] of registry.media.entries()) {
+    if (!validExerciseMediaEntry(entry)) {
+      throw new Error(`EXERCISE_MEDIA_ENTRY_INVALID: media[${index}]`);
+    }
+
+    const target = mediaTarget(entry);
+    if (seenTargets.has(target)) {
+      throw new Error(`EXERCISE_MEDIA_DUPLICATE: ${target}`);
+    }
+    seenTargets.add(target);
+
+    const routine = routineById.get(entry.routineId);
+    if (!routine) {
+      throw new Error(`EXERCISE_MEDIA_ROUTINE_NOT_FOUND: ${entry.routineId}`);
+    }
+    if (routine.source.videoId !== entry.videoId) {
+      throw new Error(`EXERCISE_MEDIA_SOURCE_MISMATCH: ${entry.routineId}`);
+    }
+
+    const block = routine.blocks.find(({ order }) => order === entry.blockOrder);
+    if (!block) {
+      throw new Error(
+        `EXERCISE_MEDIA_BLOCK_NOT_FOUND: ${entry.routineId}/${entry.blockOrder}`
+      );
+    }
+    const exercise = block.exercises.find(({ order }) => order === entry.exerciseOrder);
+    if (!exercise) {
+      throw new Error(`EXERCISE_MEDIA_EXERCISE_NOT_FOUND: ${target}`);
+    }
+
+    const extension = extname(entry.assetPath);
+    if (!EXERCISE_MEDIA_EXTENSIONS.has(extension)) {
+      throw new Error(`EXERCISE_MEDIA_TYPE_INVALID: ${target}`);
+    }
+    const expectedPrefix = `content/exercise-media-assets/${entry.routineId}/`;
+    const filename = entry.assetPath.slice(expectedPrefix.length);
+    if (
+      !entry.assetPath.startsWith(expectedPrefix) ||
+      filename.includes("/") ||
+      !EXERCISE_MEDIA_FILENAME.test(filename)
+    ) {
+      throw new Error(`EXERCISE_MEDIA_PATH_INVALID: ${target}`);
+    }
+
+    let sourcePath;
+    try {
+      sourcePath = await confinedExistingPath(
+        rootDir,
+        join("content", "exercise-media-assets", entry.routineId),
+        join(rootDir, ...entry.assetPath.split("/")),
+        "EXERCISE_MEDIA_PATH_INVALID"
+      );
+    } catch (error) {
+      if (error.code === "ENOENT") {
+        throw new Error(`EXERCISE_MEDIA_ASSET_READ_FAILED: ${target}`);
+      }
+      throw new Error(`EXERCISE_MEDIA_PATH_INVALID: ${target}`);
+    }
+
+    let bytes;
+    try {
+      bytes = await readFile(sourcePath);
+    } catch {
+      throw new Error(`EXERCISE_MEDIA_ASSET_READ_FAILED: ${target}`);
+    }
+    if (sha256(bytes) !== entry.sha256) {
+      throw new Error(`EXERCISE_MEDIA_HASH_MISMATCH: ${target}`);
+    }
+
+    const outputFilename = `${entry.blockOrder}-${entry.exerciseOrder}${extension}`;
+    const outputRelativePath = join(entry.routineId, outputFilename);
+    exercise.demonstrationImage = {
+      src: `/media/exercises/${outputRelativePath.split(sep).join("/")}`,
+      alt: `Exercise demonstration: ${exercise.name}`
+    };
+    assets.push({ outputRelativePath, bytes, sha256: entry.sha256 });
+  }
+
+  return { routines: catalogRoutines, assets };
+}
+
+async function generateExerciseMedia(rootDir, assets) {
+  const mediaDirectory = await confinedOutputDirectory(rootDir, join("public", "media"));
+  const targetDirectory = join(mediaDirectory, "exercises");
+  const stagingDirectory = await mkdtemp(join(mediaDirectory, ".exercise-media-"));
+
+  try {
+    for (const asset of assets) {
+      const outputPath = join(stagingDirectory, asset.outputRelativePath);
+      await mkdir(join(outputPath, ".."), { recursive: true });
+      await writeFile(outputPath, asset.bytes, { flag: "wx" });
+      const written = await readFile(outputPath);
+      if (sha256(written) !== asset.sha256) {
+        throw new Error(`EXERCISE_MEDIA_WRITE_VERIFY_FAILED: ${asset.outputRelativePath}`);
+      }
+    }
+    await rm(targetDirectory, { recursive: true, force: true });
+    if (assets.length > 0) {
+      await rename(stagingDirectory, targetDirectory);
+    }
+  } finally {
+    await rm(stagingDirectory, { recursive: true, force: true });
+  }
 }
 
 function validateVocabulary(vocabulary, routine) {
@@ -577,6 +738,10 @@ export async function promoteRoutine({
 export async function validateRepository({ rootDir = process.cwd(), requirePolicy = false } = {}) {
   const routinesDirectory = join(rootDir, "data", "routines");
   const registry = await readJson(join(rootDir, "content", "sources.json"), "SOURCE_REGISTRY");
+  const exerciseMediaRegistry = await readJson(
+    join(rootDir, "content", "exercise-media.json"),
+    "EXERCISE_MEDIA_REGISTRY"
+  );
   const vocabulary = await readJson(join(rootDir, "content", "vocabularies.json"), "VOCABULARY");
   const policy = await readJson(join(rootDir, "content", "catalog-policy.json"), "CATALOG_POLICY");
   let filenames;
@@ -629,6 +794,8 @@ export async function validateRepository({ rootDir = process.cwd(), requirePolic
     return left.id < right.id ? -1 : left.id > right.id ? 1 : 0;
   });
 
+  const exerciseMedia = await validateExerciseMedia(rootDir, exerciseMediaRegistry, routines);
+
   if (requirePolicy) {
     if (policy.status !== "confirmed" || !Number.isInteger(policy.targetPublishedRoutines)) {
       throw new Error("CATALOG_POLICY_UNCONFIRMED: launch target is not confirmed");
@@ -642,6 +809,7 @@ export async function validateRepository({ rootDir = process.cwd(), requirePolic
 
   return {
     routines,
+    exerciseMedia,
     report: {
       routineCount: routines.length,
       formats: [...new Set(routines.flatMap((routine) => routine.blocks.map((block) => block.format)))].sort(),
@@ -650,14 +818,246 @@ export async function validateRepository({ rootDir = process.cwd(), requirePolic
   };
 }
 
-export async function buildCatalog({ rootDir = process.cwd() } = {}) {
-  const { routines, report } = await validateRepository({ rootDir });
-  const catalog = {
-    catalogVersion: 1,
-    schemaVersion: 2,
-    count: routines.length,
-    routines
+const EXERCISE_MEDIA_APPROVAL_KEYS = [
+  "routineId",
+  "approvedAt",
+  "evidenceRef",
+  "images",
+  "replaceTargets"
+];
+const EXERCISE_MEDIA_APPROVAL_IMAGE_KEYS = [
+  "blockOrder",
+  "exerciseOrder",
+  "sourcePath",
+  "sha256"
+];
+const EXERCISE_MEDIA_ROUTINE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const EXERCISE_MEDIA_REPLACE_TARGET = /^([1-9]\d*)-([1-9]\d*)$/;
+
+function approvalTarget(blockOrder, exerciseOrder) {
+  return `${blockOrder}-${exerciseOrder}`;
+}
+
+function validExerciseMediaApprovalRequest(request) {
+  return (
+    exactKeys(request, EXERCISE_MEDIA_APPROVAL_KEYS) &&
+    typeof request.routineId === "string" &&
+    EXERCISE_MEDIA_ROUTINE_ID.test(request.routineId) &&
+    typeof request.approvedAt === "string" &&
+    EXERCISE_MEDIA_DATE.test(request.approvedAt) &&
+    typeof request.evidenceRef === "string" &&
+    request.evidenceRef.length > 0 &&
+    request.evidenceRef.length <= 200 &&
+    Array.isArray(request.images) &&
+    request.images.length > 0 &&
+    Array.isArray(request.replaceTargets)
+  );
+}
+
+async function readApprovalSource(rootDir, routineId, image, target) {
+  const fullTarget = `${routineId}/${target.replace("-", "/")}`;
+  const candidatePrefix = `private-inputs/exercise-media-candidates/${routineId}/`;
+  const approvedPrefix = `content/exercise-media-assets/${routineId}/`;
+  const prefix = image.sourcePath.startsWith(candidatePrefix)
+    ? candidatePrefix
+    : image.sourcePath.startsWith(approvedPrefix)
+      ? approvedPrefix
+      : null;
+  const filename = prefix ? image.sourcePath.slice(prefix.length) : "";
+  if (
+    !prefix ||
+    filename.includes("/") ||
+    !EXERCISE_MEDIA_FILENAME.test(filename)
+  ) {
+    throw new Error(`EXERCISE_MEDIA_APPROVAL_PATH_INVALID: ${fullTarget}`);
+  }
+
+  let sourcePath;
+  try {
+    sourcePath = await confinedExistingPath(
+      rootDir,
+      prefix.slice(0, -1),
+      join(rootDir, ...image.sourcePath.split("/")),
+      "EXERCISE_MEDIA_APPROVAL_PATH_INVALID"
+    );
+  } catch {
+    throw new Error(`EXERCISE_MEDIA_APPROVAL_PATH_INVALID: ${fullTarget}`);
+  }
+  const bytes = await readFile(sourcePath);
+  if (sha256(bytes) !== image.sha256) {
+    throw new Error(`EXERCISE_MEDIA_APPROVAL_HASH_MISMATCH: ${fullTarget}`);
+  }
+  return { bytes, extension: extname(filename) };
+}
+
+export async function approveExerciseMedia({ rootDir = process.cwd(), request }) {
+  if (!validExerciseMediaApprovalRequest(request)) {
+    throw new Error("EXERCISE_MEDIA_APPROVAL_INVALID: request shape");
+  }
+
+  const routinePath = join(rootDir, "data", "routines", `${request.routineId}.json`);
+  const routine = await readJson(routinePath, "ROUTINE");
+  validateRoutine(routine, { publication: true });
+  if (routine.id !== request.routineId) {
+    throw new Error(`EXERCISE_MEDIA_APPROVAL_ROUTINE_MISMATCH: ${request.routineId}`);
+  }
+
+  const registryPath = join(rootDir, "content", "exercise-media.json");
+  const registry = await readJson(registryPath, "EXERCISE_MEDIA_REGISTRY");
+  if (registry?.registryVersion !== 2 || !Array.isArray(registry.media)) {
+    throw new Error(
+      "EXERCISE_MEDIA_REGISTRY_INVALID: expected registryVersion 2 and media array"
+    );
+  }
+
+  const seenRequestTargets = new Set();
+  const prepared = [];
+  for (const [index, image] of request.images.entries()) {
+    if (
+      !exactKeys(image, EXERCISE_MEDIA_APPROVAL_IMAGE_KEYS) ||
+      !Number.isInteger(image.blockOrder) ||
+      image.blockOrder < 1 ||
+      !Number.isInteger(image.exerciseOrder) ||
+      image.exerciseOrder < 1 ||
+      typeof image.sourcePath !== "string" ||
+      !EXERCISE_MEDIA_HASH.test(image.sha256)
+    ) {
+      throw new Error(`EXERCISE_MEDIA_APPROVAL_IMAGE_INVALID: images[${index}]`);
+    }
+
+    const orderedTarget = approvalTarget(image.blockOrder, image.exerciseOrder);
+    const fullTarget = `${request.routineId}/${image.blockOrder}/${image.exerciseOrder}`;
+    if (seenRequestTargets.has(orderedTarget)) {
+      throw new Error(`EXERCISE_MEDIA_APPROVAL_DUPLICATE: ${fullTarget}`);
+    }
+    seenRequestTargets.add(orderedTarget);
+
+    const block = routine.blocks.find(({ order }) => order === image.blockOrder);
+    const exercise = block?.exercises.find(({ order }) => order === image.exerciseOrder);
+    if (!exercise) {
+      throw new Error(`EXERCISE_MEDIA_APPROVAL_TARGET_NOT_FOUND: ${fullTarget}`);
+    }
+
+    const source = await readApprovalSource(rootDir, request.routineId, image, orderedTarget);
+    prepared.push({ ...image, ...source, orderedTarget, fullTarget });
+  }
+
+  const replaceTargets = new Set();
+  for (const target of request.replaceTargets) {
+    if (
+      typeof target !== "string" ||
+      !EXERCISE_MEDIA_REPLACE_TARGET.test(target) ||
+      replaceTargets.has(target) ||
+      !seenRequestTargets.has(target)
+    ) {
+      throw new Error(`EXERCISE_MEDIA_APPROVAL_REPLACE_INVALID: ${target}`);
+    }
+    replaceTargets.add(target);
+  }
+
+  const existingByTarget = new Map(
+    registry.media.map((entry) => [mediaTarget(entry), entry])
+  );
+  const replacementFullTargets = new Set();
+  for (const image of prepared) {
+    const existing = existingByTarget.get(image.fullTarget);
+    image.assetPath = `content/exercise-media-assets/${request.routineId}/${image.orderedTarget}${image.extension}`;
+    if (
+      await pathExists(join(rootDir, ...image.assetPath.split("/"))) &&
+      existing?.assetPath !== image.assetPath
+    ) {
+      throw new Error(`EXERCISE_MEDIA_APPROVAL_ASSET_COLLISION: ${image.fullTarget}`);
+    }
+    if (existing && !replaceTargets.has(image.orderedTarget)) {
+      throw new Error(`EXERCISE_MEDIA_APPROVAL_COLLISION: ${image.fullTarget}`);
+    }
+    if (existing) replacementFullTargets.add(image.fullTarget);
+  }
+  for (const target of replaceTargets) {
+    const normalized = `${request.routineId}/${target.replace("-", "/")}`;
+    if (!existingByTarget.has(normalized)) {
+      throw new Error(`EXERCISE_MEDIA_APPROVAL_REPLACE_INVALID: ${target}`);
+    }
+  }
+
+  const entries = registry.media.filter(
+    (entry) => !replacementFullTargets.has(mediaTarget(entry))
+  );
+  for (const image of prepared) {
+    entries.push({
+      status: "approved",
+      routineId: request.routineId,
+      videoId: routine.source.videoId,
+      blockOrder: image.blockOrder,
+      exerciseOrder: image.exerciseOrder,
+      assetPath: image.assetPath,
+      sha256: image.sha256,
+      approvedBy: "Hui",
+      approvedAt: request.approvedAt,
+      evidenceRef: request.evidenceRef
+    });
+  }
+  entries.sort((left, right) =>
+    left.routineId.localeCompare(right.routineId, "en") ||
+    left.blockOrder - right.blockOrder ||
+    left.exerciseOrder - right.exerciseOrder
+  );
+
+  const approvalDirectory = await mkdtemp(
+    join(await confinedOutputDirectory(rootDir, "content"), ".exercise-media-approval-")
+  );
+  try {
+    for (const image of prepared) {
+      const stagedPath = join(approvalDirectory, `${image.orderedTarget}${image.extension}`);
+      await writeFile(stagedPath, image.bytes, { flag: "wx" });
+      if (sha256(await readFile(stagedPath)) !== image.sha256) {
+        throw new Error(`EXERCISE_MEDIA_APPROVAL_WRITE_VERIFY_FAILED: ${image.fullTarget}`);
+      }
+    }
+    const stagedRegistryPath = join(approvalDirectory, "exercise-media.json");
+    await writeFile(
+      stagedRegistryPath,
+      stableJsonStringify({ registryVersion: 2, media: entries }),
+      { flag: "wx" }
+    );
+
+    const outputDirectory = await confinedOutputDirectory(
+      rootDir,
+      join("content", "exercise-media-assets", request.routineId)
+    );
+    for (const image of prepared) {
+      await rename(
+        join(approvalDirectory, `${image.orderedTarget}${image.extension}`),
+        join(outputDirectory, `${image.orderedTarget}${image.extension}`)
+      );
+    }
+    await rename(stagedRegistryPath, registryPath);
+  } finally {
+    await rm(approvalDirectory, { recursive: true, force: true });
+  }
+
+  return {
+    routineId: request.routineId,
+    approvedTargets: prepared
+      .map(({ orderedTarget }) => orderedTarget)
+      .sort((left, right) => {
+        const [leftBlock, leftExercise] = left.split("-").map(Number);
+        const [rightBlock, rightExercise] = right.split("-").map(Number);
+        return leftBlock - rightBlock || leftExercise - rightExercise;
+      }),
+    registryVersion: 2
   };
+}
+
+export async function buildCatalog({ rootDir = process.cwd() } = {}) {
+  const { exerciseMedia, report } = await validateRepository({ rootDir });
+  const catalog = {
+    catalogVersion: 3,
+    schemaVersion: 2,
+    count: exerciseMedia.routines.length,
+    routines: exerciseMedia.routines
+  };
+  await generateExerciseMedia(rootDir, exerciseMedia.assets);
   const outputDirectory = await confinedOutputDirectory(rootDir, join("public", "data"));
   const outputPath = join(outputDirectory, "catalog.json");
   const verification = await writeAndVerify(outputPath, catalog, { replace: true });

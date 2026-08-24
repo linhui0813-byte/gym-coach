@@ -28,6 +28,7 @@ npm run test:e2e
 npm run content:validate
 npm run catalog:build
 npm run youtube:collect -- --url 'https://www.youtube.com/watch?v=<video-id>'
+npm run media:capture -- --routine <routine-id> --permission-confirmed --authorization-ref <opaque-ref>
 ```
 
 Content-maintenance commands are described in [docs/content-workflow.md](docs/content-workflow.md):
@@ -40,23 +41,29 @@ npm run routine:promote -- --input private-inputs/<authorized-file> --review dat
 
 ## Generated data
 
-Reviewed routine files under `data/routines/` are the public-content source of truth. `npm run catalog:build` validates and compiles them into `public/data/catalog.json`. That generated file is ignored by Git and is rebuilt before development and production builds. Unchanged inputs must produce byte-identical output.
+Reviewed routine files under `data/routines/` are the public-content source of truth. Separately approved exercise stills are bound by routine, block order, and exercise order in `content/exercise-media.json` and stored under `content/exercise-media-assets/<routine-id>/`. `npm run media:approve` verifies exact final hashes before updating those sources. `npm run catalog:build` validates the inputs, compiles catalog version 3 into `public/data/catalog.json`, and copies only approved hash-matching stills into `public/media/exercises/`. Both public paths are generated, ignored by Git, and rebuilt before development and production builds. Unchanged inputs must produce byte-identical output.
 
-`private-inputs/`, `data/drafts/`, `data/reviews/`, test output, coverage output, local TDD state, environment files, and backups are ignored and must never enter production assets.
+Routine or source approval never approves a still image. The offline maintenance command may capture private candidates from one exact official YouTube embed after Hui confirms frame-reuse permission, but it cannot update the registry or public assets. Hui must inspect and explicitly approve each exact final image file before its registry entry is added. See the content workflow for capture, timestamp override, SHA-256, replacement, and manual-fallback procedures.
+
+`private-inputs/`, `data/drafts/`, `data/reviews/`, unregistered media, source still assets, test output, coverage output, local TDD state, environment files, and backups must never enter production assets.
 
 ## Search semantics
 
 Search is deterministic and runs entirely in the browser. It covers routine titles and summaries, goals, workout types, structures, muscles, equipment, exercises and approved aliases, source channels, and video titles.
 
+Routine cards derive an unmodified YouTube cover from each validated source video ID. Covers load lazily from the exact `https://i.ytimg.com` allowlist, request the 1280 by 720 max-resolution resource first, fall back to the medium 16:9 resource, and finally fall back to the complete text card when unavailable; no thumbnail files are stored in the project.
+
 - Search ignores case, common punctuation, repeated whitespace, and diacritic differences.
-- Duration phrases such as `20 min`, `under 30 min`, and `30 min or more` become numeric constraints.
-- Every remaining search token must match at least one searchable field.
+- Edited source-video length is not treated as routine duration, so duration is not displayed, searched, or filtered.
+- Generic request words such as `workout` and `routine` do not create false matches by themselves.
+- Full-term matches are preferred. When none exist, routines matching at least one meaningful term are shown as clearly labelled closest matches.
 - Multiple choices inside one filter use OR; different filter groups and search use AND.
+- Selected filters remain exact constraints and are never relaxed to manufacture a result.
 - Query and filter state is stored in the URL and restored across reload, Back, Forward, and detail navigation.
 
 ## Source and review policy
 
-Only approved YouTube sources with authorized captions, transcripts, or reviewer-authored timestamped notes may enter the workflow. For an exact user-approved source, the optional Ego Browser collector can save the official transcript shown on the YouTube page under ignored `private-inputs/`. The project does not download video, audio, or screenshots, scrape unofficial captions, or call AI at website runtime.
+Only approved YouTube sources with authorized captions, transcripts, or reviewer-authored timestamped notes may enter the workflow. For an exact user-approved source, the optional Ego Browser collector can save the official transcript shown on the YouTube page under ignored `private-inputs/`. Separately, an explicitly authorized offline Playwright command may screenshot the complete official player into ignored private candidates. The project does not download or store video or audio, scrape unofficial captions, or call AI at website runtime; the static public application never captures frames.
 
 The project-local `routine_extractor` agent is read-only. It returns one untrusted draft envelope and cannot write or publish files. Unsupported target sets or repetitions remain `null` and render as omitted text; no extractor or reviewer may invent them. After deterministic import, Codex sends exactly the authorized input and imported draft to Qwen through `cc-suite` for one read-only evidence review. No human routine review is required.
 
