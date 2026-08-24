@@ -11,6 +11,7 @@ private-inputs/
 data/drafts/
 data/reviews/
 public/data/catalog.json
+public/media/exercises/
 
 # Local configuration and state
 .env
@@ -18,6 +19,7 @@ public/data/catalog.json
 !.env.example
 .codex/tdd-guardian/state.json
 .codex/execute-plan/
+.cc-suite/
 .vmark/
 
 # Editor, OS, and backup artifacts

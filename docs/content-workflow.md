@@ -80,7 +80,74 @@ npm run routine:promote -- --input private-inputs/<authorized-file> --review dat
 
 Promotion recomputes the private input and reviewed-draft SHA-256 hashes, verifies the Qwen job binding, source approval, and availability, creates only `data/routines/<routine-id>.json`, and rereads the published output. `unknown` and `unavailable` sources are blocked; `embedding_disabled` requires the recorded acknowledgement.
 
-## 8. Verify generated output
+## 8. Capture private exercise-still candidates automatically
+
+Routine publication does not approve any image. After Hui states explicit permission to reuse frames from one exact published source, one authorized foreground smoke run can create private candidates through the official YouTube IFrame Player API:
+
+```sh
+npm run media:capture -- --routine <routine-id> --permission-confirmed --authorization-ref <opaque-ref>
+```
+
+The command derives the video and exercise evidence from the published routine. For each exercise it seeks to two seconds after the evidence start, capped at the inclusive evidence end; verifies the reported video, timestamp, paused state, image dimensions, and pixel variation; and writes PNGs plus a hash-bound manifest only under `private-inputs/exercise-media-candidates/<routine-id>/`. It opens an isolated Chrome context with no saved profile, cookies, or credentials. It does not use a downloader, store the source video, hide player chrome or ads, update `content/exercise-media.json`, copy approved assets, or write public files.
+
+Use an in-window timestamp override only when an automatically selected frame is poor:
+
+```sh
+npm run media:capture -- --routine <routine-id> --permission-confirmed --authorization-ref <opaque-ref> --timestamp 1-2=520 --replace 1-2
+```
+
+Every colliding exercise must be named by an exact `--replace <block-exercise>` argument. Successful candidates remain inspectable when another exercise fails, but the command exits non-zero and the failed exercise has no manifest entry. A capture run never approves or publishes a candidate. Inspect the exact files and manifest hashes before requesting approval.
+
+### Manual fallback
+
+If the official embed fails closed or Hui already has a finished image, put the final PNG, JPEG, or WebP under `private-inputs/exercise-media-candidates/<routine-id>/`. Record its origin, keep SVG files out, and follow the same exact-file approval rules below. The automatic path removes the upload requirement; it does not remove the manual path.
+
+## 9. Approve an exercise still separately
+
+Start only after Hui explicitly approves the exact candidate bytes or manual source file for one or more published exercises. Final image placement is bound by block order and exercise order; publication does not require a source timestamp.
+
+1. Use a clear lowercase PNG, JPEG, or WebP filename and identify the exact published routine, block order, and exercise order for each image.
+2. Recompute every final image's SHA-256:
+
+   ```sh
+   shasum -a 256 <exact-candidate-or-manual-source-path>
+   ```
+
+3. Ask Hui to inspect the final files and state that Hui explicitly approves the exact final files for their ordered exercises. Approval of the ADR, source video, routine, capture run, draft, or a previous version of an image is not image approval.
+4. Create one JSON request under `private-inputs/` with an explicit ordered target, confined source path, and exact hash for every approved image:
+
+   ```json
+    {
+      "routineId": "<routine-id>",
+      "approvedAt": "YYYY-MM-DD",
+      "evidenceRef": "<opaque-approval-reference>",
+      "images": [
+        {
+          "blockOrder": 1,
+          "exerciseOrder": 1,
+          "sourcePath": "private-inputs/exercise-media-candidates/<routine-id>/1-1.png",
+          "sha256": "<64-lowercase-hex-characters>"
+        }
+      ],
+      "replaceTargets": []
+    }
+    ```
+
+5. Run the deterministic approval command. It rereads every image, verifies the hash and ordered exercise target, copies only approved bytes, and atomically updates registry version 2:
+
+   ```sh
+   npm run media:approve -- --request private-inputs/<approval-request>.json
+   ```
+
+   The command writes approved source assets under `content/exercise-media-assets/<routine-id>/`; it never writes them directly under `public/`.
+
+Use `replaceTargets` only for exact existing targets such as `"1-2"`; every named replacement must also appear in `images`. Do not edit `content/exercise-media.json` or `content/exercise-media-assets/` manually.
+
+`npm run content:validate` fails closed for wrong routine or exercise targets, duplicates, escaped paths, unsupported file types, missing assets, or changed bytes. `npm run catalog:build` then recreates `public/media/exercises/` from only approved hash-matching source assets. The public catalog contains the derived image path and accessible text only. That public directory is generated and ignored by Git; never edit it directly.
+
+Replacing, recapturing, cropping, or optimizing a still changes its bytes and SHA-256. Treat the replacement as a new exact-file approval and update the registry only after Hui approves it.
+
+## 10. Verify generated output
 
 ```sh
 npm run content:validate

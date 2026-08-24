@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src https://www.youtube.com; base-uri 'self'; form-action 'self'"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://i.ytimg.com; connect-src 'self'; frame-src https://www.youtube.com; base-uri 'self'; form-action 'self'"
     >
     <meta name="description" content="Browse source-attributed gym exercise routines.">
     <title>Gym Coach Routine Library</title>
@@ -30,7 +30,7 @@
               id="routine-search"
               name="q"
               type="search"
-              placeholder="Try “20-minute dumbbell workout”"
+              placeholder="Search by goal, muscle, equipment, or exercise"
               autocomplete="off"
             >
           </div>
@@ -52,9 +52,6 @@
             </label>
             <label>Workout type
               <select data-filter="type"><option value="">Any type</option></select>
-            </label>
-            <label>Duration
-              <select data-filter="duration"><option value="">Any duration</option></select>
             </label>
           </div>
           <div class="control-actions">

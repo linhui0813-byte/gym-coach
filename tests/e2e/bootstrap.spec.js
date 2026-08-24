@@ -10,5 +10,9 @@ test("serves a semantic application shell with a restrictive CSP", async ({ page
   const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
   expect(csp).toContain("default-src 'self'");
   expect(csp).toContain("frame-src https://www.youtube.com");
+  expect(csp.split("; ").find((directive) => directive.startsWith("img-src"))).toBe(
+    "img-src 'self' data: https://i.ytimg.com"
+  );
   expect(csp).not.toContain("unsafe-inline");
+  expect(csp).not.toContain("*.ytimg.com");
 });

@@ -71,6 +71,14 @@ describe("routine detail", () => {
     expect(container.textContent).not.toContain("0 sec");
   });
 
+  it("does not present edited video length as routine duration", () => {
+    const container = document.createElement("section");
+
+    renderRoutineDetail(container, published({ durationMinutes: 20 }), { onBack() {} });
+
+    expect(container.querySelector(".detail-overview").textContent).not.toContain("20 min");
+  });
+
   it("constructs embeds only for valid available video IDs", () => {
     expect(youtubeEmbedUrl("a1B2c3D4e5F")).toBe("https://www.youtube.com/embed/a1B2c3D4e5F");
     expect(youtubeEmbedUrl("bad/id")).toBeNull();
@@ -138,6 +146,53 @@ describe("routine detail", () => {
     ]);
     expect(links.every(({ target, rel }) => target === "_blank" && rel === "noopener noreferrer")).toBe(true);
     expect(container.querySelector("img")).toBeNull();
+  });
+
+  it("renders an approved exercise image before the complete exercise content", () => {
+    const routine = published({ id: "safe-routine" });
+    routine.blocks[0].exercises[0].notes = "Keep the chest tall.";
+    routine.blocks[0].exercises[0].demonstrationImage = {
+      src: "/media/exercises/safe-routine/1-1.png",
+      alt: "Exercise demonstration: Goblet squat"
+    };
+    const container = document.createElement("section");
+
+    renderRoutineDetail(container, routine, { onBack() {} });
+
+    const exercise = container.querySelector("[data-exercise='1']");
+    const image = exercise.querySelector(".exercise__image");
+    expect(exercise.classList).toContain("exercise--with-image");
+    expect(exercise.firstElementChild.className).toBe("exercise__media");
+    expect(exercise.lastElementChild.className).toBe("exercise__content");
+    expect(image.getAttribute("src")).toBe("/media/exercises/safe-routine/1-1.png");
+    expect(image.getAttribute("alt")).toBe("Exercise demonstration: Goblet squat");
+    expect(image.getAttribute("loading")).toBe("lazy");
+    expect(image.getAttribute("decoding")).toBe("async");
+    expect(image.getAttribute("width")).toBe("640");
+    expect(image.getAttribute("height")).toBe("360");
+    expect(exercise.querySelector(".exercise__content").textContent).toContain(
+      "Goblet squat10 repsRest 30 secHow to move: Keep the chest tall.Watch demonstration at 0:10"
+    );
+  });
+
+  it("removes a failed exercise image without removing its text or action", () => {
+    const routine = published({ id: "safe-routine" });
+    routine.blocks[0].exercises[0].demonstrationImage = {
+      src: "/media/exercises/safe-routine/1-1.png",
+      alt: "Exercise demonstration: Goblet squat"
+    };
+    const container = document.createElement("section");
+
+    renderRoutineDetail(container, routine, { onBack() {} });
+    container.querySelector(".exercise__image").dispatchEvent(new Event("error"));
+
+    const exercise = container.querySelector("[data-exercise='1']");
+    expect(exercise.classList).not.toContain("exercise--with-image");
+    expect(exercise.querySelector(".exercise__media")).toBeNull();
+    expect(exercise.querySelector("h4").textContent).toBe("Goblet squat");
+    expect(exercise.querySelector(".exercise__demonstration").textContent).toBe(
+      "Watch demonstration at 0:10"
+    );
   });
 
   it.each([

@@ -50,6 +50,10 @@ Keep at most three proposed ADRs awaiting review. Do not store transcripts, cred
 | [0006](0006-use-qwen-evidence-review-for-routines.md) | accepted | Use fail-closed Qwen evidence review instead of mandatory human routine review |
 | [0007](0007-preserve-source-unknown-prescriptions.md) | accepted | Preserve source-unknown target repetitions and sets as blank values |
 | [0008](0008-accept-explicit-publication-without-approval-basis.md) | accepted | Accept an exact publication instruction without an approval-basis field |
+| [0009](0009-load-youtube-thumbnails-for-routine-cards.md) | accepted | Load unmodified YouTube thumbnails for routine cards |
+| [0010](0010-publish-approved-local-exercise-stills.md) | superseded | Publish approved local still images for individual exercises |
+| [0011](0011-capture-exercise-still-candidates-automatically.md) | superseded | Capture exercise-still candidates automatically from the official YouTube embed |
+| [0012](0012-bind-exercise-stills-by-order.md) | accepted | Bind exercise stills to exercises by routine order without publication timestamps |
 
 ## Future decision triggers
 

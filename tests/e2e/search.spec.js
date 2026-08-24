@@ -32,7 +32,7 @@ function catalog() {
   });
   cardio.blocks[0].exercises[0].name = "High knees";
   cardio.blocks[0].exercises[0].aliases = [];
-  return { catalogVersion: 1, schemaVersion: 2, count: 3, routines: [dumbbell, legs, cardio] };
+  return { catalogVersion: 3, schemaVersion: 2, count: 3, routines: [dumbbell, legs, cardio] };
 }
 
 async function serveCatalog(page) {
@@ -41,14 +41,86 @@ async function serveCatalog(page) {
   );
 }
 
-test("restores a mixed duration query from the URL and filters remaining tokens", async ({ page }) => {
+async function serveSingleRoutine(page) {
+  const routine = routineFixture({
+    status: "published",
+    id: "source-cover",
+    title: "Source Cover Routine"
+  });
+  await page.route("**/data/catalog.json", (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({ catalogVersion: 3, schemaVersion: 2, count: 1, routines: [routine] })
+    })
+  );
+  await page.route("https://i.ytimg.com/**", (route) =>
+    route.fulfill({
+      contentType: "image/png",
+      body: Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M/wHwAF/gL+AvzZAAAAAElFTkSuQmCC",
+        "base64"
+      )
+    })
+  );
+}
+
+test("keeps the source cover visible and responsive without blocking the routine action", async ({ page }) => {
+  await serveSingleRoutine(page);
+  await page.setViewportSize({ width: 1330, height: 900 });
+  await page.goto("/");
+
+  const cover = page.locator(".routine-card__cover");
+  const body = page.locator(".routine-card__body");
+  await expect(cover).toHaveAttribute(
+    "src",
+    "https://i.ytimg.com/vi/a1B2c3D4e5F/maxresdefault.jpg"
+  );
+  await expect(cover).toHaveAttribute("alt", "Video cover: Fixture source video");
+
+  const desktopCover = await cover.boundingBox();
+  const desktopBody = await body.boundingBox();
+  expect(desktopCover.x + desktopCover.width).toBeLessThanOrEqual(desktopBody.x + 1);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileCover = await cover.boundingBox();
+  const mobileBody = await body.boundingBox();
+  expect(mobileCover.y + mobileCover.height).toBeLessThanOrEqual(mobileBody.y + 1);
+
+  await page.getByRole("button", { name: "View Source Cover Routine" }).click();
+  await expect(page).toHaveURL(/\?routine=source-cover$/);
+});
+
+test("does not present edited video length as routine duration", async ({ page }) => {
   await serveCatalog(page);
 
-  await page.goto("/?q=20-minute+dumbbell+workout");
+  await page.goto("/");
 
-  await expect(page.getByLabel("Search routines")).toHaveValue("20-minute dumbbell workout");
-  await expect(page.getByRole("status")).toHaveText("1 routine");
-  await expect(page.locator("[data-routine-id]")).toHaveAttribute("data-routine-id", "dumbbell-workout");
+  await expect(page.getByLabel("Duration")).toHaveCount(0);
+  await expect(page.getByLabel("Search routines")).toHaveAttribute(
+    "placeholder",
+    "Search by goal, muscle, equipment, or exercise"
+  );
+  await expect(page.locator("[data-routine-id=dumbbell-workout]")).not.toContainText("20 min");
+  await page.locator("[data-routine-id=dumbbell-workout] [data-open-routine]").click();
+  await expect(page.locator(".detail-overview")).not.toContainText("20 min");
+});
+
+test("shows deterministic closest matches while keeping selected filters exact", async ({ page }) => {
+  await serveCatalog(page);
+  await page.goto("/");
+
+  await page.getByLabel("Search routines").fill("legs dumbbell workout");
+  await expect(page.getByRole("heading", { name: "Closest published routines" })).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText("2 closest routines");
+  await expect(page.locator("[data-routine-id]")).toHaveCount(2);
+
+  await page.getByLabel("Equipment").selectOption("none");
+  await expect(page.locator("[data-routine-id]")).toHaveAttribute("data-routine-id", "beginner-legs");
+
+  await page.getByLabel("Search routines").fill("pilates workout");
+  await expect(page.locator("[data-state=query-empty]")).toContainText(
+    "No published routines match those terms"
+  );
 });
 
 test("combines search and filters, clears state, and restores filter history", async ({ page }) => {

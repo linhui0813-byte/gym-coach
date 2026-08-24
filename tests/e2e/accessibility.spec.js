@@ -12,7 +12,7 @@ function routeCatalog(page, routines) {
   return page.route("**/data/catalog.json", (route) =>
     route.fulfill({
       contentType: "application/json",
-      body: JSON.stringify({ catalogVersion: 1, schemaVersion: 2, count: routines.length, routines })
+      body: JSON.stringify({ catalogVersion: 3, schemaVersion: 2, count: routines.length, routines })
     })
   );
 }
@@ -24,7 +24,9 @@ test("catalog and no-results states have no serious accessibility violations", a
   await expectNoHighImpactViolations(page);
 
   await page.getByLabel("Search routines").fill("no possible match");
-  await expect(page.getByText("No routines match your search.")).toBeVisible();
+  await expect(page.getByText(
+    "No published routines match those terms. Try a goal, muscle, equipment, or exercise."
+  )).toBeVisible();
   await expectNoHighImpactViolations(page);
 });
 
@@ -48,11 +50,25 @@ test("routine detail remains accessible and readable at 390 CSS pixels", async (
   routine.blocks[0].exercises[0].notes =
     "Stand tall with the dumbbell at your chest, then sit your hips down and back.";
   routine.blocks[0].exercises[0].evidence.startSeconds = 83;
+  routine.blocks[0].exercises[0].demonstrationImage = {
+    src: "/media/exercises/accessible-detail/1-1.png",
+    alt: "Exercise demonstration: Goblet squat"
+  };
+  await page.route("**/media/exercises/accessible-detail/1-1.png", (route) =>
+    route.fulfill({
+      contentType: "image/png",
+      body: Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M/wHwAF/gL+AvzZAAAAAElFTkSuQmCC",
+        "base64"
+      )
+    })
+  );
   await routeCatalog(page, [routine]);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/?routine=accessible-detail");
   await expect(page.getByRole("heading", { level: 1, name: routine.title })).toBeVisible();
   await expect(page.getByRole("link", { name: "Watch demonstration at 1:23" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Exercise demonstration: Goblet squat" })).toBeVisible();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
   ).toBe(true);

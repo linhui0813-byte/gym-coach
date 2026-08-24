@@ -10,7 +10,7 @@ import { routineFixture } from "../helpers/routine-fixtures.js";
 
 function formFixture() {
   const form = document.createElement("form");
-  for (const category of ["difficulty", "duration", "equipment", "goal", "muscle", "structure", "type"]) {
+  for (const category of ["difficulty", "equipment", "goal", "muscle", "structure", "type"]) {
     const select = document.createElement("select");
     select.dataset.filter = category;
     select.append(new Option("Any", ""));
@@ -35,13 +35,6 @@ describe("filter controls", () => {
       "",
       "dumbbell",
       "none"
-    ]);
-    expect([...form.querySelector('[data-filter="duration"]').options].map(({ value }) => value)).toEqual([
-      "",
-      "under-20",
-      "20-30",
-      "31-45",
-      "46-plus"
     ]);
   });
 

@@ -13,6 +13,19 @@ test("loads and opens the real published pilot catalog", async ({ page }) => {
   const armCurl = page.locator('[data-exercise="6"]');
   await expect(armCurl.getByRole("heading", { level: 4, name: "Arm curl" })).toBeVisible();
   await expect(armCurl.locator(".exercise__prescription")).toHaveCount(0);
+  const exerciseImages = page.locator(".exercise__image");
+  await expect(exerciseImages).toHaveCount(6);
+  expect(await exerciseImages.evaluateAll((images) => images.map((image) => ({
+    src: new URL(image.src).pathname,
+    alt: image.alt
+  })))).toEqual([
+    { src: "/media/exercises/my-biggest-battle-big-back-day/1-1.png", alt: "Exercise demonstration: Plate-loaded unilateral lat pulldown" },
+    { src: "/media/exercises/my-biggest-battle-big-back-day/1-2.png", alt: "Exercise demonstration: Plate-loaded high row" },
+    { src: "/media/exercises/my-biggest-battle-big-back-day/1-3.png", alt: "Exercise demonstration: Seated low cable row" },
+    { src: "/media/exercises/my-biggest-battle-big-back-day/1-4.png", alt: "Exercise demonstration: Plate-loaded chest-supported row" },
+    { src: "/media/exercises/my-biggest-battle-big-back-day/1-5.png", alt: "Exercise demonstration: 45-degree back extension" },
+    { src: "/media/exercises/my-biggest-battle-big-back-day/1-6.png", alt: "Exercise demonstration: Arm curl" }
+  ]);
   await expect(page.locator("body")).not.toHaveCSS("overflow-x", "scroll");
   const hasHorizontalOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth
@@ -26,7 +39,7 @@ test("renders published fixture cards in stable order with keyboard-accessible a
   await page.route("**/data/catalog.json", (route) =>
     route.fulfill({
       contentType: "application/json",
-      body: JSON.stringify({ catalogVersion: 1, schemaVersion: 2, count: 2, routines: [zulu, alpha] })
+      body: JSON.stringify({ catalogVersion: 3, schemaVersion: 2, count: 2, routines: [zulu, alpha] })
     })
   );
 

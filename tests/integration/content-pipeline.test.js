@@ -39,9 +39,46 @@ async function workspace() {
       equipment: ["dumbbell"]
     })
   );
+  await writeFile(
+    join(rootDir, "content", "exercise-media.json"),
+    JSON.stringify({ registryVersion: 2, media: [] }, null, 2)
+  );
   const inputPath = join(rootDir, "private-inputs", "fixture-notes.txt");
   await writeFile(inputPath, INPUT_TEXT);
   return { rootDir, inputPath };
+}
+
+const EXERCISE_IMAGE_BYTES = Buffer.from("approved-exercise-image-fixture");
+
+function exerciseMediaEntry(overrides = {}) {
+  const routineId = overrides.routineId ?? "media-routine";
+  return {
+    status: "approved",
+    routineId,
+    videoId: VIDEO_ID,
+    blockOrder: 1,
+    exerciseOrder: 1,
+    assetPath: `content/exercise-media-assets/${routineId}/goblet-squat.png`,
+    sha256: createHash("sha256").update(EXERCISE_IMAGE_BYTES).digest("hex"),
+    approvedBy: "Hui",
+    approvedAt: "2026-08-23",
+    evidenceRef: "chat-media-approval:fixture",
+    ...overrides
+  };
+}
+
+async function writeExerciseMediaRegistry(rootDir, media) {
+  await writeFile(
+    join(rootDir, "content", "exercise-media.json"),
+    JSON.stringify({ registryVersion: 2, media }, null, 2)
+  );
+}
+
+async function writeExerciseMediaAsset(rootDir, entry, bytes = EXERCISE_IMAGE_BYTES) {
+  const asset = join(rootDir, ...entry.assetPath.split("/"));
+  await mkdir(join(asset, ".."), { recursive: true });
+  await writeFile(asset, bytes);
+  return asset;
 }
 
 const QWEN_CHECK_NAMES = [
@@ -464,11 +501,208 @@ describe("content pipeline", () => {
     const secondBytes = await readFile(join(rootDir, second.relativePath));
     const catalog = JSON.parse(secondBytes);
 
-    expect(catalog).toMatchObject({ catalogVersion: 1, schemaVersion: 2, count: 2 });
+    expect(catalog).toMatchObject({ catalogVersion: 3, schemaVersion: 2, count: 2 });
     expect(catalog.routines.map(({ id }) => id)).toEqual(["alpha", "zulu"]);
     expect(createHash("sha256").update(firstBytes).digest("hex")).toBe(
       createHash("sha256").update(secondBytes).digest("hex")
     );
+  });
+
+  it("joins one approved exercise still and copies byte-identical generated media", async () => {
+    const { rootDir } = await workspace();
+    const routine = routineFixture({ status: "published", id: "media-routine" });
+    const entry = exerciseMediaEntry();
+    await writeFile(
+      join(rootDir, "data", "routines", "media-routine.json"),
+      JSON.stringify(routine)
+    );
+    await writeExerciseMediaRegistry(rootDir, [entry]);
+    await writeExerciseMediaAsset(rootDir, entry);
+
+    const first = await buildCatalog({ rootDir });
+    const firstCatalogBytes = await readFile(join(rootDir, first.relativePath));
+    const generatedPath = join(
+      rootDir,
+      "public",
+      "media",
+      "exercises",
+      "media-routine",
+      "1-1.png"
+    );
+    const firstGeneratedBytes = await readFile(generatedPath);
+    const second = await buildCatalog({ rootDir });
+    const secondCatalogBytes = await readFile(join(rootDir, second.relativePath));
+    const secondGeneratedBytes = await readFile(generatedPath);
+    const catalog = JSON.parse(secondCatalogBytes);
+
+    expect(catalog.routines[0].blocks[0].exercises[0].demonstrationImage).toEqual({
+      src: "/media/exercises/media-routine/1-1.png",
+      alt: "Exercise demonstration: Goblet squat"
+    });
+    expect(JSON.stringify(catalog)).not.toContain(entry.sha256);
+    expect(JSON.stringify(catalog)).not.toContain(entry.evidenceRef);
+    expect(firstGeneratedBytes).toEqual(EXERCISE_IMAGE_BYTES);
+    expect(secondGeneratedBytes).toEqual(EXERCISE_IMAGE_BYTES);
+    expect(firstCatalogBytes).toEqual(secondCatalogBytes);
+  });
+
+  it("binds an exercise still by order without requiring routine evidence timestamps", async () => {
+    const { rootDir } = await workspace();
+    const routine = routineFixture({ status: "published", id: "media-routine" });
+    routine.blocks[0].exercises[0].evidence = null;
+    const entry = exerciseMediaEntry();
+    await writeFile(
+      join(rootDir, "data", "routines", "media-routine.json"),
+      JSON.stringify(routine)
+    );
+    await writeExerciseMediaRegistry(rootDir, [entry]);
+    await writeExerciseMediaAsset(rootDir, entry);
+
+    await buildCatalog({ rootDir });
+    const catalog = JSON.parse(
+      await readFile(join(rootDir, "public", "data", "catalog.json"), "utf8")
+    );
+
+    expect(catalog.routines[0].blocks[0].exercises[0].demonstrationImage).toEqual({
+      src: "/media/exercises/media-routine/1-1.png",
+      alt: "Exercise demonstration: Goblet squat"
+    });
+  });
+
+  it("rejects legacy timestamp metadata in an order-bound registry entry", async () => {
+    const { rootDir } = await workspace();
+    const routine = routineFixture({ status: "published", id: "media-routine" });
+    const entry = exerciseMediaEntry({ capturedAtSeconds: 20 });
+    await writeFile(
+      join(rootDir, "data", "routines", "media-routine.json"),
+      JSON.stringify(routine)
+    );
+    await writeExerciseMediaRegistry(rootDir, [entry]);
+    await writeExerciseMediaAsset(rootDir, entry);
+
+    await expect(buildCatalog({ rootDir })).rejects.toThrow(
+      "EXERCISE_MEDIA_ENTRY_INVALID: media[0]"
+    );
+  });
+
+  it.each([
+    {
+      name: "unknown routine",
+      entry: { routineId: "unknown-routine" },
+      error: "EXERCISE_MEDIA_ROUTINE_NOT_FOUND: unknown-routine"
+    },
+    {
+      name: "wrong source video",
+      entry: { videoId: "z9Y8x7W6v5U" },
+      error: "EXERCISE_MEDIA_SOURCE_MISMATCH: media-routine"
+    },
+    {
+      name: "unknown block",
+      entry: { blockOrder: 2 },
+      error: "EXERCISE_MEDIA_BLOCK_NOT_FOUND: media-routine/2"
+    },
+    {
+      name: "unknown exercise",
+      entry: { exerciseOrder: 2 },
+      error: "EXERCISE_MEDIA_EXERCISE_NOT_FOUND: media-routine/1/2"
+    }
+  ])("rejects an approved entry with $name", async ({ entry: entryOverrides, error }) => {
+    const { rootDir } = await workspace();
+    const routine = routineFixture({ status: "published", id: "media-routine" });
+    const entry = exerciseMediaEntry(entryOverrides);
+    await writeFile(
+      join(rootDir, "data", "routines", "media-routine.json"),
+      JSON.stringify(routine)
+    );
+    await writeExerciseMediaRegistry(rootDir, [entry]);
+    if (entry.routineId === "media-routine") await writeExerciseMediaAsset(rootDir, entry);
+
+    await expect(buildCatalog({ rootDir })).rejects.toThrow(error);
+  });
+
+  it("rejects duplicate approved entries for one exercise", async () => {
+    const { rootDir } = await workspace();
+    const routine = routineFixture({ status: "published", id: "media-routine" });
+    const entry = exerciseMediaEntry();
+    await writeFile(
+      join(rootDir, "data", "routines", "media-routine.json"),
+      JSON.stringify(routine)
+    );
+    await writeExerciseMediaRegistry(rootDir, [entry, structuredClone(entry)]);
+    await writeExerciseMediaAsset(rootDir, entry);
+
+    await expect(buildCatalog({ rootDir })).rejects.toThrow(
+      "EXERCISE_MEDIA_DUPLICATE: media-routine/1/1"
+    );
+  });
+
+  it.each([
+    {
+      name: "traversal path",
+      entry: { assetPath: "content/exercise-media-assets/media-routine/../escape.png" },
+      writeAsset: false,
+      error: "EXERCISE_MEDIA_PATH_INVALID: media-routine/1/1"
+    },
+    {
+      name: "another routine directory",
+      entry: { assetPath: "content/exercise-media-assets/other-routine/frame.png" },
+      error: "EXERCISE_MEDIA_PATH_INVALID: media-routine/1/1"
+    },
+    {
+      name: "SVG file",
+      entry: { assetPath: "content/exercise-media-assets/media-routine/frame.svg" },
+      error: "EXERCISE_MEDIA_TYPE_INVALID: media-routine/1/1"
+    },
+    {
+      name: "missing file",
+      entry: {},
+      writeAsset: false,
+      error: "EXERCISE_MEDIA_ASSET_READ_FAILED: media-routine/1/1"
+    },
+    {
+      name: "malformed hash",
+      entry: { sha256: "not-a-hash" },
+      error: "EXERCISE_MEDIA_ENTRY_INVALID: media[0]"
+    },
+    {
+      name: "hash mismatch",
+      entry: { sha256: "f".repeat(64) },
+      error: "EXERCISE_MEDIA_HASH_MISMATCH: media-routine/1/1"
+    }
+  ])("rejects $name", async ({ entry: entryOverrides, writeAsset = true, error }) => {
+    const { rootDir } = await workspace();
+    const routine = routineFixture({ status: "published", id: "media-routine" });
+    const entry = exerciseMediaEntry(entryOverrides);
+    await writeFile(
+      join(rootDir, "data", "routines", "media-routine.json"),
+      JSON.stringify(routine)
+    );
+    await writeExerciseMediaRegistry(rootDir, [entry]);
+    if (writeAsset) await writeExerciseMediaAsset(rootDir, entry);
+
+    await expect(buildCatalog({ rootDir })).rejects.toThrow(error);
+  });
+
+  it("removes stale generated exercise media without touching other public files", async () => {
+    const { rootDir } = await workspace();
+    const routine = routineFixture({ status: "published", id: "media-routine" });
+    const entry = exerciseMediaEntry();
+    await writeFile(
+      join(rootDir, "data", "routines", "media-routine.json"),
+      JSON.stringify(routine)
+    );
+    await writeExerciseMediaRegistry(rootDir, [entry]);
+    await writeExerciseMediaAsset(rootDir, entry);
+    await buildCatalog({ rootDir });
+    await writeFile(join(rootDir, "public", "keep.txt"), "keep me");
+    await writeExerciseMediaRegistry(rootDir, []);
+
+    await buildCatalog({ rootDir });
+
+    await expect(readFile(join(rootDir, "public", "keep.txt"), "utf8")).resolves.toBe("keep me");
+    await expect(
+      readFile(join(rootDir, "public", "media", "exercises", "media-routine", "1-1.png"))
+    ).rejects.toMatchObject({ code: "ENOENT" });
   });
 
   it("exposes a deterministic catalog CLI with machine-readable output", async () => {
