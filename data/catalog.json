@@ -1,0 +1,433 @@
+{
+  "catalogVersion": 3,
+  "count": 2,
+  "routines": [
+    {
+      "blocks": [
+        {
+          "durationSeconds": null,
+          "exercises": [
+            {
+              "aliases": [],
+              "demonstrationImage": {
+                "alt": "Exercise demonstration: Plate-loaded unilateral lat pulldown",
+                "src": "/media/exercises/my-biggest-battle-big-back-day/1-1.png"
+              },
+              "evidence": {
+                "confidence": "medium",
+                "endSeconds": 378,
+                "startSeconds": 2
+              },
+              "name": "Plate-loaded unilateral lat pulldown",
+              "notes": "Sit at the plate-loaded machine and pull one independent overhead handle down at a time.",
+              "order": 1,
+              "prescription": {
+                "mode": "source_only",
+                "perSide": true,
+                "sets": null,
+                "unit": null,
+                "value": null
+              },
+              "restAfterSeconds": null
+            },
+            {
+              "aliases": [],
+              "demonstrationImage": {
+                "alt": "Exercise demonstration: Plate-loaded high row",
+                "src": "/media/exercises/my-biggest-battle-big-back-day/1-2.png"
+              },
+              "evidence": {
+                "confidence": "medium",
+                "endSeconds": 766,
+                "startSeconds": 503
+              },
+              "name": "Plate-loaded high row",
+              "notes": "Row the high handles toward the torso while keeping the chest supported; pull back and drive.",
+              "order": 2,
+              "prescription": {
+                "mode": "reps",
+                "perSide": false,
+                "sets": 3,
+                "unit": "reps",
+                "value": null
+              },
+              "restAfterSeconds": null
+            },
+            {
+              "aliases": [],
+              "demonstrationImage": {
+                "alt": "Exercise demonstration: Seated low cable row",
+                "src": "/media/exercises/my-biggest-battle-big-back-day/1-3.png"
+              },
+              "evidence": {
+                "confidence": "high",
+                "endSeconds": 1120,
+                "startSeconds": 769
+              },
+              "name": "Seated low cable row",
+              "notes": "Sit at the low cable station and pull the handle toward the torso.",
+              "order": 3,
+              "prescription": {
+                "mode": "source_only",
+                "perSide": false,
+                "sets": null,
+                "unit": null,
+                "value": null
+              },
+              "restAfterSeconds": null
+            },
+            {
+              "aliases": [],
+              "demonstrationImage": {
+                "alt": "Exercise demonstration: Plate-loaded chest-supported row",
+                "src": "/media/exercises/my-biggest-battle-big-back-day/1-4.png"
+              },
+              "evidence": {
+                "confidence": "medium",
+                "endSeconds": 1308,
+                "startSeconds": 1223
+              },
+              "name": "Plate-loaded chest-supported row",
+              "notes": "Row on the plate-loaded machine with the chest supported.",
+              "order": 4,
+              "prescription": {
+                "mode": "reps",
+                "perSide": false,
+                "sets": 1,
+                "unit": "reps",
+                "value": null
+              },
+              "restAfterSeconds": null
+            },
+            {
+              "aliases": [
+                "Prodigy extensions"
+              ],
+              "demonstrationImage": {
+                "alt": "Exercise demonstration: 45-degree back extension",
+                "src": "/media/exercises/my-biggest-battle-big-back-day/1-5.png"
+              },
+              "evidence": {
+                "confidence": "high",
+                "endSeconds": 1638,
+                "startSeconds": 1314
+              },
+              "name": "45-degree back extension",
+              "notes": "Flex and extend the trunk on a 45-degree back-extension bench.",
+              "order": 5,
+              "prescription": {
+                "mode": "source_only",
+                "perSide": false,
+                "sets": null,
+                "unit": null,
+                "value": null
+              },
+              "restAfterSeconds": null
+            },
+            {
+              "aliases": [],
+              "demonstrationImage": {
+                "alt": "Exercise demonstration: Arm curl",
+                "src": "/media/exercises/my-biggest-battle-big-back-day/1-6.png"
+              },
+              "evidence": {
+                "confidence": "medium",
+                "endSeconds": 1662,
+                "startSeconds": 1650
+              },
+              "name": "Arm curl",
+              "notes": null,
+              "order": 6,
+              "prescription": {
+                "mode": "source_only",
+                "perSide": false,
+                "sets": null,
+                "unit": null,
+                "value": null
+              },
+              "restAfterSeconds": null
+            }
+          ],
+          "format": "other",
+          "formatConfig": {
+            "description": "Six exercises in observed order; exact block repeats and source-unknown prescription targets remain blank.",
+            "kind": "other"
+          },
+          "name": "Observed back and arm workout",
+          "order": 1,
+          "phase": "main",
+          "repeatCount": null,
+          "restBetweenRoundsSeconds": null
+        }
+      ],
+      "difficulty": {
+        "basis": "reviewer_rubric",
+        "level": "advanced",
+        "notes": "Inferred from heavy machine loading and assisted high-effort repetitions."
+      },
+      "durationMinutes": 29,
+      "equipment": [
+        "plate-loaded-machine",
+        "cable-machine",
+        "back-extension-bench"
+      ],
+      "goals": [
+        "hypertrophy"
+      ],
+      "id": "my-biggest-battle-big-back-day",
+      "muscleGroups": [
+        "back",
+        "shoulders",
+        "biceps"
+      ],
+      "provenance": {
+        "extractedAt": "2026-08-22T11:17:08+08:00",
+        "extractorVersion": "routine-extractor-v1",
+        "inputSha256": "7ee05509a1baeca115fa8c5ed5b13276a17891ea5e9aa42a73ea1201a1f8c7d5",
+        "inputType": "manual_observation",
+        "warnings": [
+          "This input is AI-assisted draft evidence and has not received Qwen evidence approval or source approval.",
+          "Hypertrophy and advanced difficulty are reviewer-rubric inferences, not source-stated facts.",
+          "Exact block repeats, rest periods, and unknown target sets or repetitions remain null.",
+          "The high-row observation supports three sets, but repetitions remain unresolved.",
+          "The chest-supported-row observation supports one working set, but counted assisted repetitions were not treated as a target.",
+          "Hui visually verified the final arm curl; its exact variation, equipment, target sets, and target repetitions are not established.",
+          "Several exercise names are visual naming observations rather than source-stated names."
+        ]
+      },
+      "review": {
+        "availabilityWarningAcknowledged": false,
+        "notes": "Qwen evidence review qwen-review-mt3t7i9e-36wdju approved this draft against the authorized input.",
+        "reviewedAt": "2026-08-22T03:24:15.544Z",
+        "reviewedBy": "Qwen through cc-suite",
+        "sourceMatch": "verified"
+      },
+      "schemaVersion": 2,
+      "source": {
+        "availability": "available",
+        "channelName": "Keone prodigy",
+        "checkedAt": "2026-08-21",
+        "platform": "youtube",
+        "url": "https://www.youtube.com/watch?v=mzLUHqZ6YFE",
+        "videoId": "mzLUHqZ6YFE",
+        "videoTitle": "My Biggest Battle is Against Myself | Big Back Day"
+      },
+      "status": "published",
+      "summary": "An observed upper-body workout with five back-focused exercises followed by an arm curl.",
+      "title": "My Biggest Battle is Against Myself | Big Back Day",
+      "workoutType": "upper-body"
+    },
+    {
+      "blocks": [
+        {
+          "durationSeconds": null,
+          "exercises": [
+            {
+              "aliases": [],
+              "demonstrationImage": {
+                "alt": "Exercise demonstration: Seated plate-loaded chest fly",
+                "src": "/media/exercises/nick-walker-chest-biceps-6ex43ugbqx4/1-1.png"
+              },
+              "evidence": {
+                "confidence": "high",
+                "endSeconds": 400,
+                "startSeconds": 72
+              },
+              "name": "Seated plate-loaded chest fly",
+              "notes": "Sit against the backrest with one handle in each hand; open the arms apart, then bring the independent handles inward in front of the chest.",
+              "order": 1,
+              "prescription": {
+                "mode": "source_only",
+                "perSide": false,
+                "sets": null,
+                "unit": null,
+                "value": null
+              },
+              "restAfterSeconds": null
+            },
+            {
+              "aliases": [],
+              "demonstrationImage": {
+                "alt": "Exercise demonstration: Plate-loaded incline chest press",
+                "src": "/media/exercises/nick-walker-chest-biceps-6ex43ugbqx4/1-2.png"
+              },
+              "evidence": {
+                "confidence": "high",
+                "endSeconds": 890,
+                "startSeconds": 429
+              },
+              "name": "Plate-loaded incline chest press",
+              "notes": "Recline on the inclined backrest and press the independent plate-loaded handles upward and inward from chest level.",
+              "order": 2,
+              "prescription": {
+                "mode": "source_only",
+                "perSide": false,
+                "sets": null,
+                "unit": null,
+                "value": null
+              },
+              "restAfterSeconds": null
+            },
+            {
+              "aliases": [],
+              "demonstrationImage": {
+                "alt": "Exercise demonstration: Seated plate-loaded chest press with neutral grip",
+                "src": "/media/exercises/nick-walker-chest-biceps-6ex43ugbqx4/1-3.png"
+              },
+              "evidence": {
+                "confidence": "high",
+                "endSeconds": 1490,
+                "startSeconds": 910
+              },
+              "name": "Seated plate-loaded chest press with neutral grip",
+              "notes": "Sit upright against the backrest using a neutral grip; press the independent plate-loaded handles forward on a converging path.",
+              "order": 3,
+              "prescription": {
+                "mode": "source_only",
+                "perSide": false,
+                "sets": null,
+                "unit": null,
+                "value": null
+              },
+              "restAfterSeconds": null
+            },
+            {
+              "aliases": [],
+              "demonstrationImage": {
+                "alt": "Exercise demonstration: Plate-loaded standing lateral raise",
+                "src": "/media/exercises/nick-walker-chest-biceps-6ex43ugbqx4/1-4.png"
+              },
+              "evidence": {
+                "confidence": "high",
+                "endSeconds": 1790,
+                "startSeconds": 1503
+              },
+              "name": "Plate-loaded standing lateral raise",
+              "notes": "Stand facing the machine with the handles beside the thighs; raise both arms outward toward shoulder height.",
+              "order": 4,
+              "prescription": {
+                "mode": "source_only",
+                "perSide": false,
+                "sets": null,
+                "unit": null,
+                "value": null
+              },
+              "restAfterSeconds": null
+            },
+            {
+              "aliases": [],
+              "demonstrationImage": {
+                "alt": "Exercise demonstration: Standing low-cable curl",
+                "src": "/media/exercises/nick-walker-chest-biceps-6ex43ugbqx4/1-5.png"
+              },
+              "evidence": {
+                "confidence": "high",
+                "endSeconds": 2932,
+                "startSeconds": 2750
+              },
+              "name": "Standing low-cable curl",
+              "notes": "Stand at the cable station holding the close attachment; curl it upward as both elbows flex together.",
+              "order": 5,
+              "prescription": {
+                "mode": "source_only",
+                "perSide": false,
+                "sets": null,
+                "unit": null,
+                "value": null
+              },
+              "restAfterSeconds": null
+            },
+            {
+              "aliases": [],
+              "demonstrationImage": {
+                "alt": "Exercise demonstration: Seated leg extension",
+                "src": "/media/exercises/nick-walker-chest-biceps-6ex43ugbqx4/1-6.png"
+              },
+              "evidence": {
+                "confidence": "high",
+                "endSeconds": 3229,
+                "startSeconds": 2962
+              },
+              "name": "Seated leg extension",
+              "notes": "Sit against the backrest with both lower legs behind the padded lever; extend both knees together.",
+              "order": 6,
+              "prescription": {
+                "mode": "reps",
+                "perSide": false,
+                "sets": 3,
+                "unit": "reps",
+                "value": 20
+              },
+              "restAfterSeconds": null
+            }
+          ],
+          "format": "other",
+          "formatConfig": {
+            "description": "Exercises are performed sequentially; the source does not state a shared set, round, or interval structure.",
+            "kind": "other"
+          },
+          "name": "Observed workout",
+          "order": 1,
+          "phase": "main",
+          "repeatCount": null,
+          "restBetweenRoundsSeconds": null
+        }
+      ],
+      "difficulty": {
+        "basis": "reviewer_rubric",
+        "level": "intermediate",
+        "notes": "Six exercises use multiple machine setups and distinct movement paths; the source does not state a difficulty level."
+      },
+      "durationMinutes": 55,
+      "equipment": [
+        "plate-loaded-machine",
+        "cable-machine"
+      ],
+      "goals": [
+        "hypertrophy"
+      ],
+      "id": "nick-walker-chest-biceps-6ex43ugbqx4",
+      "muscleGroups": [
+        "chest",
+        "shoulders",
+        "biceps",
+        "quadriceps"
+      ],
+      "provenance": {
+        "extractedAt": "2026-08-24T13:08:46Z",
+        "extractorVersion": "routine-extractor-v1",
+        "inputSha256": "1491d88a6dc9669bd518c7a3ddfb03b758f29e517319ab464740b6f6288e0237",
+        "inputType": "manual_observation",
+        "warnings": [
+          "Target sets and repetitions are not stated or displayed for exercises 1-5; their prescriptions remain source_only.",
+          "The on-screen curl count is observational and is not used as a target prescription.",
+          "No rest durations or shared repeat count are stated; those fields remain null.",
+          "Difficulty is classified by reviewer rubric because the source does not state a level.",
+          "Workout type is classified by reviewer rubric as mixed because the observed session combines chest, shoulders, and biceps work with quadriceps leg extensions; the source does not state a workout type."
+        ]
+      },
+      "review": {
+        "availabilityWarningAcknowledged": false,
+        "notes": "Qwen evidence review qwen-review-mt7bebor-dkbu2l approved this draft against the authorized input.",
+        "reviewedAt": "2026-08-24T14:13:26.839Z",
+        "reviewedBy": "Qwen through cc-suite",
+        "sourceMatch": "verified"
+      },
+      "schemaVersion": 2,
+      "source": {
+        "availability": "available",
+        "channelName": "Nick Walker",
+        "checkedAt": "2026-08-24",
+        "platform": "youtube",
+        "url": "https://www.youtube.com/watch?v=6ex43UgBqx4",
+        "videoId": "6ex43UgBqx4",
+        "videoTitle": "Stop Overcomplicating Bodybuilding | Chest & Bicep | Nick Walker"
+      },
+      "status": "published",
+      "summary": "A source-observed six-exercise bodybuilding session with three chest machines, a standing lateral raise, a low-cable curl, and leg extensions.",
+      "title": "Stop Overcomplicating Bodybuilding | Chest & Bicep | Nick Walker",
+      "workoutType": "mixed"
+    }
+  ],
+  "schemaVersion": 2
+}
