@@ -156,23 +156,113 @@ describe("routine detail", () => {
       alt: "Exercise demonstration: Goblet squat"
     };
     const container = document.createElement("section");
+    document.body.append(container);
 
     renderRoutineDetail(container, routine, { onBack() {} });
 
     const exercise = container.querySelector("[data-exercise='1']");
     const image = exercise.querySelector(".exercise__image");
+    const trigger = exercise.querySelector(".exercise__image-trigger");
+    const lightbox = container.querySelector(".exercise-lightbox");
     expect(exercise.classList).toContain("exercise--with-image");
     expect(exercise.firstElementChild.className).toBe("exercise__media");
     expect(exercise.lastElementChild.className).toBe("exercise__content");
+    expect(trigger.tagName).toBe("BUTTON");
+    expect(trigger.type).toBe("button");
+    expect(trigger.getAttribute("aria-label")).toBe("Enlarge image for Goblet squat");
     expect(image.getAttribute("src")).toBe("/media/exercises/safe-routine/1-1.png");
     expect(image.getAttribute("alt")).toBe("Exercise demonstration: Goblet squat");
     expect(image.getAttribute("loading")).toBe("lazy");
     expect(image.getAttribute("decoding")).toBe("async");
     expect(image.getAttribute("width")).toBe("640");
     expect(image.getAttribute("height")).toBe("360");
+    expect(lightbox.getAttribute("aria-labelledby")).toBe("exercise-lightbox-title");
+    expect(lightbox.hasAttribute("open")).toBe(false);
+    expect(lightbox.querySelector(".exercise-lightbox__image").hasAttribute("src")).toBe(false);
     expect(exercise.querySelector(".exercise__content").textContent).toContain(
       "Goblet squat10 repsRest 30 secHow to move: Keep the chest tall.Watch demonstration at 0:10"
     );
+  });
+
+  it("opens the approved full-resolution exercise image in a labeled lightbox", () => {
+    const routine = published({ id: "safe-routine" });
+    routine.blocks[0].exercises[0].demonstrationImage = {
+      src: "/media/exercises/safe-routine/1-1.png",
+      alt: "Exercise demonstration: Goblet squat"
+    };
+    const container = document.createElement("section");
+    document.body.append(container);
+
+    renderRoutineDetail(container, routine, { onBack() {} });
+    container.querySelector(".exercise__image-trigger").click();
+
+    const lightbox = container.querySelector(".exercise-lightbox");
+    const enlargedImage = lightbox.querySelector(".exercise-lightbox__image");
+    expect(lightbox.hasAttribute("open")).toBe(true);
+    expect(lightbox.querySelector(".exercise-lightbox__title").textContent).toBe("Goblet squat");
+    expect(enlargedImage.getAttribute("src")).toBe("/media/exercises/safe-routine/1-1.png");
+    expect(enlargedImage.getAttribute("alt")).toBe("Exercise demonstration: Goblet squat");
+  });
+
+  it("closes the enlarged image, clears its transient source, and restores focus", () => {
+    const routine = published({ id: "safe-routine" });
+    routine.blocks[0].exercises[0].demonstrationImage = {
+      src: "/media/exercises/safe-routine/1-1.png",
+      alt: "Exercise demonstration: Goblet squat"
+    };
+    const container = document.createElement("section");
+    document.body.append(container);
+
+    renderRoutineDetail(container, routine, { onBack() {} });
+    const trigger = container.querySelector(".exercise__image-trigger");
+    trigger.focus();
+    trigger.click();
+    container.querySelector(".exercise-lightbox__close").click();
+
+    const lightbox = container.querySelector(".exercise-lightbox");
+    expect(lightbox.hasAttribute("open")).toBe(false);
+    expect(lightbox.querySelector(".exercise-lightbox__image").hasAttribute("src")).toBe(false);
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("closes the enlarged image with Escape and restores focus", () => {
+    const routine = published({ id: "safe-routine" });
+    routine.blocks[0].exercises[0].demonstrationImage = {
+      src: "/media/exercises/safe-routine/1-1.png",
+      alt: "Exercise demonstration: Goblet squat"
+    };
+    const container = document.createElement("section");
+    document.body.append(container);
+
+    renderRoutineDetail(container, routine, { onBack() {} });
+    const trigger = container.querySelector(".exercise__image-trigger");
+    trigger.click();
+    container.querySelector(".exercise-lightbox").dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
+    );
+
+    const lightbox = container.querySelector(".exercise-lightbox");
+    expect(lightbox.hasAttribute("open")).toBe(false);
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("closes the enlarged image when the dialog backdrop is clicked", () => {
+    const routine = published({ id: "safe-routine" });
+    routine.blocks[0].exercises[0].demonstrationImage = {
+      src: "/media/exercises/safe-routine/1-1.png",
+      alt: "Exercise demonstration: Goblet squat"
+    };
+    const container = document.createElement("section");
+    document.body.append(container);
+
+    renderRoutineDetail(container, routine, { onBack() {} });
+    const trigger = container.querySelector(".exercise__image-trigger");
+    trigger.click();
+    const lightbox = container.querySelector(".exercise-lightbox");
+    lightbox.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+
+    expect(lightbox.hasAttribute("open")).toBe(false);
+    expect(document.activeElement).toBe(trigger);
   });
 
   it("renders an approved exercise image from the project deployment base path", () => {
