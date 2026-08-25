@@ -250,6 +250,17 @@ describe("automatic exercise-media candidate capture", () => {
       "EXERCISE_MEDIA_CAPTURE_FRAME_BLANK: 1-1"
     ],
     [
+      (target) => ({ ...successfulFrame(target), lumaMean: Number.NaN }),
+      "EXERCISE_MEDIA_CAPTURE_FRAME_BLANK: 1-1"
+    ],
+    [
+      (target) => ({
+        ...successfulFrame(target),
+        lumaStandardDeviation: Number.POSITIVE_INFINITY
+      }),
+      "EXERCISE_MEDIA_CAPTURE_FRAME_BLANK: 1-1"
+    ],
+    [
       (target) => ({ ...successfulFrame(target), lumaMean: 1 }),
       "EXERCISE_MEDIA_CAPTURE_FRAME_BLANK: 1-1"
     ],
@@ -354,26 +365,40 @@ describe("automatic exercise-media candidate capture", () => {
     }))).rejects.toThrow("EXERCISE_MEDIA_CAPTURE_MANIFEST_INVALID");
   });
 
-  it("refuses collisions and replaces only when every collision is named", async () => {
+  it("refuses an unqualified collision and replaces only named targets", async () => {
     const { rootDir } = await captureWorkspace();
     await captureExerciseMediaCandidates(captureOptions(rootDir));
     const candidateDirectory = join(rootDir, "private-inputs", "exercise-media-candidates", "capture-routine");
     await writeFile(join(candidateDirectory, "keep.txt"), "preserve me");
+    const untouchedBytes = await readFile(join(candidateDirectory, "1-2.png"));
+    const untouchedManifestEntry = JSON.parse(await readFile(
+      join(candidateDirectory, "manifest.json"),
+      "utf8"
+    )).entries.find(({ target }) => target === "1-2");
 
     await expect(captureExerciseMediaCandidates(captureOptions(rootDir)))
       .rejects.toThrow("EXERCISE_MEDIA_CAPTURE_EXISTS: 1-1, 1-2");
-    await expect(captureExerciseMediaCandidates(captureOptions(rootDir, { replaceTargets: ["1-1"] })))
-      .rejects.toThrow("EXERCISE_MEDIA_CAPTURE_EXISTS: 1-2");
 
+    const capturedTargets = [];
     const result = await captureExerciseMediaCandidates(captureOptions(rootDir, {
-      replaceTargets: ["1-1", "1-2"],
-      captureFrame: async (target) => successfulFrame(target, "replacement")
+      replaceTargets: ["1-1"],
+      captureFrame: async (target) => {
+        capturedTargets.push(target.target);
+        return successfulFrame(target, "replacement");
+      }
     }));
-    expect(result.status).toBe("completed");
+    const manifest = JSON.parse(await readFile(join(candidateDirectory, "manifest.json"), "utf8"));
+
+    expect(result).toMatchObject({ status: "completed", captured: 1, failed: 0 });
+    expect(capturedTargets).toEqual(["1-1"]);
+    expect(manifest.entries.map(({ target }) => target)).toEqual(["1-1", "1-2"]);
+    expect(manifest.entries.find(({ target }) => target === "1-2"))
+      .toEqual(untouchedManifestEntry);
     expect(await readFile(join(candidateDirectory, "keep.txt"), "utf8")).toBe("preserve me");
     expect(await readFile(join(candidateDirectory, "1-1.png"))).toEqual(
       candidateBytes({ blockOrder: 1, exerciseOrder: 1 }, "replacement")
     );
+    expect(await readFile(join(candidateDirectory, "1-2.png"))).toEqual(untouchedBytes);
   });
 
   it("does not modify publication or reviewed-content paths", async () => {

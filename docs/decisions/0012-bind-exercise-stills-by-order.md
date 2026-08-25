@@ -1,10 +1,11 @@
 ---
-status: accepted
+status: superseded
 date: 2026-08-23
 decision-makers: Hui
 consulted: cto
 informed: Project contributors and coding agents
 supersedes: 0011-capture-exercise-still-candidates-automatically.md
+superseded-by: 0014-complete-publish-routine-under-standing-delegation.md
 ---
 
 # Bind exercise stills by routine order without publication timestamps

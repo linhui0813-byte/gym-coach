@@ -39,6 +39,9 @@ Required fields:
 - Final report fields: last completed stage, artifact paths, verification evidence, and next requirement
 - Scope boundary: a bare URL is read-only
 - Source approval boundary: explicit publication for one exact source
+- Standing delegation: one exact publication request authorizes one complete local publication run without later permission questions
+- Visual-observation boundary: the run includes one bounded Ego Browser observation session for the canonical video ID
 - Qwen boundary: one read-only review of exactly the authorized input and imported draft, with no automatic retry or human fallback
-- Media boundary: routine publication does not authorize frame reuse or exact-file approval
+- Media boundary: one initial capture plus at most two named recapture passes, followed by cto hash-bound approval under Hui's publication delegation
+- Licensing boundary: operational authorization is not a copyright or licensing claim
 - Git boundary: commit, push, pull request, merge, and deployment need separate authority

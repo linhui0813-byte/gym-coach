@@ -1,6 +1,6 @@
 # Gym Coach Routine Library — Pressure-Tested MVP Plan
 
-**Plan status:** Revision 3, approved for implementation on 2026-08-20. Live source extraction, batch model use, deployment, and publication remain separately gated.
+**Plan status:** Revision 4, approved for implementation on 2026-08-24. Each future single-source publication begins with one explicit `$publish-routine` request; batch model use, Git shipping, and deployment remain separately gated.
 
 ## 0. What the Pressure Test Changed
 
@@ -110,6 +110,7 @@ The public website never calls an AI model or caption service. Offline extractio
 - Do not download, cache, or redistribute YouTube video or audio.
 - The official caption download endpoint requires authorization and permission to edit the video. Accept only creator-authorized captions or a transcript/notes file Hui is authorized to use.
 - When authorized input is absent, return `NEEDS_TRANSCRIPT`. Do not fall back to an unofficial transcript scraper.
+- One explicit `$publish-routine` request authorizes one complete local publication run without later permission questions for its canonical video ID. When visual facts are needed, the run includes one bounded Ego Browser observation session that plays the video from start to finish and records timestamped factual `manual_observation` notes under ignored `private-inputs/`. It also permits one initial frame-capture run, at most two named recapture passes, and cto hash-bound approval recorded as `cto under Hui publication delegation`. This is operational authorization, not a copyright or licensing claim; it does not authorize another source, another observation session, downloads, retained observation screenshots, Git shipping, or deployment.
 - Do not publish full transcripts or long source quotations.
 - Store source timestamps and short factual verification notes only when needed to audit an extracted exercise.
 - A removed, private, age-restricted, or embedding-disabled video must not break the routine page. Show attribution and a direct source link with an availability notice.
@@ -323,7 +324,7 @@ Authorized input: <repository-relative path under private-inputs/>
 Input type: authorized_caption | authorized_transcript | authorized_notes | manual_observation
 ```
 
-`manual_observation` requires reviewer-authored timestamped notes under `private-inputs/`; a bare claim that the video was watched is not acceptable evidence.
+`manual_observation` requires reviewer-authored timestamped notes under `private-inputs/`; a bare claim that the video was watched is not acceptable evidence. Notes created by cto through an explicitly authorized exact-video Ego Browser run must record the canonical URL and video ID, `cto through Ego Browser`, an opaque authorization reference, the observation date, start-to-finish coverage, and timestamped factual observations.
 
 ### Output
 
@@ -416,17 +417,17 @@ The subagent returns exactly one JSON envelope and no surrounding prose or Markd
 
 ### WI-3: Implement deterministic search, filters, and URL state
 
-- **Description:** Add keyword search, duration parsing, ranking, filters, canonical query state, and reset behavior.
+- **Description:** Add keyword search, ranking, filters, canonical query state, and reset behavior.
 - **Dependencies:** WI-2.
 - **Expected files:** `src/search.js`, `src/filters.js`, `src/router.js`, alias/vocabulary data, related tests.
 - **Acceptance criteria:**
-  - [ ] Search follows every normalization, mixed-query, duration, ranking, remaining-token AND, and tie-break rule in Section 6.
+  - [ ] Search follows every normalization, mixed-query, ranking, remaining-token AND, and tie-break rule in Section 6.
   - [ ] Filters use OR within a category and AND across categories.
   - [ ] Valid state survives reload, Back, Forward, and detail navigation.
   - [ ] Unknown or malformed query values are ignored safely and canonicalized consistently.
   - [ ] Clearing all controls restores the full alphabetical catalog.
 - **Required tests:**
-  - Title, prefix, token, tag, alias, punctuation, case, diacritic, exact-duration, under-duration, and over-duration cases return exact ordered IDs — assertion level: Level 1 output verification.
+  - Title, prefix, token, tag, alias, punctuation, case, and diacritic cases return exact ordered IDs — assertion level: Level 1 output verification.
   - Same-category OR and cross-category AND combinations return exact IDs — assertion level: Level 1 output verification.
   - Empty, repeated, unknown, malicious-looking, and malformed query values return safe deterministic state — assertion level: Level 1 output verification.
   - Browser test verifies reload and history restoration — assertion level: Level 3 real integration.
@@ -462,7 +463,7 @@ The subagent returns exactly one JSON envelope and no surrounding prose or Markd
   - [ ] Output is exactly one strict JSON envelope; fences and surrounding prose fail closed.
   - [ ] Unsupported values remain `null`; ambiguity is captured in warnings/confidence.
   - [ ] The deterministic importer rejects published status, bad schema, traversal, unexpected destination, and accidental overwrite.
-  - [ ] Any live model evaluation is separately authorized, bounded, recorded, and never auto-retried.
+  - [ ] One explicit exact-source publication request authorizes one bounded extraction and exactly one read-only Qwen review; neither is auto-retried.
 - **Required tests:**
   - Static inspection verifies read-only sandbox and draft-only instructions — assertion level: Level 1 output verification.
   - Deterministic tests cover all importer accept/reject paths — assertion level: Level 1 output verification.
@@ -482,7 +483,7 @@ The subagent returns exactly one JSON envelope and no surrounding prose or Markd
   - [ ] The promoted record passes validator, build, search, and detail checks.
 - **Required tests:**
   - Validator and catalog builder accept the reviewed pilot record — assertion level: Level 1 output verification.
-  - Browser test finds the pilot through title, exercise, tag, source, and duration behavior — assertion level: Level 3 real integration.
+  - Browser test finds the pilot through title, exercise, tag, and source behavior — assertion level: Level 3 real integration.
   - Qwen evidence review maps every claimed exercise to evidence or explicitly supports an absent timestamp; the importer verifies the matching approval record.
 
 ### WI-7: Build the feature-validation catalog
@@ -497,7 +498,7 @@ The subagent returns exactly one JSON envelope and no surrounding prose or Markd
   - [ ] These three records satisfy feature validation only; UI copy or reports do not describe them as the full launch catalog.
 - **Required tests:**
   - Validation reports exact count and format coverage — assertion level: Level 1 output verification.
-  - Each routine is discoverable by title, duration, and one primary tag — assertion level: Level 1 output verification.
+  - Each routine is discoverable by title and one primary tag — assertion level: Level 1 output verification.
   - Browser smoke test opens all three and renders their distinct structures — assertion level: Level 3 real integration.
 
 ### WI-8: Complete feature-level quality and documentation

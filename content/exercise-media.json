@@ -71,6 +71,78 @@
       "sha256": "1fdb75b439e7c4c0268ced98f40155f0192177fc91ea4c5b63f29f823e8daef3",
       "status": "approved",
       "videoId": "mzLUHqZ6YFE"
+    },
+    {
+      "approvedAt": "2026-08-24",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/nick-walker-chest-biceps-6ex43ugbqx4/1-1.png",
+      "blockOrder": 1,
+      "evidenceRef": "chat-2026-08-24-autonomous-finish-6ex43UgBqx4",
+      "exerciseOrder": 1,
+      "routineId": "nick-walker-chest-biceps-6ex43ugbqx4",
+      "sha256": "0c471f700e3ffcb9d6103447608eacd5bad666e9ba94f31126eb03c923beeabf",
+      "status": "approved",
+      "videoId": "6ex43UgBqx4"
+    },
+    {
+      "approvedAt": "2026-08-24",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/nick-walker-chest-biceps-6ex43ugbqx4/1-2.png",
+      "blockOrder": 1,
+      "evidenceRef": "chat-2026-08-24-approved-corrected-1-2-1-3",
+      "exerciseOrder": 2,
+      "routineId": "nick-walker-chest-biceps-6ex43ugbqx4",
+      "sha256": "66a8b975a64d104070d6f85cb7512b5c1d5b3f482e0f434b4da54db17cdd33d9",
+      "status": "approved",
+      "videoId": "6ex43UgBqx4"
+    },
+    {
+      "approvedAt": "2026-08-24",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/nick-walker-chest-biceps-6ex43ugbqx4/1-3.png",
+      "blockOrder": 1,
+      "evidenceRef": "chat-2026-08-24-approved-corrected-1-2-1-3",
+      "exerciseOrder": 3,
+      "routineId": "nick-walker-chest-biceps-6ex43ugbqx4",
+      "sha256": "fc82a174453a967da4c0bef171866a2552f2d3199fe344f15011cf76e2f32558",
+      "status": "approved",
+      "videoId": "6ex43UgBqx4"
+    },
+    {
+      "approvedAt": "2026-08-24",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/nick-walker-chest-biceps-6ex43ugbqx4/1-4.png",
+      "blockOrder": 1,
+      "evidenceRef": "chat-2026-08-24-autonomous-finish-6ex43UgBqx4",
+      "exerciseOrder": 4,
+      "routineId": "nick-walker-chest-biceps-6ex43ugbqx4",
+      "sha256": "c7dfb487b5b33336c813c0eb95495be02e68ce6a81695a35447fc10c32cebd84",
+      "status": "approved",
+      "videoId": "6ex43UgBqx4"
+    },
+    {
+      "approvedAt": "2026-08-24",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/nick-walker-chest-biceps-6ex43ugbqx4/1-5.png",
+      "blockOrder": 1,
+      "evidenceRef": "chat-2026-08-24-autonomous-finish-6ex43UgBqx4",
+      "exerciseOrder": 5,
+      "routineId": "nick-walker-chest-biceps-6ex43ugbqx4",
+      "sha256": "c5b7ce59689d42fc3ddb62ef289e9567d44a6b99db6b4ccdc1fdf06ca8290677",
+      "status": "approved",
+      "videoId": "6ex43UgBqx4"
+    },
+    {
+      "approvedAt": "2026-08-24",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/nick-walker-chest-biceps-6ex43ugbqx4/1-6.png",
+      "blockOrder": 1,
+      "evidenceRef": "chat-2026-08-24-autonomous-finish-6ex43UgBqx4",
+      "exerciseOrder": 6,
+      "routineId": "nick-walker-chest-biceps-6ex43ugbqx4",
+      "sha256": "0cb97bb43d6ca48548d998fdaac9d6a293b1fdba72b3d39630e3336136b227df",
+      "status": "approved",
+      "videoId": "6ex43UgBqx4"
     }
   ],
   "registryVersion": 2

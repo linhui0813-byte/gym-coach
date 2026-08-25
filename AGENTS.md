@@ -16,8 +16,9 @@
 * If Qwen rejects, escalates, is unavailable, reads an unexpected target, or cannot support every claimed fact or supported absence, keep the routine as `draft`. Do not use a human reviewer as a fallback.
 * Publish only source-approved, schema-valid routines bound to a completed Qwen approval record. Unknown target sets or repetitions remain `null` and may pass only when the exact evidence and Qwen support that absence; never invent them. Missing authorized input remains `NEEDS_TRANSCRIPT`.
 * Hui's explicit instruction to publish an exact source is sufficient for the source-registry decision. Record the exact canonical identity, `status: approved`, Hui, the date, and an opaque evidence reference; do not require an `approvalBasis` field. Extraction or Qwen review alone never implies publication approval.
-* When Hui explicitly asks to add, onboard, or publish one exact YouTube workout, route the request through `$publish-routine`. The skill coordinates the commands below and does not expand source, Qwen, media, Git, or deployment authority.
-* Automatic exercise-still capture is an offline maintenance operation. It requires Hui's explicit frame-reuse permission for one exact published routine and one run, writes candidates only under ignored `private-inputs/`, and never approves or publishes them. The static public application never captures video frames.
+* When Hui explicitly asks to add, onboard, or publish one exact YouTube workout, route the request through `$publish-routine`. That exact-source request authorizes one complete local publication run without later permission questions. It does not authorize another source, Git shipping, or deployment.
+* The publication authority includes one bounded Ego Browser observation run for the canonical video ID when visual facts are needed; play the exact video from start to finish and write timestamped factual notes to `private-inputs/<video-id>--manual-observation.md`, including `cto through Ego Browser`, an opaque authorization reference, and start-to-finish coverage. Transient rendered frames may be inspected only inside the authorized task space and must not be exported into repository or private evidence. The run does not authorize another source, a second observation session, video or audio download, or retained observation screenshots. Qwen evidence review remains required.
+* The same publication authority permits frame reuse through one initial media-capture run and at most two named recapture passes. Candidates remain under ignored `private-inputs/`. cto inspects and hash-binds final bytes with `approvalMode: "delegated_cto"`; the registry records `cto under Hui publication delegation`. Run every deterministic media and verification gate without asking Hui for another permission. This is operational authorization, not a copyright or licensing claim. The static public application never captures video frames.
 * Keep feature readiness separate from content-launch readiness. Neither state authorizes deployment.
 
 ## Repository map
@@ -56,7 +57,7 @@ npm run test:unit:coverage
 npm run test:integration:coverage
 npm run test:e2e
 npm run content:validate
-npm run review:accept
+npm run review:accept -- --input private-inputs/<authorized-file> data/drafts/<video-id>--<routine-id>.json < /path/to/cc-suite-wrapper.json
 ```
 
 Use the project-local TDD Guardian for code behavior changes. Start with a failing test, run the narrowest proving lane, and keep its enforcement switches off unless Hui explicitly enables them.

@@ -112,10 +112,31 @@ describe("publish-routine skill contract", () => {
     expect(skill).toContain("exactly the authorized input and imported draft");
     expect(skill).toContain("one read-only Qwen review");
     expect(skill).toContain("no automatic retry or human fallback");
-    expect(skill).toContain("does not authorize frame reuse");
-    expect(skill).toContain("exact final bytes");
-    expect(skill).toContain("separate explicit authority");
+    expect(skill).toContain("one complete local publication run without later permission questions");
+    expect(skill).toContain("one initial media-capture run and at most two named recapture passes");
+    expect(skill).toContain('approvalMode: "delegated_cto"');
+    expect(skill).toContain("cto under Hui publication delegation");
+    expect(skill).toContain("operational authorization, not a copyright or licensing claim");
     expect(skill).toContain("commit, push, pull request, merge, or deployment");
+  });
+
+  it("includes one exact-video observation in the bounded publication authority", async () => {
+    const skill = await readFile(".agents/skills/publish-routine/SKILL.md", "utf8");
+
+    expect(skill).toContain(
+      "authorizes one bounded Ego Browser observation run for that canonical video ID"
+    );
+    expect(skill).toContain("one bounded Ego Browser observation run");
+    expect(skill).toContain("play the exact video from start to finish");
+    expect(skill).toContain("private-inputs/<video-id>--manual-observation.md");
+    expect(skill).toContain(
+      "Transient rendered frames may be inspected only inside the authorized task space"
+    );
+    expect(skill).toContain(
+      "another source, a second observation session, video or audio download, or retained observation screenshots"
+    );
+    expect(skill).toContain("Do not ask Hui for observation, frame-reuse, recapture, or exact-byte permission during the run");
+    expect(skill).toContain("Qwen evidence review remains required");
   });
 
   it("derives resume state from artifacts and defines the complete stage order", async () => {
@@ -128,8 +149,8 @@ describe("publish-routine skill contract", () => {
       "Qwen evidence review",
       "Review acceptance",
       "Routine promotion",
-      "Optional media capture",
-      "Exact-byte media approval",
+      "Bounded media capture",
+      "Delegated exact-byte media approval",
       "Verification and local QA"
     ];
     const positions = orderedStages.map((stage) => skill.indexOf(stage));
@@ -143,7 +164,10 @@ describe("publish-routine skill contract", () => {
   });
 
   it("defines truthful terminal reports and completion requirements", async () => {
-    const skill = await readFile(".agents/skills/publish-routine/SKILL.md", "utf8");
+    const [skill, workflow] = await Promise.all([
+      readFile(".agents/skills/publish-routine/SKILL.md", "utf8"),
+      readFile("docs/content-workflow.md", "utf8")
+    ]);
 
     expect(skill).toContain("COMPLETE | PARTIAL | BLOCKED");
     for (const field of [
@@ -161,6 +185,14 @@ describe("publish-routine skill contract", () => {
     expect(skill).toContain("desktop and 390 CSS pixels");
     expect(skill).toContain("OpenCLI");
     expect(skill).toContain("opencli doctor");
+
+    const partialLine = workflow.split("\n").find((line) => line.startsWith("* `PARTIAL`:"));
+    const blockedLine = workflow.split("\n").find((line) => line.startsWith("* `BLOCKED`:"));
+    expect(partialLine).toContain("recapture-cap exhaustion");
+    expect(blockedLine).not.toContain("recapture-cap");
+    expect(skill).toContain(
+      "Use `PARTIAL` for a valid published routine whose bounded media or verification stage did not complete"
+    );
   });
 
   it("records balanced NLPM trigger examples and enforces a perfect score", async () => {

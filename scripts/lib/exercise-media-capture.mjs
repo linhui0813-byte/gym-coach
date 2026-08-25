@@ -119,6 +119,8 @@ function validateFrame(target, frame, { expectedWidth, expectedHeight }) {
   if (
     typeof frame.lumaMean !== "number" ||
     typeof frame.lumaStandardDeviation !== "number" ||
+    !Number.isFinite(frame.lumaMean) ||
+    !Number.isFinite(frame.lumaStandardDeviation) ||
     frame.lumaMean < MIN_LUMA_MEAN ||
     frame.lumaStandardDeviation < MIN_LUMA_STANDARD_DEVIATION
   ) {
@@ -227,6 +229,9 @@ export async function captureExerciseMediaCandidates({
   const routine = await readPublishedRoutine(resolvedRoot, routineId);
   const targets = deriveCaptureTargets(routine, overrides);
   const replacements = normalizedReplaceTargets(replaceTargets, targets);
+  const captureTargets = replacements.size > 0
+    ? targets.filter(({ target }) => replacements.has(target))
+    : targets;
 
   const privateInputs = join(resolvedRoot, "private-inputs");
   await mkdir(privateInputs, { recursive: true });
@@ -252,7 +257,7 @@ export async function captureExerciseMediaCandidates({
     (existingManifest?.entries ?? []).map((entry) => [entry.target, entry])
   );
   const collisions = [];
-  for (const target of targets) {
+  for (const target of captureTargets) {
     const outputPath = join(confinedCandidateDirectory, `${target.target}.png`);
     if (existingEntries.has(target.target) || await pathExists(outputPath)) {
       if (!replacements.has(target.target)) collisions.push(target.target);
@@ -270,7 +275,7 @@ export async function captureExerciseMediaCandidates({
 
   const successes = [];
   const failures = [];
-  for (const target of targets) {
+  for (const target of captureTargets) {
     try {
       const frame = await captureFrame({ ...target, expectedWidth, expectedHeight });
       const { bytes, computedHash } = validateFrame(target, frame, {

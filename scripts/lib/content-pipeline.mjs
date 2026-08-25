@@ -300,6 +300,14 @@ const EXERCISE_MEDIA_HASH = /^[a-f0-9]{64}$/;
 const EXERCISE_MEDIA_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const EXERCISE_MEDIA_FILENAME = /^[a-z0-9][a-z0-9._-]*\.(?:png|jpe?g|webp)$/;
 const EXERCISE_MEDIA_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".webp"]);
+const EXERCISE_MEDIA_APPROVERS = new Set([
+  "Hui",
+  "cto under Hui publication delegation"
+]);
+const EXERCISE_MEDIA_APPROVAL_MODES = new Map([
+  ["direct_hui", "Hui"],
+  ["delegated_cto", "cto under Hui publication delegation"]
+]);
 
 function mediaTarget(entry) {
   return `${entry.routineId}/${entry.blockOrder}/${entry.exerciseOrder}`;
@@ -317,12 +325,24 @@ function validExerciseMediaEntry(entry) {
     entry.exerciseOrder > 0 &&
     typeof entry.assetPath === "string" &&
     EXERCISE_MEDIA_HASH.test(entry.sha256) &&
-    entry.approvedBy === "Hui" &&
+    EXERCISE_MEDIA_APPROVERS.has(entry.approvedBy) &&
     typeof entry.approvedAt === "string" &&
     EXERCISE_MEDIA_DATE.test(entry.approvedAt) &&
     typeof entry.evidenceRef === "string" &&
     entry.evidenceRef.length > 0 &&
     entry.evidenceRef.length <= 200
+  );
+}
+
+function validExerciseMediaApprovalRegistryEntry(entry) {
+  if (!validExerciseMediaEntry(entry)) return false;
+  const expectedPrefix = `content/exercise-media-assets/${entry.routineId}/`;
+  const filename = entry.assetPath.slice(expectedPrefix.length);
+  return (
+    entry.assetPath.startsWith(expectedPrefix) &&
+    !filename.includes("/") &&
+    EXERCISE_MEDIA_FILENAME.test(filename) &&
+    EXERCISE_MEDIA_EXTENSIONS.has(extname(entry.assetPath))
   );
 }
 
@@ -1027,6 +1047,7 @@ const EXERCISE_MEDIA_APPROVAL_KEYS = [
   "routineId",
   "approvedAt",
   "evidenceRef",
+  "approvalMode",
   "images",
   "replaceTargets"
 ];
@@ -1053,6 +1074,7 @@ function validExerciseMediaApprovalRequest(request) {
     typeof request.evidenceRef === "string" &&
     request.evidenceRef.length > 0 &&
     request.evidenceRef.length <= 200 &&
+    EXERCISE_MEDIA_APPROVAL_MODES.has(request.approvalMode) &&
     Array.isArray(request.images) &&
     request.images.length > 0 &&
     Array.isArray(request.replaceTargets)
@@ -1095,11 +1117,38 @@ async function readApprovalSource(rootDir, routineId, image, target) {
   return { bytes, extension: extname(filename) };
 }
 
-export async function approveExerciseMedia({ rootDir = process.cwd(), request }) {
-  if (!validExerciseMediaApprovalRequest(request)) {
-    throw new Error("EXERCISE_MEDIA_APPROVAL_INVALID: request shape");
+async function rollbackExerciseMediaInstallations(installations, renameFile) {
+  const failures = [];
+  for (const installation of [...installations].reverse()) {
+    try {
+      if (installation.installed && await pathExists(installation.destinationPath)) {
+        await rm(installation.destinationPath, { force: true });
+      }
+      if (installation.backupPath && await pathExists(installation.backupPath)) {
+        await renameFile(installation.backupPath, installation.destinationPath);
+      }
+      if (
+        installation.retiredBackupPath &&
+        await pathExists(installation.retiredBackupPath)
+      ) {
+        await renameFile(installation.retiredBackupPath, installation.retiredPath);
+      }
+    } catch (error) {
+      failures.push(error);
+    }
   }
+  if (failures.length > 0) {
+    throw new AggregateError(failures, "exercise media asset rollback failed");
+  }
+}
 
+async function approveExerciseMediaUnlocked({
+  rootDir,
+  request,
+  renameFile,
+  approvedBy,
+  contentDirectory
+}) {
   const routinePath = join(rootDir, "data", "routines", `${request.routineId}.json`);
   const routine = await readJson(routinePath, "ROUTINE");
   validateRoutine(routine, { publication: true });
@@ -1113,6 +1162,17 @@ export async function approveExerciseMedia({ rootDir = process.cwd(), request })
     throw new Error(
       "EXERCISE_MEDIA_REGISTRY_INVALID: expected registryVersion 2 and media array"
     );
+  }
+  const seenRegistryTargets = new Set();
+  for (const [index, entry] of registry.media.entries()) {
+    if (!validExerciseMediaApprovalRegistryEntry(entry)) {
+      throw new Error(`EXERCISE_MEDIA_ENTRY_INVALID: media[${index}]`);
+    }
+    const target = mediaTarget(entry);
+    if (seenRegistryTargets.has(target)) {
+      throw new Error(`EXERCISE_MEDIA_DUPLICATE: ${target}`);
+    }
+    seenRegistryTargets.add(target);
   }
 
   const seenRequestTargets = new Set();
@@ -1167,6 +1227,7 @@ export async function approveExerciseMedia({ rootDir = process.cwd(), request })
   for (const image of prepared) {
     const existing = existingByTarget.get(image.fullTarget);
     image.assetPath = `content/exercise-media-assets/${request.routineId}/${image.orderedTarget}${image.extension}`;
+    image.previousAssetPath = existing?.assetPath ?? null;
     if (
       await pathExists(join(rootDir, ...image.assetPath.split("/"))) &&
       existing?.assetPath !== image.assetPath
@@ -1197,7 +1258,7 @@ export async function approveExerciseMedia({ rootDir = process.cwd(), request })
       exerciseOrder: image.exerciseOrder,
       assetPath: image.assetPath,
       sha256: image.sha256,
-      approvedBy: "Hui",
+      approvedBy,
       approvedAt: request.approvedAt,
       evidenceRef: request.evidenceRef
     });
@@ -1209,8 +1270,10 @@ export async function approveExerciseMedia({ rootDir = process.cwd(), request })
   );
 
   const approvalDirectory = await mkdtemp(
-    join(await confinedOutputDirectory(rootDir, "content"), ".exercise-media-approval-")
+    join(contentDirectory, ".exercise-media-approval-")
   );
+  const installations = [];
+  let preserveApprovalDirectory = false;
   try {
     for (const image of prepared) {
       const stagedPath = join(approvalDirectory, `${image.orderedTarget}${image.extension}`);
@@ -1231,14 +1294,51 @@ export async function approveExerciseMedia({ rootDir = process.cwd(), request })
       join("content", "exercise-media-assets", request.routineId)
     );
     for (const image of prepared) {
-      await rename(
-        join(approvalDirectory, `${image.orderedTarget}${image.extension}`),
-        join(outputDirectory, `${image.orderedTarget}${image.extension}`)
+      const stagedPath = join(approvalDirectory, `${image.orderedTarget}${image.extension}`);
+      const destinationPath = join(outputDirectory, `${image.orderedTarget}${image.extension}`);
+      const installation = {
+        destinationPath,
+        backupPath: null,
+        retiredPath: image.previousAssetPath && image.previousAssetPath !== image.assetPath
+          ? join(rootDir, ...image.previousAssetPath.split("/"))
+          : null,
+        retiredBackupPath: null,
+        installed: false
+      };
+      installations.push(installation);
+      if (installation.retiredPath && await pathExists(installation.retiredPath)) {
+        installation.retiredBackupPath = join(
+          approvalDirectory,
+          `.retired-${basename(installation.retiredPath)}`
+        );
+        await renameFile(installation.retiredPath, installation.retiredBackupPath);
+      }
+      if (await pathExists(destinationPath)) {
+        installation.backupPath = join(
+          approvalDirectory,
+          `.previous-${image.orderedTarget}${image.extension}`
+        );
+        await renameFile(destinationPath, installation.backupPath);
+      }
+      await renameFile(stagedPath, destinationPath);
+      installation.installed = true;
+    }
+    await renameFile(stagedRegistryPath, registryPath);
+  } catch (error) {
+    try {
+      await rollbackExerciseMediaInstallations(installations, renameFile);
+    } catch (rollbackError) {
+      preserveApprovalDirectory = true;
+      throw new AggregateError(
+        [error, rollbackError],
+        `EXERCISE_MEDIA_APPROVAL_ROLLBACK_FAILED: ${error.message}`
       );
     }
-    await rename(stagedRegistryPath, registryPath);
+    throw error;
   } finally {
-    await rm(approvalDirectory, { recursive: true, force: true });
+    if (!preserveApprovalDirectory) {
+      await rm(approvalDirectory, { recursive: true, force: true });
+    }
   }
 
   return {
@@ -1250,8 +1350,45 @@ export async function approveExerciseMedia({ rootDir = process.cwd(), request })
         const [rightBlock, rightExercise] = right.split("-").map(Number);
         return leftBlock - rightBlock || leftExercise - rightExercise;
       }),
+    approvedBy,
     registryVersion: 2
   };
+}
+
+export async function approveExerciseMedia({
+  rootDir = process.cwd(),
+  request,
+  renameFile = rename
+}) {
+  if (!validExerciseMediaApprovalRequest(request)) {
+    throw new Error("EXERCISE_MEDIA_APPROVAL_INVALID: request shape");
+  }
+  const approvedBy = EXERCISE_MEDIA_APPROVAL_MODES.get(request.approvalMode);
+  const contentDirectory = await confinedOutputDirectory(rootDir, "content");
+  const lockPath = join(contentDirectory, ".exercise-media-approval.lock");
+
+  try {
+    await mkdir(lockPath);
+  } catch (error) {
+    if (error.code === "EEXIST") {
+      throw new Error(
+        "EXERCISE_MEDIA_APPROVAL_BUSY: another exercise media approval is in progress"
+      );
+    }
+    throw error;
+  }
+
+  try {
+    return await approveExerciseMediaUnlocked({
+      rootDir,
+      request,
+      renameFile,
+      approvedBy,
+      contentDirectory
+    });
+  } finally {
+    await rm(lockPath, { recursive: true, force: true });
+  }
 }
 
 export async function buildCatalog({ rootDir = process.cwd() } = {}) {

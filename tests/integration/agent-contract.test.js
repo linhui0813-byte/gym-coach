@@ -68,12 +68,12 @@ describe("routine extractor agent contract", () => {
       readFile("plans/gym-coach-mvp-plan.md", "utf8")
     ]);
 
-    expect(workflow).toContain("The agent never writes files");
+    expect(workflow).toContain("The extractor and Qwen never write files or hold publication authority");
     expect(workflow).toContain("npm run draft:import");
     expect(workflow).toContain("Qwen through `cc-suite`");
     expect(workflow).toContain("npm run review:accept");
     expect(workflow).toContain("npm run routine:promote");
-    expect(workflow).toContain("No live extraction, paid run, or automatic retry");
+    expect(workflow).toContain("It authorizes no paid run, alternate source, or automatic retry");
     expect(workflow).toContain("No human routine review is required");
     expect(workflow).toContain("stays `draft`");
     expect(agents).toContain("send exactly the authorized input and imported draft to Qwen");
@@ -139,6 +139,37 @@ describe("routine extractor agent contract", () => {
     expect(workflow).toContain("does not approve the source or publish a routine");
   });
 
+  it("documents exact-source observation and media work as one bounded publication delegation", async () => {
+    const [agents, extractor, workflow] = await Promise.all([
+      readFile("AGENTS.md", "utf8"),
+      readFile(".codex/agents/routine-extractor.toml", "utf8"),
+      readFile("docs/content-workflow.md", "utf8")
+    ]);
+
+    for (const contract of [agents, workflow]) {
+      expect(contract).toContain(
+        "one complete local publication run without later permission questions"
+      );
+      expect(contract).toContain("one bounded Ego Browser observation run");
+      expect(contract).toContain("play the exact video from start to finish");
+      expect(contract).toContain("private-inputs/<video-id>--manual-observation.md");
+      expect(contract).toContain(
+        "Transient rendered frames may be inspected only inside the authorized task space"
+      );
+      expect(contract).toContain(
+        "one initial media-capture run and at most two named recapture passes"
+      );
+      expect(contract).toContain('approvalMode: "delegated_cto"');
+      expect(contract).toContain("cto under Hui publication delegation");
+      expect(contract).toContain("operational authorization, not a copyright or licensing claim");
+      expect(contract).toContain("without asking Hui for another permission");
+    }
+    expect(extractor).toContain("cto through Ego Browser");
+    expect(extractor).toContain("opaque authorization reference");
+    expect(extractor).toContain("start-to-finish coverage");
+    expect(workflow).toContain("Qwen evidence review remains required");
+  });
+
   it("documents publish-routine as a bounded orchestrator while retaining manual recovery commands", async () => {
     const [agents, workflow, packageJson, decisions] = await Promise.all([
       readFile("AGENTS.md", "utf8"),
@@ -148,7 +179,7 @@ describe("routine extractor agent contract", () => {
     ]);
 
     expect(agents).toContain("route the request through `$publish-routine`");
-    expect(agents).toContain("does not expand source, Qwen, media, Git, or deployment authority");
+    expect(agents).toContain("does not authorize another source, Git shipping, or deployment");
     expect(workflow).toContain("$publish-routine <one exact YouTube URL>");
     expect(workflow).toContain("recommended orchestrator");
     expect(workflow).toContain("manual commands remain the recovery and audit interface");
@@ -173,8 +204,35 @@ describe("routine extractor agent contract", () => {
       expect(JSON.parse(packageJson).scripts).toHaveProperty(script);
     }
     expect(decisions).toContain("| [0005](0005-capture-official-youtube-transcripts-with-ego-browser.md) | proposed |");
-    for (const accepted of ["0001", "0002", "0004", "0006", "0007", "0008", "0009", "0012"]) {
+    for (const accepted of ["0001", "0002", "0004", "0006", "0007", "0008", "0009", "0014"]) {
       expect(decisions).toMatch(new RegExp(`\\| \\[${accepted}\\].*\\| accepted \\|`));
     }
+    for (const superseded of ["0012", "0013"]) {
+      expect(decisions).toMatch(new RegExp(`\\| \\[${superseded}\\].*\\| superseded \\|`));
+    }
+  });
+
+  it("keeps duration-free search and review acceptance commands internally consistent", async () => {
+    const [agents, readme, plan] = await Promise.all([
+      readFile("AGENTS.md", "utf8"),
+      readFile("README.md", "utf8"),
+      readFile("plans/gym-coach-mvp-plan.md", "utf8")
+    ]);
+
+    expect(readme).not.toContain("duration phrases");
+    for (const staleDurationContract of [
+      "duration parsing",
+      "exact-duration",
+      "under-duration",
+      "over-duration",
+      "source, and duration behavior",
+      "by title, duration, and one primary tag"
+    ]) {
+      expect(plan).not.toContain(staleDurationContract);
+    }
+    expect(agents).not.toMatch(/^npm run review:accept\s*$/m);
+    expect(agents).toContain(
+      "npm run review:accept -- --input private-inputs/<authorized-file> data/drafts/<video-id>--<routine-id>.json < /path/to/cc-suite-wrapper.json"
+    );
   });
 });

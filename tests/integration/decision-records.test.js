@@ -10,12 +10,14 @@ const acceptedDecisionFiles = [
   "0007-preserve-source-unknown-prescriptions.md",
   "0008-accept-explicit-publication-without-approval-basis.md",
   "0009-load-youtube-thumbnails-for-routine-cards.md",
-  "0012-bind-exercise-stills-by-order.md"
+  "0014-complete-publish-routine-under-standing-delegation.md"
 ];
 const supersededDecisionFiles = [
   "0003-keep-fitness-extraction-read-only.md",
   "0010-publish-approved-local-exercise-stills.md",
-  "0011-capture-exercise-still-candidates-automatically.md"
+  "0011-capture-exercise-still-candidates-automatically.md",
+  "0012-bind-exercise-stills-by-order.md",
+  "0013-authorize-exact-video-visual-observation.md"
 ];
 const proposedDecisionFiles = [
   "0005-capture-official-youtube-transcripts-with-ego-browser.md"
@@ -50,7 +52,8 @@ describe("architecture decision record policy", () => {
     expect(contentWorkflow).toContain("block order and exercise order");
     expect(contentWorkflow).toContain("npm run media:approve");
     expect(contentWorkflow).toContain("SHA-256");
-    expect(contentWorkflow).toContain("Hui explicitly approves the exact final file");
+    expect(contentWorkflow).toContain("cto under Hui publication delegation");
+    expect(contentWorkflow).toContain('approvalMode: "delegated_cto"');
     expect(contentWorkflow).toContain("Capture private exercise-still candidates automatically");
     expect(projectReadme).toContain("the static public application never captures frames");
     expect(gitignore).toContain("public/media/exercises/");
@@ -86,7 +89,7 @@ describe("architecture decision record policy", () => {
     for (const file of acceptedDecisionFiles) {
       const record = await readFile(`docs/decisions/${file}`, "utf8");
       expect(record).toContain("status: accepted");
-      expect(record).toMatch(/date: 2026-08-(21|22|23)/);
+      expect(record).toMatch(/date: 2026-08-(21|22|23|24)/);
       expect(record).toContain("decision-makers: Hui");
       expect(record).toContain("## Context and Problem Statement");
       expect(record).toContain("## Considered Options");
@@ -105,6 +108,10 @@ describe("architecture decision record policy", () => {
       .toContain("superseded-by: 0011-capture-exercise-still-candidates-automatically.md");
     expect(await readFile("docs/decisions/0011-capture-exercise-still-candidates-automatically.md", "utf8"))
       .toContain("superseded-by: 0012-bind-exercise-stills-by-order.md");
+    expect(await readFile("docs/decisions/0012-bind-exercise-stills-by-order.md", "utf8"))
+      .toContain("superseded-by: 0014-complete-publish-routine-under-standing-delegation.md");
+    expect(await readFile("docs/decisions/0013-authorize-exact-video-visual-observation.md", "utf8"))
+      .toContain("superseded-by: 0014-complete-publish-routine-under-standing-delegation.md");
 
     const qwenDecision = await readFile(
       "docs/decisions/0006-use-qwen-evidence-review-for-routines.md",
@@ -175,7 +182,7 @@ describe("architecture decision record policy", () => {
       "docs/decisions/0012-bind-exercise-stills-by-order.md",
       "utf8"
     );
-    expect(orderBindingProposal).toContain("status: accepted");
+    expect(orderBindingProposal).toContain("status: superseded");
     expect(orderBindingProposal).toContain(
       "supersedes: 0011-capture-exercise-still-candidates-automatically.md"
     );
@@ -184,6 +191,50 @@ describe("architecture decision record policy", () => {
     expect(orderBindingProposal).toContain("exact approved image SHA-256");
     expect(orderBindingProposal).toContain(
       "This decision supersedes ADR 0011"
+    );
+
+    const visualObservationProposal = await readFile(
+      "docs/decisions/0013-authorize-exact-video-visual-observation.md",
+      "utf8"
+    );
+    expect(visualObservationProposal).toContain("status: superseded");
+    expect(visualObservationProposal).toContain(
+      "Hui explicitly authorizes visual observation of one exact video"
+    );
+    expect(visualObservationProposal).toContain("one bounded Ego Browser observation run");
+    expect(visualObservationProposal).toContain("play the exact video from start to finish");
+    expect(visualObservationProposal).toContain(
+      "private-inputs/<video-id>--manual-observation.md"
+    );
+    expect(visualObservationProposal).toContain(
+      "Transient rendered frames may be inspected only inside the authorized task space"
+    );
+    expect(visualObservationProposal).toContain(
+      "another source, a second observation run, video or audio download, retained screenshots, frame reuse, or publication"
+    );
+    expect(visualObservationProposal).toContain("Qwen evidence review remains required");
+
+    const standingDelegationDecision = await readFile(
+      "docs/decisions/0014-complete-publish-routine-under-standing-delegation.md",
+      "utf8"
+    );
+    expect(standingDelegationDecision).toContain("status: accepted");
+    expect(standingDelegationDecision).toContain("decision-makers: Hui");
+    expect(standingDelegationDecision).toContain(
+      "one complete local publication run without later permission questions"
+    );
+    expect(standingDelegationDecision).toContain("one bounded Ego Browser observation run");
+    expect(standingDelegationDecision).toContain(
+      "one initial media-capture run and at most two named recapture passes"
+    );
+    expect(standingDelegationDecision).toContain('approvalMode: `delegated_cto`');
+    expect(standingDelegationDecision).toContain("cto under Hui publication delegation");
+    expect(standingDelegationDecision).toContain(
+      "operational authorization, not a copyright or licensing claim"
+    );
+    expect(standingDelegationDecision).toContain("exactly one read-only Qwen review");
+    expect(standingDelegationDecision).toContain(
+      "commit, push, pull request, merge, and deployment remain separately unauthorized"
     );
   });
 });

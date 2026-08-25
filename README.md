@@ -1,6 +1,6 @@
 # Gym Coach Routine Library
 
-Gym Coach is a static, responsive routine catalog built with vanilla HTML, CSS, JavaScript, and Vite. Users can browse reviewed routines, search with ordinary keywords and duration phrases, combine filters, and open source-attributed routine details.
+Gym Coach is a static, responsive routine catalog built with vanilla HTML, CSS, JavaScript, and Vite. Users can browse reviewed routines, search with ordinary keywords, combine filters, and open source-attributed routine details.
 
 The public catalog contains one extracted, Qwen-reviewed, deterministically promoted pilot routine. Feature validation still requires three routines with materially different workout structures, so one published pilot is not a launch-ready catalog.
 
@@ -43,7 +43,7 @@ npm run routine:promote -- --input private-inputs/<authorized-file> --review dat
 
 Reviewed routine files under `data/routines/` are the public-content source of truth. Separately approved exercise stills are bound by routine, block order, and exercise order in `content/exercise-media.json` and stored under `content/exercise-media-assets/<routine-id>/`. `npm run media:approve` verifies exact final hashes before updating those sources. `npm run catalog:build` validates the inputs, compiles catalog version 3 into `public/data/catalog.json`, and copies only approved hash-matching stills into `public/media/exercises/`. Both public paths are generated, ignored by Git, and rebuilt before development and production builds. Unchanged inputs must produce byte-identical output.
 
-Routine or source approval never approves a still image. The offline maintenance command may capture private candidates from one exact official YouTube embed after Hui confirms frame-reuse permission, but it cannot update the registry or public assets. Hui must inspect and explicitly approve each exact final image file before its registry entry is added. See the content workflow for capture, timestamp override, SHA-256, replacement, and manual-fallback procedures.
+Routine or source approval alone never approves a still image. An explicit `$publish-routine` request authorizes cto to run one initial private capture plus two named recapture passes for that exact source, inspect the final files, and submit their exact hashes with `approvalMode: "delegated_cto"`. The registry records `cto under Hui publication delegation`; it never claims Hui inspected bytes unless `direct_hui` is used after her actual inspection. See the content workflow for timestamp overrides, SHA-256, replacement, and manual-fallback procedures.
 
 `private-inputs/`, `data/drafts/`, `data/reviews/`, unregistered media, source still assets, test output, coverage output, local TDD state, environment files, and backups must never enter production assets.
 
@@ -63,7 +63,7 @@ Routine cards derive an unmodified YouTube cover from each validated source vide
 
 ## Source and review policy
 
-Only approved YouTube sources with authorized captions, transcripts, or reviewer-authored timestamped notes may enter the workflow. For an exact user-approved source, the optional Ego Browser collector can save the official transcript shown on the YouTube page under ignored `private-inputs/`. Separately, an explicitly authorized offline Playwright command may screenshot the complete official player into ignored private candidates. The project does not download or store video or audio, scrape unofficial captions, or call AI at website runtime; the static public application never captures frames.
+Only approved YouTube sources with authorized captions, transcripts, or reviewer-authored timestamped notes may enter the workflow. For the exact source named in an explicit `$publish-routine` request, the optional Ego Browser collector can save the official transcript shown on the YouTube page under ignored `private-inputs/`. The same request authorizes one bounded observation session in which cto plays that video from start to finish and records private timestamped `manual_observation` notes when visual facts are needed. Transient observation frames stay inside the task space, though browser execution logs may retain pixels. One initial capture plus two named recapture passes may write private frame candidates for the exact source. This operational authority is not a copyright or licensing claim and does not extend to another source, another observation session, downloads, retained observation screenshots, Git shipping, or deployment. The project does not download or store video or audio, scrape unofficial captions, or call AI at website runtime; the static public application never captures frames.
 
 The project-local `routine_extractor` agent is read-only. It returns one untrusted draft envelope and cannot write or publish files. Unsupported target sets or repetitions remain `null` and render as omitted text; no extractor or reviewer may invent them. After deterministic import, Codex sends exactly the authorized input and imported draft to Qwen through `cc-suite` for one read-only evidence review. No human routine review is required.
 

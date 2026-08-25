@@ -1,6 +1,6 @@
 {
   "vocabularyVersion": 1,
-  "workoutTypes": ["cardio", "core", "full-body", "lower-body", "mobility", "upper-body"],
+  "workoutTypes": ["cardio", "core", "full-body", "lower-body", "mixed", "mobility", "upper-body"],
   "goals": ["conditioning", "endurance", "hypertrophy", "mobility", "strength"],
   "muscleGroups": ["abdominals", "back", "biceps", "calves", "chest", "glutes", "hamstrings", "quadriceps", "shoulders", "triceps"],
   "equipment": ["back-extension-bench", "barbell", "bench", "cable-machine", "dumbbell", "kettlebell", "mat", "none", "plate-loaded-machine", "resistance-band"]

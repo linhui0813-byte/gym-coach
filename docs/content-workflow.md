@@ -1,8 +1,8 @@
 # Content workflow
 
-Published routines pass four separate boundaries: authorized source input, deterministic validation, Qwen evidence review, and deterministic promotion. None substitutes for another. The agent never writes files and never has publication authority.
+Published routines pass four separate boundaries: authorized source input, deterministic validation, Qwen evidence review, and deterministic promotion. None substitutes for another. The extractor and Qwen never write files or hold publication authority.
 
-For one exact YouTube workout, `$publish-routine <one exact YouTube URL>` is the recommended orchestrator. It applies the authorization and stop rules in this document. The manual commands remain the recovery and audit interface, and the skill does not replace them.
+For one exact YouTube workout, `$publish-routine <one exact YouTube URL>` is the recommended orchestrator. Hui's explicit request authorizes one complete local publication run without later permission questions. The manual commands remain the recovery and audit interface, and the skill does not replace them.
 
 ## 1. Register source authorization
 Hui's explicit instruction to publish one exact source is sufficient for this registry decision. Record the canonical identity, `status: approved`, Hui, the date, and an opaque evidence reference. No `approvalBasis` field is required. Extraction or Qwen review alone does not supply this instruction.
@@ -21,13 +21,17 @@ Keep contracts, messages, transcripts, and other sensitive evidence outside the 
 
 Put an authorized caption, transcript, or reviewer-notes file under `private-inputs/`. That directory is ignored by Git and excluded from production assets. `manual_observation` requires timestamped reviewer notes.
 
-For one exact video that Hui has approved for live collection, the optional browser collector can capture the official transcript shown in the YouTube page:
+For the exact video named in the publication request, the optional browser collector can capture the official transcript shown in the YouTube page:
 
 ```sh
 npm run youtube:collect -- --url 'https://www.youtube.com/watch?v=<video-id>'
 ```
 
-The command uses Ego Browser and saves a timestamped evidence packet only under `private-inputs/`. It does not download video, audio, or screenshots, and it does not use an unofficial transcript service. If the official transcript is unavailable, it returns `NEEDS_TRANSCRIPT` and writes no evidence file. Capturing evidence does not approve the source or publish a routine; source registration, read-only extraction, and Qwen evidence review are still required. Use `-- --url <url> --replace` only after inspecting the exact existing evidence file.
+The command uses Ego Browser and saves a timestamped evidence packet only under `private-inputs/`. It does not download video, audio, or screenshots, and it does not use an unofficial transcript service. If the official transcript is unavailable, it returns `NEEDS_TRANSCRIPT` and writes no transcript packet; continue to the one authorized observation session below. Capturing evidence does not approve the source or publish a routine; source registration, read-only extraction, and Qwen evidence review are still required. Use `-- --url <url> --replace` only after inspecting the exact existing evidence file.
+
+When the official transcript is unavailable or omits visual workout facts, the publication request authorizes one bounded Ego Browser observation run for that canonical video ID. During the observation session, play the exact video from start to finish, verify that the page remains on the authorized video, and write timestamped factual notes to `private-inputs/<video-id>--manual-observation.md`. The file must record the canonical URL and video ID, `cto through Ego Browser`, an opaque authorization reference, the observation date, start-to-finish coverage, and only observed exercise identities, order, prescriptions, and movement cues. Transient rendered frames may be inspected only inside the authorized task space and must not be exported into repository or private evidence. Browser tooling may retain pixels in execution logs.
+
+The observation file is untrusted `manual_observation` evidence. The authority does not cover another source, a second observation session, video or audio download, or retained observation screenshots. An incomplete or failed observation is a fail-closed terminal result. Continue or stop through the deterministic gates without asking Hui for another permission. Qwen evidence review remains required, and every deterministic publication gate remains unchanged.
 
 ## 3. Request a read-only extraction
 
@@ -41,9 +45,9 @@ Input type: authorized_caption | authorized_transcript | authorized_notes | manu
 
 The response must be one strict JSON envelope. A missing or insufficient input returns `NEEDS_TRANSCRIPT`; it never triggers scraping or a replacement source lookup.
 
-No live extraction, paid run, or automatic retry is authorized by this repository setup alone. Browser collection and model extraction each need separate approval for their exact source list and run count.
+The exact-source publication request supplies the source and run-count authority for transcript collection, one observation session when needed, and one read-only extraction. It authorizes no paid run, alternate source, or automatic retry.
 
-When Hui requests extraction for one exact source, that request includes one read-only Qwen review of only the authorized input and its imported draft. It does not authorize another file, a retry, source approval, or publication.
+The publication request includes exactly one read-only Qwen review of only the authorized input and its imported draft. It does not authorize another file or a retry. Source approval and deterministic promotion remain separate machine-checked gates inside the same local run.
 
 ## 4. Import the candidate deterministically
 
@@ -91,7 +95,7 @@ Promotion recomputes the private input and reviewed-draft SHA-256 hashes, verifi
 
 ## 8. Capture private exercise-still candidates automatically
 
-Routine publication does not approve any image. After Hui states explicit permission to reuse frames from one exact published source, one authorized foreground smoke run can create private candidates through the official YouTube IFrame Player API:
+The exact-source publication request authorizes frame reuse through one initial media-capture run and at most two named recapture passes. The initial foreground run creates private candidates through the official YouTube IFrame Player API:
 
 ```sh
 npm run media:capture -- --routine <routine-id> --permission-confirmed --authorization-ref <opaque-ref>
@@ -105,15 +109,15 @@ Use an in-window timestamp override only when an automatically selected frame is
 npm run media:capture -- --routine <routine-id> --permission-confirmed --authorization-ref <opaque-ref> --timestamp 1-2=520 --replace 1-2
 ```
 
-Every colliding exercise must be named by an exact `--replace <block-exercise>` argument. Successful candidates remain inspectable when another exercise fails, but the command exits non-zero and the failed exercise has no manifest entry. A capture run never approves or publishes a candidate. Inspect the exact files and manifest hashes before requesting approval.
+When one or more exact `--replace <block-exercise>` arguments are present, the command captures only those named targets and preserves every other candidate and manifest entry unchanged. Each named target must already exist. Successful candidates remain inspectable when another exercise fails, but the command exits non-zero and the failed exercise has no manifest entry. A capture run never approves or publishes a candidate. Stop after the second named recapture pass when a candidate still fails deterministic or visual QA; do not ask Hui to expand the run.
 
 ### Manual fallback
 
-If the official embed fails closed or Hui already has a finished image, put the final PNG, JPEG, or WebP under `private-inputs/exercise-media-candidates/<routine-id>/`. Record its origin, keep SVG files out, and follow the same exact-file approval rules below. The automatic path removes the upload requirement; it does not remove the manual path.
+If the official embed fails closed or Hui already has a finished image, put the final PNG, JPEG, or WebP under `private-inputs/exercise-media-candidates/<routine-id>/`. Record its origin, keep SVG files out, and follow the same delegated exact-file approval rules below. The automatic path removes the upload requirement; it does not remove the manual path.
 
-## 9. Approve an exercise still separately
+## 9. Approve exact exercise-still bytes under the publication delegation
 
-Start only after Hui explicitly approves the exact candidate bytes or manual source file for one or more published exercises. Final image placement is bound by block order and exercise order; publication does not require a source timestamp.
+After candidates exist, cto inspects each exact file and assigns it by block order and exercise order. The exact-source publication request authorizes this inspection and hash-bound approval without another permission question. Final image placement does not require a source timestamp.
 
 1. Use a clear lowercase PNG, JPEG, or WebP filename and identify the exact published routine, block order, and exercise order for each image.
 2. Recompute every final image's SHA-256:
@@ -122,14 +126,14 @@ Start only after Hui explicitly approves the exact candidate bytes or manual sou
    shasum -a 256 <exact-candidate-or-manual-source-path>
    ```
 
-3. Ask Hui to inspect the final files and state that Hui explicitly approves the exact final files for their ordered exercises. Approval of the ADR, source video, routine, capture run, draft, or a previous version of an image is not image approval.
-4. Create one JSON request under `private-inputs/` with an explicit ordered target, confined source path, and exact hash for every approved image:
+3. Create one JSON request under `private-inputs/` with `approvalMode: "delegated_cto"`, an explicit ordered target, confined source path, and exact hash for every approved image. Use `direct_hui` only when Hui actually inspected and approved the exact bytes:
 
    ```json
     {
       "routineId": "<routine-id>",
       "approvedAt": "YYYY-MM-DD",
       "evidenceRef": "<opaque-approval-reference>",
+      "approvalMode": "delegated_cto",
       "images": [
         {
           "blockOrder": 1,
@@ -142,19 +146,19 @@ Start only after Hui explicitly approves the exact candidate bytes or manual sou
     }
     ```
 
-5. Run the deterministic approval command. It rereads every image, verifies the hash and ordered exercise target, copies only approved bytes, and atomically updates registry version 2:
+4. Run the deterministic approval command. It rereads every image, verifies the hash and ordered exercise target, copies only approved bytes, and atomically updates registry version 2:
 
    ```sh
    npm run media:approve -- --request private-inputs/<approval-request>.json
    ```
 
-   The command writes approved source assets under `content/exercise-media-assets/<routine-id>/`; it never writes them directly under `public/`.
+   The command writes approved source assets under `content/exercise-media-assets/<routine-id>/`; it never writes them directly under `public/`. Delegated requests record `approvedBy: "cto under Hui publication delegation"`. Direct Hui requests record `approvedBy: "Hui"`.
 
 Use `replaceTargets` only for exact existing targets such as `"1-2"`; every named replacement must also appear in `images`. Do not edit `content/exercise-media.json` or `content/exercise-media-assets/` manually.
 
 `npm run content:validate` fails closed for wrong routine or exercise targets, duplicates, escaped paths, unsupported file types, missing assets, or changed bytes. `npm run catalog:build` then recreates `public/media/exercises/` from only approved hash-matching source assets. The public catalog contains the derived image path and accessible text only. That public directory is generated and ignored by Git; never edit it directly.
 
-Replacing, recapturing, cropping, or optimizing a still changes its bytes and SHA-256. Treat the replacement as a new exact-file approval and update the registry only after Hui approves it.
+Replacing, recapturing, cropping, or optimizing a still changes its bytes and SHA-256. Treat the replacement as a new exact-file approval under the same delegated mode and recapture cap.
 
 ## 10. Verify generated output
 
@@ -173,7 +177,7 @@ Existing exact hash-bound artifacts are resumed without rewriting them. Derive t
 The orchestrator returns one truthful terminal state:
 
 * `COMPLETE`: the routine and one exact approved image for every exercise are present; content validation, stable catalog generation, production build, unit and integration coverage, E2E, and desktop/mobile QA all pass.
-* `PARTIAL`: a valid local boundary exists, such as a promoted routine awaiting frame permission, candidate inspection, exact-file approval, or remaining exercise media.
-* `BLOCKED`: source/evidence, Qwen, validation, collision, permission, browser, or environment failure prevents the next stage.
+* `PARTIAL`: a published routine exists but its bounded media or verification stage did not complete, including recapture-cap exhaustion.
+* `BLOCKED`: source/evidence, Qwen, validation, collision, browser, or environment failure prevents publication or the next authorized stage.
 
-Every report names the last completed stage, artifact paths, verification evidence, and one concrete next requirement. An explicit publication request authorizes the E2E verification for that local content operation. Commit, push, pull request, merge, and deployment remain separately authorized actions.
+Every report names the last completed stage, artifact paths, verification evidence, and one concrete next requirement. The explicit publication request authorizes the complete local operation, including E2E and browser QA, without asking Hui for another permission. This is operational authorization, not a copyright or licensing claim. Commit, push, pull request, merge, and deployment remain separately authorized actions.

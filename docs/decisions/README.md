@@ -53,7 +53,9 @@ Keep at most three proposed ADRs awaiting review. Do not store transcripts, cred
 | [0009](0009-load-youtube-thumbnails-for-routine-cards.md) | accepted | Load unmodified YouTube thumbnails for routine cards |
 | [0010](0010-publish-approved-local-exercise-stills.md) | superseded | Publish approved local still images for individual exercises |
 | [0011](0011-capture-exercise-still-candidates-automatically.md) | superseded | Capture exercise-still candidates automatically from the official YouTube embed |
-| [0012](0012-bind-exercise-stills-by-order.md) | accepted | Bind exercise stills to exercises by routine order without publication timestamps |
+| [0012](0012-bind-exercise-stills-by-order.md) | superseded | Bind exercise stills to exercises by routine order without publication timestamps |
+| [0013](0013-authorize-exact-video-visual-observation.md) | superseded | Authorize one exact-video visual observation as private evidence |
+| [0014](0014-complete-publish-routine-under-standing-delegation.md) | accepted | Complete one publish-routine run under Hui's standing delegation |
 
 ## Future decision triggers
 

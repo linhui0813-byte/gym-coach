@@ -13,11 +13,14 @@ describe("exercise-media capture workflow contract", () => {
 
     expect(packageJson.scripts["media:capture"]).toBe("node scripts/capture-exercise-media.mjs");
     expect(gitignore).toContain("private-inputs/");
-    expect(agents).toContain("Automatic exercise-still capture is an offline maintenance operation");
+    expect(agents).toContain("The same publication authority permits frame reuse");
     expect(readme).toContain("npm run media:capture -- --routine <routine-id> --permission-confirmed --authorization-ref <opaque-ref>");
     expect(workflow).toContain("Capture private exercise-still candidates automatically");
     expect(workflow).toContain("A capture run never approves or publishes a candidate");
     expect(workflow).toContain("Manual fallback");
-    expect(workflow).toContain("one authorized foreground smoke run");
+    expect(workflow).toContain(
+      "one initial media-capture run and at most two named recapture passes"
+    );
+    expect(workflow).toContain("do not ask Hui to expand the run");
   });
 });

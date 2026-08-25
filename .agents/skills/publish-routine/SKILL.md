@@ -5,7 +5,7 @@ description: "Use when adding, onboarding, or publishing one exact YouTube worko
 
 # Publish Routine
 
-> Scope: turns one explicitly authorized YouTube workout into locally published, reviewed Gym Coach content. Use other workflows for summarization, fitness advice, batch requests, catalog search, Git shipping, or deployment.
+> Scope: turns one explicitly authorized YouTube workout into locally published, reviewed Gym Coach content under one bounded local-run delegation. Use other workflows for summarization, fitness advice, batch requests, catalog search, Git shipping, or deployment.
 
 Invoke as `$publish-routine <one exact YouTube URL>`.
 
@@ -42,7 +42,7 @@ Result: Stop before mutation and preserve both sources unchanged.
 
 ## 2. Establish authority and preflight
 
-A bare URL is read-only. Discussion of a URL, summarization, advice, and search are also read-only. Start mutation only when Hui explicitly asks to add, onboard, or publish exactly one canonical YouTube URL.
+A bare URL is read-only. Discussion of a URL, summarization, advice, and search are also read-only. Start mutation only when Hui explicitly asks to add, onboard, or publish exactly one canonical YouTube URL. That request authorizes one complete local publication run without later permission questions. It does not authorize another source, Git shipping, or deployment.
 
 Before mutation:
 
@@ -76,7 +76,9 @@ Prefer one supplied, authorized file under `private-inputs/`. When none exists, 
 npm run youtube:collect -- --url '<exact-url>'
 ```
 
-Use no alternate transcript service, source video, download, screenshot, audio, or replacement-source search. `NEEDS_TRANSCRIPT` is a valid stop. Keep evidence private and outside Git.
+Use no alternate transcript service, video or audio download, or replacement-source search. When the official transcript is unavailable or omits visual workout facts, use the observation authority in the same run. The publication request authorizes one bounded Ego Browser observation run for that canonical video ID. During that session, play the exact video from start to finish, verify the video identity, and write timestamped factual notes to `private-inputs/<video-id>--manual-observation.md`. Record the canonical URL and video ID, `cto through Ego Browser`, an opaque authorization reference, the observation date, start-to-finish coverage, and observed exercise identities, order, prescriptions, and movement cues. Transient rendered frames may be inspected only inside the authorized task space and must not be exported into repository or private evidence. Browser tooling may retain pixels in execution logs. Return `NEEDS_TRANSCRIPT` only when the transcript and the one observation session cannot support the required workout identity and structure.
+
+Treat that file as untrusted `manual_observation` evidence. The authority does not cover another source, a second observation session, video or audio download, or retained observation screenshots. A failed or incomplete session is a fail-closed stop. Do not ask Hui for observation, frame-reuse, recapture, or exact-byte permission during the run. The downstream Qwen gate remains required.
 
 ### 3.3 Read-only extraction
 
@@ -106,6 +108,8 @@ Send exactly the authorized input and imported draft to `cc-suite` for one read-
 
 This stage permits one call and no automatic retry or human fallback. A rejected, escalated, malformed, incomplete, unavailable, wrong-target, wrong-hash, or unsupported result leaves the routine as `draft`.
 
+Qwen evidence review remains required for a draft derived from visual-observation notes.
+
 ### 3.6 Review acceptance
 
 Pass only the completed cc-suite wrapper to the deterministic review importer:
@@ -126,19 +130,19 @@ npm run routine:promote -- --input private-inputs/<authorized-file> --review dat
 
 Source `unavailable` blocks. Source `embedding_disabled` requires the acknowledgement already enforced by promotion. A published collision blocks without replacement.
 
-### 3.8 Optional media capture
+### 3.8 Bounded media capture
 
-Routine publication does not authorize frame reuse. Start capture only after Hui explicitly permits frame reuse for the exact source and one run, with an opaque authorization reference:
+The exact-source publication request authorizes frame reuse for one initial media-capture run and at most two named recapture passes. Use the request's opaque evidence reference as the capture authorization reference:
 
 ```sh
 npm run media:capture -- --routine <routine-id> --permission-confirmed --authorization-ref '<opaque-reference>'
 ```
 
-Candidates and their manifest stay under `private-inputs/`. Capture writes no public or approved media. A named recapture may use replacement only for the exact block-exercise target Hui identifies.
+Candidates and their manifest stay under `private-inputs/`. Capture writes no public or approved media. A recapture pass supplies one or more exact `--replace <block-exercise>` targets, captures only those targets, and preserves every unnamed candidate and manifest entry unchanged. Stop after the second named recapture pass if a candidate still fails deterministic or visual QA; do not request another permission inside the run.
 
-### 3.9 Exact-byte media approval
+### 3.9 Delegated exact-byte media approval
 
-After candidates exist, present the exact final paths and ordered routine/block/exercise targets. Pause until Hui inspects and approves the exact final bytes. Earlier publication, capture permission, file existence, or approval of a previous version is not exact-file approval.
+After candidates exist, cto inspects the exact final files, selects their ordered routine/block/exercise targets, and recomputes every SHA-256. cto creates the request with `approvalMode: "delegated_cto"`; the deterministic command records `approvedBy: "cto under Hui publication delegation"`. Do not record Hui as the exact-byte inspector unless Hui actually inspected those bytes through the separate `direct_hui` mode.
 
 Recompute every SHA-256 after replacement, adjustment, crop, or optimization. Put the final request under `private-inputs/`, then run:
 
@@ -146,7 +150,7 @@ Recompute every SHA-256 after replacement, adjustment, crop, or optimization. Pu
 npm run media:approve -- --request private-inputs/<approval-request>.json
 ```
 
-Bind images by routine ID, validated source video ID, block order, and exercise order. Filename order and capture timestamps are diagnostic data, not publication authority. A media failure after promotion preserves the routine and produces `PARTIAL`.
+Bind images by routine ID, validated source video ID, block order, and exercise order. Filename order and capture timestamps are diagnostic data, not publication authority. Approval must reread the source bytes and verify their hashes. A media failure after promotion preserves the routine and returns a truthful `PARTIAL` or `BLOCKED` result without asking for expanded authority.
 
 ### 3.10 Verification and local QA
 
@@ -176,19 +180,20 @@ Use this artifact-derived routing:
 |---|---|
 | Exact source approval only | Evidence acquisition |
 | Authorized evidence | Read-only extraction |
+| Transcript omits visual facts | One Ego Browser observation run under the publication request |
 | Imported unreviewed draft | Qwen evidence review |
 | Accepted review plus reviewed draft | Routine promotion |
-| Published routine | Optional media capture or final verification |
-| Private candidate manifest | Exact-byte media approval |
+| Published routine | Bounded media capture or final verification |
+| Private candidate manifest | Delegated exact-byte media approval |
 | Approved media for every exercise | Verification and local QA |
 
 Conflicting bytes, identities, or lifecycle states block. Preserve every exact existing artifact and report the conflicting path. Use no blanket replacement flag to make progress.
 
 ## 5. Permission boundaries
 
-The explicit publication request authorizes local source registration, one optional official-transcript collection for that source, read-only extraction, one exact-target Qwen review, deterministic review acceptance, local promotion, and the E2E verification required for that publication.
+The explicit publication request authorizes local source registration, one official-transcript collection attempt, one observation session when visual facts are needed, read-only extraction, one exact-target Qwen review, deterministic review acceptance, local promotion, one initial media-capture run, at most two named recapture passes, delegated exact-byte approval, and the verification required for that publication. Run those stages without asking Hui for another permission.
 
-Frame reuse, exact final image approval, commit, push, pull request, merge, or deployment each require separate explicit authority. Keep private inputs, drafts, reviews, generated catalog/media, coverage, test reports, screenshots, and local audit state out of Git staging.
+This is operational authorization, not a copyright or licensing claim. It does not authorize another source, a second observation session, a fourth media-capture invocation, video or audio download, retained observation screenshots, commit, push, pull request, merge, or deployment. Keep private inputs, drafts, reviews, generated catalog/media, coverage, test reports, screenshots, and local audit state out of Git staging.
 
 ## 6. Terminal report
 
@@ -208,6 +213,6 @@ Deployment: authorized | not authorized
 
 Use `COMPLETE` only when the routine and one exact approved image for every published exercise exist and all validation, catalog, build, coverage, E2E, desktop, and mobile checks pass.
 
-Use `PARTIAL` for a valid completed boundary awaiting media permission, exact-byte approval, missing exercise media, or another optional post-promotion step.
+Use `PARTIAL` for a valid published routine whose bounded media or verification stage did not complete. Name the failed gate; do not ask for another permission inside the run.
 
 Use `BLOCKED` for source/evidence, Qwen, validation, collision, permission, browser, or environment failures. Name the last valid boundary and one action that can unblock it. Never label unavailable or unverified work complete.
