@@ -8,10 +8,10 @@ import { buildCatalog } from "../../scripts/lib/content-pipeline.mjs";
 import { routineFixture, sourceRegistry, VIDEO_ID } from "../helpers/routine-fixtures.js";
 
 const FORBIDDEN_ARTIFACT_PATTERN =
-  /(^|[\\/])(private-inputs|drafts|reviews|\.codex|\.env|test-results|playwright-report|screenshots?|transcripts?|captions?)([\\/]|$)|\.(?:bak|backup|gif|avif|mp4|webm|mov|mp3|wav|m4a|srt|vtt|zip)$/i;
+  /(^|[\\/])(private-inputs|drafts|reviews|\.codex|\.env|\.DS_Store|test-results|playwright-report|screenshots?|transcripts?|captions?)([\\/]|$)|\.(?:bak|backup|gif|avif|mp4|webm|mov|mp3|wav|m4a|srt|vtt|zip)$/i;
 const IMAGE_ARTIFACT_PATTERN = /\.(?:png|jpe?g|webp)$/i;
 const GENERATED_EXERCISE_IMAGE_PATTERN =
-  /^media\/exercises\/[a-z0-9]+(?:-[a-z0-9]+)*\/[1-9]\d*-[1-9]\d*\.(?:png|jpe?g|webp)$/;
+  /^(?:client\/)?media\/exercises\/[a-z0-9]+(?:-[a-z0-9]+)*\/[1-9]\d*-[1-9]\d*\.(?:png|jpe?g|webp)$/;
 
 function isForbiddenArtifact(path) {
   const portablePath = path.replaceAll("\\", "/");
@@ -141,13 +141,22 @@ describe("production build boundary", () => {
   });
 
   it("builds the static app without private, draft, secret, backup, or local-state artifacts", async () => {
-    const build = spawnSync("npm", ["run", "build"], { encoding: "utf8" });
+    const environment = Object.fromEntries(
+      Object.entries(process.env).filter(([name]) => !name.toUpperCase().endsWith("_PROXY"))
+    );
+    const build = spawnSync("npm", ["run", "build"], { encoding: "utf8", env: environment });
     expect({ status: build.status, stderr: build.stderr }).toEqual({ status: 0, stderr: "" });
 
     const files = await filesUnder("dist");
     const relativePaths = files.map((file) => relative(resolve("dist"), file));
     expect(relativePaths).toContain("index.html");
     expect(relativePaths).toContain("data/catalog.json");
+    expect(relativePaths).toContain(".openai/hosting.json");
+    expect(relativePaths).toContain("server/index.js");
+    expect(Object.keys(JSON.parse(await readFile("dist/.openai/hosting.json", "utf8")))).toEqual([
+      "project_id"
+    ]);
+    expect((await readFile("dist/server/index.js", "utf8")).length).toBeGreaterThan(0);
     for (const path of relativePaths) {
       expect(isForbiddenArtifact(path)).toBe(false);
     }

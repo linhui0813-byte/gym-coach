@@ -5,6 +5,8 @@ coverage/
 coverage-integration/
 playwright-report/
 test-results/
+.wrangler/
+.dev.vars*
 
 # Private, draft, and generated content
 private-inputs/

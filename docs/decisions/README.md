@@ -56,6 +56,7 @@ Keep at most three proposed ADRs awaiting review. Do not store transcripts, cred
 | [0012](0012-bind-exercise-stills-by-order.md) | superseded | Bind exercise stills to exercises by routine order without publication timestamps |
 | [0013](0013-authorize-exact-video-visual-observation.md) | superseded | Authorize one exact-video visual observation as private evidence |
 | [0014](0014-complete-publish-routine-under-standing-delegation.md) | accepted | Complete one publish-routine run under Hui's standing delegation |
+| [0015](0015-deploy-static-app-with-owner-only-sites.md) | proposed | Deploy the static app with owner-only Sites hosting |
 
 ## Future decision triggers
 

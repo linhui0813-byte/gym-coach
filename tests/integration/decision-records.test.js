@@ -20,7 +20,8 @@ const supersededDecisionFiles = [
   "0013-authorize-exact-video-visual-observation.md"
 ];
 const proposedDecisionFiles = [
-  "0005-capture-official-youtube-transcripts-with-ego-browser.md"
+  "0005-capture-official-youtube-transcripts-with-ego-browser.md",
+  "0015-deploy-static-app-with-owner-only-sites.md"
 ];
 const expectedDecisionFiles = [
   ...acceptedDecisionFiles,
@@ -236,5 +237,15 @@ describe("architecture decision record policy", () => {
     expect(standingDelegationDecision).toContain(
       "commit, push, pull request, merge, and deployment remain separately unauthorized"
     );
+
+    const hostingProposal = await readFile(
+      "docs/decisions/0015-deploy-static-app-with-owner-only-sites.md",
+      "utf8"
+    );
+    expect(hostingProposal).toContain("status: proposed");
+    expect(hostingProposal).toContain("owner-only OpenAI Sites");
+    expect(hostingProposal).toContain("without changing repository visibility");
+    expect(hostingProposal).toContain("contains no catalog logic, account system, database, runtime AI, or application API");
+    expect(hostingProposal).toContain("source credentials remain transient and outside Git");
   });
 });

@@ -2,7 +2,7 @@
 
 Gym Coach is a static, responsive routine catalog built with vanilla HTML, CSS, JavaScript, and Vite. Users can browse reviewed routines, search with ordinary keywords, combine filters, and open source-attributed routine details.
 
-The public catalog contains one extracted, Qwen-reviewed, deterministically promoted pilot routine. Feature validation still requires three routines with materially different workout structures, so one published pilot is not a launch-ready catalog.
+The public catalog contains two extracted, Qwen-reviewed, deterministically promoted pilot routines. Feature validation still requires three routines with materially different workout structures, so the published pilots are not a launch-ready catalog.
 
 ## Requirements and setup
 
@@ -46,6 +46,10 @@ Reviewed routine files under `data/routines/` are the public-content source of t
 Routine or source approval alone never approves a still image. An explicit `$publish-routine` request authorizes cto to run one initial private capture plus two named recapture passes for that exact source, inspect the final files, and submit their exact hashes with `approvalMode: "delegated_cto"`. The registry records `cto under Hui publication delegation`; it never claims Hui inspected bytes unless `direct_hui` is used after her actual inspection. See the content workflow for timestamp overrides, SHA-256, replacement, and manual-fallback procedures.
 
 `private-inputs/`, `data/drafts/`, `data/reviews/`, unregistered media, source still assets, test output, coverage output, local TDD state, environment files, and backups must never enter production assets.
+
+## Hosting
+
+This deployment uses owner-only OpenAI Sites because the private repository's current GitHub plan does not support Pages. The production build remains a static browser application; a minimal Cloudflare Worker entrypoint delegates requests to the platform asset binding and adds no application API, account system, database, or runtime AI. `.openai/hosting.json` stores only the opaque project ID, never a source credential. See proposed [ADR 0015](docs/decisions/0015-deploy-static-app-with-owner-only-sites.md).
 
 ## Search semantics
 
