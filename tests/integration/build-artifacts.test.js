@@ -149,8 +149,8 @@ describe("production build boundary", () => {
 
     const files = await filesUnder("dist");
     const relativePaths = files.map((file) => relative(resolve("dist"), file));
-    expect(relativePaths).toContain("index.html");
-    expect(relativePaths).toContain("data/catalog.json");
+    expect(relativePaths).toContain("client/index.html");
+    expect(relativePaths).toContain("client/data/catalog.json");
     expect(relativePaths).toContain(".openai/hosting.json");
     expect(relativePaths).toContain("server/index.js");
     expect(Object.keys(JSON.parse(await readFile("dist/.openai/hosting.json", "utf8")))).toEqual([
