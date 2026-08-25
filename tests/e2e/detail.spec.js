@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { resolve } from "node:path";
 import { routineFixture } from "../helpers/routine-fixtures.js";
+
+const APPROVED_IMAGE_FIXTURE = resolve(
+  "content/exercise-media-assets/nick-walker-chest-biceps-6ex43ugbqx4/1-1.png"
+);
 
 async function serve(page, routines) {
   await page.route("**/data/catalog.json", (route) =>
@@ -109,3 +114,43 @@ test("shows an approved exercise image and keeps the exercise usable when it fai
   await expect(exercise.getByRole("heading", { name: "Goblet squat" })).toBeVisible();
   await expect(exercise.getByRole("link", { name: "Watch demonstration at 0:10" })).toBeVisible();
 });
+
+for (const viewport of [
+  { name: "desktop", width: 1280, height: 900 },
+  { name: "mobile", width: 390, height: 844 }
+]) {
+  test(`enlarges an approved exercise image within the ${viewport.name} viewport`, async ({ page }) => {
+    const routine = routineFixture({ status: "published", id: "safe-routine" });
+    routine.blocks[0].exercises[0].demonstrationImage = {
+      src: "/media/exercises/safe-routine/1-1.png",
+      alt: "Exercise demonstration: Goblet squat"
+    };
+    await page.route("**/media/exercises/safe-routine/1-1.png", (route) =>
+      route.fulfill({ path: APPROVED_IMAGE_FIXTURE, contentType: "image/png" })
+    );
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await serve(page, [routine]);
+    await page.goto("/?routine=safe-routine");
+
+    const trigger = page.getByRole("button", { name: "Enlarge image for Goblet squat" });
+    await trigger.click();
+
+    const dialog = page.getByRole("dialog", { name: "Goblet squat" });
+    const enlargedImage = dialog.locator(".exercise-lightbox__image");
+    await expect(dialog).toBeVisible();
+    await expect(enlargedImage).toHaveAttribute(
+      "src",
+      "/media/exercises/safe-routine/1-1.png"
+    );
+    const imageBox = await enlargedImage.boundingBox();
+    expect(imageBox).not.toBeNull();
+    expect(imageBox.x).toBeGreaterThanOrEqual(0);
+    expect(imageBox.y).toBeGreaterThanOrEqual(0);
+    expect(imageBox.x + imageBox.width).toBeLessThanOrEqual(viewport.width);
+    expect(imageBox.y + imageBox.height).toBeLessThanOrEqual(viewport.height);
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).not.toBeVisible();
+    await expect(trigger).toBeFocused();
+  });
+}

@@ -26,6 +26,80 @@ function button(text, onClick) {
   return node;
 }
 
+function createExerciseLightbox() {
+  const dialog = element("dialog", { className: "exercise-lightbox" });
+  dialog.id = "exercise-lightbox";
+  dialog.setAttribute("aria-labelledby", "exercise-lightbox-title");
+
+  const surface = element("div", { className: "exercise-lightbox__surface" });
+  const header = element("div", { className: "exercise-lightbox__header" });
+  const title = element("h2", { className: "exercise-lightbox__title" });
+  title.id = "exercise-lightbox-title";
+  const closeButton = element("button", {
+    className: "exercise-lightbox__close",
+    text: "Close enlarged image"
+  });
+  closeButton.type = "button";
+  closeButton.setAttribute("autofocus", "");
+  const image = element("img", { className: "exercise-lightbox__image" });
+
+  let returnFocus = null;
+
+  function cleanup() {
+    image.removeAttribute("src");
+    image.alt = "";
+    title.textContent = "";
+    const trigger = returnFocus;
+    returnFocus = null;
+    trigger?.focus();
+  }
+
+  function close() {
+    if (!dialog.hasAttribute("open")) return;
+    if (typeof dialog.close === "function") {
+      dialog.close();
+    } else {
+      dialog.removeAttribute("open");
+      cleanup();
+    }
+  }
+
+  closeButton.addEventListener("click", close);
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    close();
+  });
+  dialog.addEventListener("close", cleanup);
+  dialog.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    close();
+  });
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) close();
+  });
+
+  header.append(title, closeButton);
+  surface.append(header, image);
+  dialog.append(surface);
+
+  return {
+    dialog,
+    open({ src, alt, exerciseName }, trigger) {
+      returnFocus = trigger;
+      title.textContent = exerciseName;
+      image.src = src;
+      image.alt = alt;
+      if (typeof dialog.showModal === "function") {
+        dialog.showModal();
+      } else {
+        dialog.setAttribute("open", "");
+      }
+      closeButton.focus();
+    }
+  };
+}
+
 export function youtubeEmbedUrl(videoId) {
   return VIDEO_ID.test(String(videoId)) ? `https://www.youtube.com/embed/${videoId}` : null;
 }
@@ -68,7 +142,7 @@ function blockSummary(block) {
   return details;
 }
 
-function renderExercise(exercise, videoId, baseUrl) {
+function renderExercise(exercise, videoId, baseUrl, onEnlargeImage) {
   const item = element("li", { className: "exercise" });
   item.dataset.exercise = String(exercise.order);
   const content = element("div", { className: "exercise__content" });
@@ -102,8 +176,14 @@ function renderExercise(exercise, videoId, baseUrl) {
 
   if (exercise.demonstrationImage) {
     const media = element("div", { className: "exercise__media" });
+    const trigger = element("button", { className: "exercise__image-trigger" });
+    trigger.type = "button";
+    trigger.setAttribute("aria-label", `Enlarge image for ${exercise.name}`);
+    trigger.setAttribute("aria-haspopup", "dialog");
+    trigger.setAttribute("aria-controls", "exercise-lightbox");
     const image = element("img", { className: "exercise__image" });
-    image.src = publicPath(exercise.demonstrationImage.src, baseUrl);
+    const imageSrc = publicPath(exercise.demonstrationImage.src, baseUrl);
+    image.src = imageSrc;
     image.alt = exercise.demonstrationImage.alt;
     image.width = 640;
     image.height = 360;
@@ -113,7 +193,20 @@ function renderExercise(exercise, videoId, baseUrl) {
       media.remove();
       item.classList.remove("exercise--with-image");
     });
-    media.append(image);
+    const hint = element("span", { className: "exercise__image-hint", text: "View larger" });
+    hint.setAttribute("aria-hidden", "true");
+    trigger.addEventListener("click", () => {
+      onEnlargeImage(
+        {
+          src: imageSrc,
+          alt: exercise.demonstrationImage.alt,
+          exerciseName: exercise.name
+        },
+        trigger
+      );
+    });
+    trigger.append(image, hint);
+    media.append(trigger);
     item.classList.add("exercise--with-image");
     item.append(media);
   }
@@ -121,7 +214,7 @@ function renderExercise(exercise, videoId, baseUrl) {
   return item;
 }
 
-function renderBlock(block, videoId, baseUrl) {
+function renderBlock(block, videoId, baseUrl, onEnlargeImage) {
   const section = element("section", { className: "routine-block" });
   section.append(element("h3", { text: block.name }));
   const format = element("p", {
@@ -134,7 +227,7 @@ function renderBlock(block, videoId, baseUrl) {
   if (summary.length > 0) section.append(element("p", { className: "routine-block__summary", text: summary.join(" · ") }));
   const exercises = element("ol", { className: "exercise-list" });
   for (const exercise of [...block.exercises].sort((left, right) => left.order - right.order)) {
-    exercises.append(renderExercise(exercise, videoId, baseUrl));
+    exercises.append(renderExercise(exercise, videoId, baseUrl, onEnlargeImage));
   }
   section.append(exercises);
   return section;
@@ -202,6 +295,10 @@ export function renderRoutineDetail(
   { onBack, baseUrl = import.meta.env.BASE_URL }
 ) {
   const fragment = document.createDocumentFragment();
+  const hasExerciseImage = routine.blocks.some((block) =>
+    block.exercises.some((exercise) => Boolean(exercise.demonstrationImage))
+  );
+  const lightbox = hasExerciseImage ? createExerciseLightbox() : null;
   fragment.append(button("Back to catalog", onBack));
 
   const header = element("header", { className: "routine-detail__header" });
@@ -228,9 +325,10 @@ export function renderRoutineDetail(
 
   const blocks = element("div", { className: "routine-blocks" });
   for (const block of [...routine.blocks].sort((left, right) => left.order - right.order)) {
-    blocks.append(renderBlock(block, routine.source.videoId, baseUrl));
+    blocks.append(renderBlock(block, routine.source.videoId, baseUrl, lightbox?.open));
   }
   fragment.append(blocks, renderSource(routine));
+  if (lightbox) fragment.append(lightbox.dialog);
   container.replaceChildren(fragment);
 }
 
