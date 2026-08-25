@@ -175,6 +175,27 @@ describe("routine detail", () => {
     );
   });
 
+  it("renders an approved exercise image from the project deployment base path", () => {
+    const routine = published({ id: "safe-routine" });
+    routine.blocks[0].exercises[0].demonstrationImage = {
+      src: "/media/exercises/safe-routine/1-1.png",
+      alt: "Exercise demonstration: Goblet squat"
+    };
+    const container = document.createElement("section");
+
+    renderRoutineDetail(container, routine, {
+      onBack() {},
+      baseUrl: "/gym-coach/"
+    });
+
+    expect(container.querySelector(".exercise__image").getAttribute("src")).toBe(
+      "/gym-coach/media/exercises/safe-routine/1-1.png"
+    );
+    expect(routine.blocks[0].exercises[0].demonstrationImage.src).toBe(
+      "/media/exercises/safe-routine/1-1.png"
+    );
+  });
+
   it("removes a failed exercise image without removing its text or action", () => {
     const routine = published({ id: "safe-routine" });
     routine.blocks[0].exercises[0].demonstrationImage = {

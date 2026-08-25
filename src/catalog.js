@@ -1,3 +1,5 @@
+import { publicPath } from "./public-path.js";
+
 export class CatalogDataError extends Error {}
 
 const stateMessages = {
@@ -175,10 +177,13 @@ export function renderCatalogState(container, state) {
   container.dataset.state = state;
 }
 
-export async function loadCatalog(fetchImplementation = globalThis.fetch) {
+export async function loadCatalog(
+  fetchImplementation = globalThis.fetch,
+  { baseUrl = import.meta.env.BASE_URL } = {}
+) {
   let response;
   try {
-    response = await fetchImplementation("/data/catalog.json", {
+    response = await fetchImplementation(publicPath("/data/catalog.json", baseUrl), {
       headers: { Accept: "application/json" }
     });
   } catch (error) {

@@ -1,3 +1,5 @@
+import { publicPath } from "./public-path.js";
+
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 const formatLabels = {
   straight_sets: "Straight sets",
@@ -66,7 +68,7 @@ function blockSummary(block) {
   return details;
 }
 
-function renderExercise(exercise, videoId) {
+function renderExercise(exercise, videoId, baseUrl) {
   const item = element("li", { className: "exercise" });
   item.dataset.exercise = String(exercise.order);
   const content = element("div", { className: "exercise__content" });
@@ -101,7 +103,7 @@ function renderExercise(exercise, videoId) {
   if (exercise.demonstrationImage) {
     const media = element("div", { className: "exercise__media" });
     const image = element("img", { className: "exercise__image" });
-    image.src = exercise.demonstrationImage.src;
+    image.src = publicPath(exercise.demonstrationImage.src, baseUrl);
     image.alt = exercise.demonstrationImage.alt;
     image.width = 640;
     image.height = 360;
@@ -119,7 +121,7 @@ function renderExercise(exercise, videoId) {
   return item;
 }
 
-function renderBlock(block, videoId) {
+function renderBlock(block, videoId, baseUrl) {
   const section = element("section", { className: "routine-block" });
   section.append(element("h3", { text: block.name }));
   const format = element("p", {
@@ -132,7 +134,7 @@ function renderBlock(block, videoId) {
   if (summary.length > 0) section.append(element("p", { className: "routine-block__summary", text: summary.join(" · ") }));
   const exercises = element("ol", { className: "exercise-list" });
   for (const exercise of [...block.exercises].sort((left, right) => left.order - right.order)) {
-    exercises.append(renderExercise(exercise, videoId));
+    exercises.append(renderExercise(exercise, videoId, baseUrl));
   }
   section.append(exercises);
   return section;
@@ -194,7 +196,11 @@ function renderSource(routine) {
   return section;
 }
 
-export function renderRoutineDetail(container, routine, { onBack }) {
+export function renderRoutineDetail(
+  container,
+  routine,
+  { onBack, baseUrl = import.meta.env.BASE_URL }
+) {
   const fragment = document.createDocumentFragment();
   fragment.append(button("Back to catalog", onBack));
 
@@ -222,7 +228,7 @@ export function renderRoutineDetail(container, routine, { onBack }) {
 
   const blocks = element("div", { className: "routine-blocks" });
   for (const block of [...routine.blocks].sort((left, right) => left.order - right.order)) {
-    blocks.append(renderBlock(block, routine.source.videoId));
+    blocks.append(renderBlock(block, routine.source.videoId, baseUrl));
   }
   fragment.append(blocks, renderSource(routine));
   container.replaceChildren(fragment);

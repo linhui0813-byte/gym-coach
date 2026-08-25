@@ -86,6 +86,22 @@ describe("catalog", () => {
     );
   });
 
+  it.each([
+    ["project deployment", "/gym-coach/", "/gym-coach/data/catalog.json"],
+    ["root development", "/", "/data/catalog.json"]
+  ])("loads the catalog from the %s base path", async (_case, baseUrl, expectedUrl) => {
+    const envelope = { catalogVersion: 3, schemaVersion: 2, count: 0, routines: [] };
+    const requestedUrls = [];
+
+    const result = await loadCatalog(async (url) => {
+      requestedUrls.push(url);
+      return { ok: true, json: async () => envelope };
+    }, { baseUrl });
+
+    expect(result).toBe(envelope);
+    expect(requestedUrls).toEqual([expectedUrl]);
+  });
+
   it("renders exact card IDs and treats catalog strings as text", () => {
     const container = document.createElement("section");
     const malicious = published({ id: "literal-markup", title: '<img src=x onerror="alert(1)">' });
