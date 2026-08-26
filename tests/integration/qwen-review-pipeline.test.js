@@ -188,6 +188,28 @@ describe("Qwen routine review gate", () => {
     expect(published.review.reviewedBy).toBe("Qwen through cc-suite");
   });
 
+  it("accepts a non-empty Qwen summary without a maximum length", async () => {
+    const { rootDir, inputPath } = await workspace();
+    const inputSha256 = createHash("sha256").update(INPUT_TEXT).digest("hex");
+    const candidate = routineFixture({ id: "long-review-summary", inputSha256 });
+    const draftPath = await writeDraft(rootDir, candidate);
+    const summary = "Evidence supported. ".repeat(30);
+
+    const accepted = await pipeline.acceptQwenReview({
+      rootDir,
+      draftPath,
+      inputPath,
+      wrapperText: JSON.stringify(qwenWrapper(candidate, { result: { summary } })),
+      reviewedAt: "2026-08-21T23:30:00+08:00"
+    });
+    const reviewRecord = JSON.parse(
+      await readFile(join(rootDir, accepted.reviewRelativePath), "utf8")
+    );
+
+    expect(summary.length).toBeGreaterThan(500);
+    expect(reviewRecord.summary).toBe(summary);
+  });
+
   it("rolls back a new review record when the reviewed draft write fails", async () => {
     const { rootDir, inputPath } = await workspace();
     const inputSha256 = createHash("sha256").update(INPUT_TEXT).digest("hex");

@@ -1,6 +1,102 @@
 {
   "media": [
     {
+      "approvedAt": "2026-08-26",
+      "approvedBy": "cto under Hui publication delegation",
+      "assetPath": "content/exercise-media-assets/full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k/1-1.png",
+      "blockOrder": 1,
+      "evidenceRef": "chat-2026-08-26-native-1080p-recapture-2uLY1TJ1W7k",
+      "exerciseOrder": 1,
+      "routineId": "full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k",
+      "sha256": "2277d670b72d3ed1f583a1919dcbd87803313e61bdb8861c327ad09e78ecb5b4",
+      "status": "approved",
+      "videoId": "2uLY1TJ1W7k"
+    },
+    {
+      "approvedAt": "2026-08-26",
+      "approvedBy": "cto under Hui publication delegation",
+      "assetPath": "content/exercise-media-assets/full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k/1-2.png",
+      "blockOrder": 1,
+      "evidenceRef": "chat-2026-08-26-native-1080p-recapture-2uLY1TJ1W7k",
+      "exerciseOrder": 2,
+      "routineId": "full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k",
+      "sha256": "81bdaaa9a1426b4475becc8fba833548e9763d8be53ac31b5d12fd838a44a794",
+      "status": "approved",
+      "videoId": "2uLY1TJ1W7k"
+    },
+    {
+      "approvedAt": "2026-08-26",
+      "approvedBy": "cto under Hui publication delegation",
+      "assetPath": "content/exercise-media-assets/full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k/1-3.png",
+      "blockOrder": 1,
+      "evidenceRef": "chat-2026-08-26-native-1080p-recapture-2uLY1TJ1W7k",
+      "exerciseOrder": 3,
+      "routineId": "full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k",
+      "sha256": "4a294d629dd40dc3579cdd3c742e6b3d5b6bc678b09c58843b56fdd8a315199a",
+      "status": "approved",
+      "videoId": "2uLY1TJ1W7k"
+    },
+    {
+      "approvedAt": "2026-08-26",
+      "approvedBy": "cto under Hui publication delegation",
+      "assetPath": "content/exercise-media-assets/full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k/1-4.png",
+      "blockOrder": 1,
+      "evidenceRef": "chat-2026-08-26-native-1080p-recapture-2uLY1TJ1W7k",
+      "exerciseOrder": 4,
+      "routineId": "full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k",
+      "sha256": "b3d4b16f4beaa5d9766d15dd510864434cce26734cb5334c2ddc380c30302785",
+      "status": "approved",
+      "videoId": "2uLY1TJ1W7k"
+    },
+    {
+      "approvedAt": "2026-08-26",
+      "approvedBy": "cto under Hui publication delegation",
+      "assetPath": "content/exercise-media-assets/full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k/1-5.png",
+      "blockOrder": 1,
+      "evidenceRef": "chat-2026-08-26-native-1080p-recapture-2uLY1TJ1W7k",
+      "exerciseOrder": 5,
+      "routineId": "full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k",
+      "sha256": "2e89a315e78f51a7d6c5ec9e88495f2ba6437d6f3a97094b6ead69a73b1b2cb5",
+      "status": "approved",
+      "videoId": "2uLY1TJ1W7k"
+    },
+    {
+      "approvedAt": "2026-08-26",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k/1-6.png",
+      "blockOrder": 1,
+      "evidenceRef": "chat-2026-08-26-direct-media-replacement-1-6-1-7",
+      "exerciseOrder": 6,
+      "routineId": "full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k",
+      "sha256": "02e0ab8c08a9bc4c738c8f83223238bc0fccce543451612419a678c1c96f3af6",
+      "status": "approved",
+      "videoId": "2uLY1TJ1W7k"
+    },
+    {
+      "approvedAt": "2026-08-26",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k/1-7.png",
+      "blockOrder": 1,
+      "evidenceRef": "chat-2026-08-26-direct-media-replacement-1-6-1-7",
+      "exerciseOrder": 7,
+      "routineId": "full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k",
+      "sha256": "c5812a7749a8e15ba19a109abe74721c4eb89f3d3ee720ffb53e6761eacb43e6",
+      "status": "approved",
+      "videoId": "2uLY1TJ1W7k"
+    },
+    {
+      "approvedAt": "2026-08-26",
+      "approvedBy": "cto under Hui publication delegation",
+      "assetPath": "content/exercise-media-assets/full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k/1-8.png",
+      "blockOrder": 1,
+      "evidenceRef": "chat-2026-08-26-native-1080p-recapture-2uLY1TJ1W7k",
+      "exerciseOrder": 8,
+      "routineId": "full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k",
+      "sha256": "f31d58d58cfe05208a95c06e5124f1875265703017315f4bcbad05b7fc81969f",
+      "status": "approved",
+      "videoId": "2uLY1TJ1W7k"
+    },
+    {
       "approvedAt": "2026-08-23",
       "approvedBy": "Hui",
       "assetPath": "content/exercise-media-assets/my-biggest-battle-big-back-day/1-1.png",

@@ -103,12 +103,8 @@ function parseQwenReviewWrapper(wrapperText, { inputTarget, draftTarget, exercis
   if (result.verdict !== "approve") {
     throw new Error("QWEN_REVIEW_BLOCKED: verdict must be approve");
   }
-  if (
-    typeof result.summary !== "string" ||
-    result.summary.length < 1 ||
-    result.summary.length > 500
-  ) {
-    throw new Error("QWEN_REVIEW_INVALID: summary must contain 1 to 500 characters");
+  if (typeof result.summary !== "string" || result.summary.length < 1) {
+    throw new Error("QWEN_REVIEW_INVALID: summary must be a non-empty string");
   }
   if (
     !exactKeys(result.checks, QWEN_CHECK_NAMES) ||

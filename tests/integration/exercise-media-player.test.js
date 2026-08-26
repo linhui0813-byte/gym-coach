@@ -162,7 +162,7 @@ describe("isolated exercise-media player capture", () => {
     expect(frame.lumaMean).toBeGreaterThan(5);
     expect(frame.lumaStandardDeviation).toBeGreaterThan(5);
     expect(frame.sha256).toBe(createHash("sha256").update(frame.pngBytes).digest("hex"));
-  });
+  }, 15000);
 
   it.each([
     [{ background: "#000" }, {}, "EXERCISE_MEDIA_PLAYER_FRAME_BLANK: 1-1"],

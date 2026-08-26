@@ -7,9 +7,9 @@ const ROUTINE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const TARGET_ID = /^([1-9]\d*)-([1-9]\d*)$/;
 const AUTHORIZATION_REF = /^[A-Za-z0-9][A-Za-z0-9:._/-]{0,199}$/;
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-const CAPTURE_VERSION = "exercise-media-capture-v1";
-const DEFAULT_WIDTH = 1280;
-const DEFAULT_HEIGHT = 720;
+const CAPTURE_VERSION = "exercise-media-capture-v3";
+const DEFAULT_WIDTH = 1920;
+const DEFAULT_HEIGHT = 1080;
 const MIN_LUMA_MEAN = 5;
 const MIN_LUMA_STANDARD_DEVIATION = 5;
 
@@ -115,6 +115,14 @@ function validateFrame(target, frame, { expectedWidth, expectedHeight }) {
   }
   if (frame.width !== expectedWidth || frame.height !== expectedHeight) {
     throw new Error(`EXERCISE_MEDIA_CAPTURE_DIMENSIONS_INVALID: ${target.target}`);
+  }
+  if (
+    !Number.isInteger(frame.decodedVideoWidth) ||
+    !Number.isInteger(frame.decodedVideoHeight) ||
+    frame.decodedVideoWidth < expectedWidth ||
+    frame.decodedVideoHeight < expectedHeight
+  ) {
+    throw new Error(`EXERCISE_MEDIA_CAPTURE_SOURCE_DIMENSIONS_INVALID: ${target.target}`);
   }
   if (
     typeof frame.lumaMean !== "number" ||
@@ -302,6 +310,8 @@ export async function captureExerciseMediaCandidates({
           sha256: computedHash,
           width: frame.width,
           height: frame.height,
+          decodedVideoWidth: frame.decodedVideoWidth,
+          decodedVideoHeight: frame.decodedVideoHeight,
           lumaMean: frame.lumaMean,
           lumaStandardDeviation: frame.lumaStandardDeviation
         }

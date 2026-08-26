@@ -133,10 +133,77 @@ async function activateOfficialPlayer(playerFrame, target) {
     throw playerError(target, "ACTIVATION_FAILED");
   }
   await playerSurface.click({
-    position: { x: 640, y: 360 },
+    position: { x: target.expectedWidth / 2, y: target.expectedHeight / 2 },
     timeout: 5000,
     force: true
   });
+}
+
+async function readDecodedVideoDimensions(playerFrame, target) {
+  const video = playerFrame.locator("video.html5-main-video").first();
+  try {
+    await video.waitFor({ state: "attached", timeout: 5000 });
+    await playerFrame.waitForFunction(() => {
+      const element = document.querySelector("video.html5-main-video");
+      return Number.isInteger(element?.videoWidth) &&
+        Number.isInteger(element?.videoHeight) &&
+        element.videoWidth > 0 &&
+        element.videoHeight > 0;
+    }, null, { timeout: 5000 });
+    return await video.evaluate((element) => ({
+      decodedVideoWidth: element.videoWidth,
+      decodedVideoHeight: element.videoHeight
+    }));
+  } catch {
+    throw playerError(target, "SOURCE_DIMENSIONS_UNAVAILABLE");
+  }
+}
+
+async function selectMinimumPlaybackQuality(playerFrame, target) {
+  const settingsButton = playerFrame.locator(".player-settings-icon:visible").first();
+  let stage = "settings-button";
+  try {
+    await settingsButton.waitFor({ state: "visible", timeout: 5000 });
+    await settingsButton.click({ timeout: 5000 });
+    stage = "settings-menu";
+    const rootItems = playerFrame.locator("[role='menuitem']:visible");
+    await rootItems.first().waitFor({ state: "visible", timeout: 5000 });
+
+    stage = "quality-control";
+    let qualityControl = null;
+    for (let index = 0; index < await rootItems.count(); index += 1) {
+      const item = rootItems.nth(index);
+      const value = await item.innerText().catch(() => "");
+      if (/\d{3,4}p/i.test(value)) {
+        qualityControl = item;
+        break;
+      }
+    }
+    if (!qualityControl) throw new Error("quality control unavailable");
+    await qualityControl.click({ timeout: 5000 });
+
+    stage = "quality-choice";
+    const qualityItems = playerFrame.locator("[role='menuitem']:visible");
+    await qualityItems.first().waitFor({ state: "visible", timeout: 5000 });
+    const choices = [];
+    for (let index = 0; index < await qualityItems.count(); index += 1) {
+      const item = qualityItems.nth(index);
+      const label = await item.innerText().catch(() => "");
+      const match = /\b(\d{3,4})p\b/i.exec(label);
+      if (match && !/premium/i.test(label)) {
+        choices.push({ item, height: Number(match[1]) });
+      }
+    }
+    choices.sort((left, right) => left.height - right.height);
+    const selected = choices.find(({ height }) => height >= target.expectedHeight);
+    if (!selected) throw new Error("1080p option unavailable");
+    await selected.item.click({ timeout: 5000 });
+  } catch {
+    throw playerError(
+      target,
+      `NATIVE_QUALITY_UNAVAILABLE_${stage.toUpperCase().replaceAll("-", "_")}`
+    );
+  }
 }
 /* v8 ignore stop */
 
@@ -222,7 +289,11 @@ export async function captureVisiblePlayerFrame({
     }
     await page.waitForTimeout(250);
 
-    const controllerResult = await requestControllerCapture(page, target, timeoutMs);
+    let controllerResult = await requestControllerCapture(page, target, timeoutMs);
+    if (officialPlayerFrame) {
+      await selectMinimumPlaybackQuality(officialPlayerFrame, target);
+      controllerResult = await requestControllerCapture(page, target, timeoutMs);
+    }
     if (controllerResult?.videoId !== target.videoId) throw playerError(target, "VIDEO_MISMATCH");
     if (
       typeof controllerResult.reportedSeconds !== "number" ||
@@ -236,7 +307,12 @@ export async function captureVisiblePlayerFrame({
       );
     }
     if (controllerResult.playerState !== "paused") throw playerError(target, "STATE_INVALID");
-    if (inspectYouTubeFrame) await inspectOfficialPlayerFrame(page, target);
+    const verifiedOfficialPlayerFrame = inspectYouTubeFrame
+      ? await inspectOfficialPlayerFrame(page, target)
+      : null;
+    const decodedVideoDimensions = verifiedOfficialPlayerFrame
+      ? await readDecodedVideoDimensions(verifiedOfficialPlayerFrame, target)
+      : {};
 
     const pngBytes = await player.screenshot({ type: "png", animations: "disabled" });
     const analysis = await analyzePng(context, pngBytes);
@@ -258,6 +334,7 @@ export async function captureVisiblePlayerFrame({
       videoId: controllerResult.videoId,
       reportedSeconds: controllerResult.reportedSeconds,
       playerState: controllerResult.playerState,
+      ...decodedVideoDimensions,
       ...analysis
     };
   } finally {
@@ -288,7 +365,7 @@ export async function seekAndPausePlayer(player, seconds, { waitUntil, sleep }) 
 // The live YouTube harness is the documented manual smoke boundary; stable tests cover the
 // Playwright screenshot, controller, identity, timing, dimensions, and pixel-analysis adapter.
 /* v8 ignore start */
-function harnessHtml(videoId) {
+function harnessHtml(videoId, width, height) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -298,7 +375,7 @@ function harnessHtml(videoId) {
   <title>Exercise media capture</title>
   <style>
     html, body { margin: 0; background: #fff; }
-    #capture-frame { width: 1280px; height: 720px; overflow: hidden; }
+    #capture-frame { width: ${width}px; height: ${height}px; overflow: hidden; }
     #player { width: 100%; height: 100%; }
   </style>
 </head>
@@ -330,8 +407,8 @@ function harnessHtml(videoId) {
       };
       window.onYouTubeIframeAPIReady = () => {
         player = new YT.Player("player", {
-          width: "1280",
-          height: "720",
+          width: ${JSON.stringify(String(width))},
+          height: ${JSON.stringify(String(height))},
           videoId: ${JSON.stringify(videoId)},
           playerVars: {
             controls: 1,
@@ -357,9 +434,9 @@ function harnessHtml(videoId) {
 </html>`;
 }
 
-async function startYouTubeHarness(videoId) {
-  if (!VIDEO_ID.test(videoId)) throw new Error("EXERCISE_MEDIA_PLAYER_VIDEO_INVALID");
-  const html = harnessHtml(videoId);
+async function startYouTubeHarness(target) {
+  if (!VIDEO_ID.test(target.videoId)) throw new Error("EXERCISE_MEDIA_PLAYER_VIDEO_INVALID");
+  const html = harnessHtml(target.videoId, target.expectedWidth, target.expectedHeight);
   const server = createServer((request, response) => {
     if (request.url === "/favicon.ico") {
       response.writeHead(204);
@@ -394,7 +471,7 @@ async function startYouTubeHarness(videoId) {
 
 export async function captureYouTubePlayerFrame(target) {
   validateTarget(target);
-  const harness = await startYouTubeHarness(target.videoId);
+  const harness = await startYouTubeHarness(target);
   try {
     return await captureVisiblePlayerFrame({ pageUrl: harness.url, target });
   } finally {

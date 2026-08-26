@@ -5,8 +5,32 @@ test("loads and opens the real published catalog", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/");
 
-  await expect(page.getByRole("status")).toHaveText("2 routines");
-  await expect(page.locator("[data-routine-id]")).toHaveCount(2);
+  await expect(page.getByRole("status")).toHaveText("3 routines");
+  await expect(page.locator("[data-routine-id]")).toHaveCount(3);
+  await page.getByRole("button", {
+    name: "View Full Chest Workout with Ramon Dino & Matt Greggo | 6.5 Weeks Out"
+  }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Full Chest Workout with Ramon Dino & Matt Greggo | 6.5 Weeks Out"
+  );
+  await expect(page.locator("[data-exercise]")).toHaveCount(8);
+  const fullChestExerciseImages = page.locator(".exercise__image");
+  await expect(fullChestExerciseImages).toHaveCount(8);
+  expect(await fullChestExerciseImages.evaluateAll((images) => images.map((image) =>
+    new URL(image.src).pathname
+  ))).toEqual([
+    "/media/exercises/full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k/1-1.png",
+    "/media/exercises/full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k/1-2.png",
+    "/media/exercises/full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k/1-3.png",
+    "/media/exercises/full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k/1-4.png",
+    "/media/exercises/full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k/1-5.png",
+    "/media/exercises/full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k/1-6.png",
+    "/media/exercises/full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k/1-7.png",
+    "/media/exercises/full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k/1-8.png"
+  ]);
+  await expect(page.getByRole("link", { name: /^Watch demonstration at/ })).toHaveCount(8);
+
+  await page.getByRole("button", { name: "Back to catalog" }).click();
   await page.getByRole("button", { name: "View Stop Overcomplicating Bodybuilding | Chest & Bicep | Nick Walker" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Stop Overcomplicating Bodybuilding | Chest & Bicep | Nick Walker"

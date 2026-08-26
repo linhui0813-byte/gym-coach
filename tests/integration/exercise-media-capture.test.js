@@ -26,8 +26,10 @@ function successfulFrame(target, suffix) {
     sha256: createHash("sha256").update(pngBytes).digest("hex"),
     videoId: target.videoId,
     reportedSeconds: target.requestedSeconds,
-    width: 1280,
-    height: 720,
+    width: target.expectedWidth,
+    height: target.expectedHeight,
+    decodedVideoWidth: target.expectedWidth,
+    decodedVideoHeight: target.expectedHeight,
     lumaMean: 92.5,
     lumaStandardDeviation: 18.25,
     playerState: "paused"
@@ -141,7 +143,7 @@ describe("automatic exercise-media candidate capture", () => {
       videoId: VIDEO_ID,
       authorizationRef: "chat-media-capture:fixture",
       capturedAt: "2026-08-23T13:30:00.000Z",
-      captureVersion: "exercise-media-capture-v1"
+      captureVersion: "exercise-media-capture-v3"
     });
     expect(manifest.entries.map(({ target }) => target)).toEqual(["1-1", "1-2"]);
     for (const entry of manifest.entries) {
@@ -152,8 +154,10 @@ describe("automatic exercise-media candidate capture", () => {
       }));
       expect(createHash("sha256").update(bytes).digest("hex")).toBe(entry.sha256);
       expect(entry).toMatchObject({
-        width: 1280,
-        height: 720,
+        width: 1920,
+        height: 1080,
+        decodedVideoWidth: 1920,
+        decodedVideoHeight: 1080,
         lumaMean: 92.5,
         lumaStandardDeviation: 18.25,
         reportedSeconds: entry.requestedSeconds
@@ -236,6 +240,14 @@ describe("automatic exercise-media candidate capture", () => {
     [
       (target) => ({ ...successfulFrame(target), height: 719 }),
       "EXERCISE_MEDIA_CAPTURE_DIMENSIONS_INVALID: 1-1"
+    ],
+    [
+      (target) => ({
+        ...successfulFrame(target),
+        decodedVideoWidth: 1280,
+        decodedVideoHeight: 720
+      }),
+      "EXERCISE_MEDIA_CAPTURE_SOURCE_DIMENSIONS_INVALID: 1-1"
     ],
     [
       (target) => ({ ...successfulFrame(target), lumaStandardDeviation: 1 }),

@@ -42,7 +42,7 @@ Return exactly one JSON object. Do not use Markdown fences, prefixes, suffixes, 
 {
   "reviewSchemaVersion": 1,
   "verdict": "approve | reject | escalate",
-  "summary": "1 to 500 characters",
+  "summary": "non-empty string",
   "checks": {
     "sourceIdentity": "supported | unsupported | unverifiable",
     "routineMetadata": "supported | unsupported | unverifiable",

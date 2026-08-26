@@ -1,0 +1,225 @@
+{
+  "blocks": [
+    {
+      "durationSeconds": null,
+      "exercises": [
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 549,
+            "startSeconds": 222
+          },
+          "name": "Machine chest fly",
+          "notes": "Sit against the machine backrest with one handle in each hand; start with arms open wide, then bring the handles together in front of the chest.",
+          "order": 1,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 796,
+            "startSeconds": 549
+          },
+          "name": "Plate-loaded incline chest press",
+          "notes": "Recline on the incline bench beneath the independent handles; press them upward from chest level, then lower them back toward the chest.",
+          "order": 2,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 925,
+            "startSeconds": 796
+          },
+          "name": "Seated machine chest press",
+          "notes": "Sit against the upright backrest with one handle in each hand; press forward from chest level, then return the handles toward the torso.",
+          "order": 3,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 1157,
+            "startSeconds": 925
+          },
+          "name": "Plate-loaded decline chest press",
+          "notes": "Lie on the decline bench beneath the independent handles; press away from the lower chest, then lower the handles back under control.",
+          "order": 4,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 1320,
+            "startSeconds": 1157
+          },
+          "name": "Standing high-to-low cable fly",
+          "notes": "Stand between two high cable pulleys with one handle in each hand; bring the arms from high and wide to down and together in front of the torso.",
+          "order": 5,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 1498,
+            "startSeconds": 1320
+          },
+          "name": "Standing machine lateral raise",
+          "notes": "Stand at the lateral-raise machine with arms against the levers; raise both arms outward toward shoulder height, then lower them.",
+          "order": 6,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 1626,
+            "startSeconds": 1498
+          },
+          "name": "Seated machine dip",
+          "notes": "Sit at the dip machine with one handle beside each side of the torso; extend the elbows to press both handles down beside the hips, then return.",
+          "order": 7,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 1752,
+            "startSeconds": 1627
+          },
+          "name": "Seated machine abdominal crunch",
+          "notes": "Sit in the abdominal machine holding the shoulder-level handles; flex the trunk forward against resistance, then return upright.",
+          "order": 8,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        }
+      ],
+      "format": "other",
+      "formatConfig": {
+        "description": "Eight exercises are performed sequentially in the observed order; no shared set, round, interval, or rest structure is stated.",
+        "kind": "other"
+      },
+      "name": "Observed chest, delts, triceps, and abs workout",
+      "order": 1,
+      "phase": "main",
+      "repeatCount": null,
+      "restBetweenRoundsSeconds": null
+    }
+  ],
+  "difficulty": {
+    "basis": "reviewer_rubric",
+    "level": "intermediate",
+    "notes": "Eight exercises use several machine orientations and movement paths; the source does not state a difficulty level."
+  },
+  "durationMinutes": 29,
+  "equipment": [
+    "plate-loaded-machine",
+    "cable-machine"
+  ],
+  "goals": [
+    "hypertrophy"
+  ],
+  "id": "full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k",
+  "muscleGroups": [
+    "chest",
+    "shoulders",
+    "triceps",
+    "abdominals"
+  ],
+  "provenance": {
+    "extractedAt": "2026-08-25T15:08:39Z",
+    "extractorVersion": "routine-extractor-v1",
+    "inputSha256": "eee22200d1610985c807a030b03a875b31f23f9d0cd0d0fc14dc4041ca7d467d",
+    "inputType": "manual_observation",
+    "warnings": [
+      "Target sets and repetitions are not stated or displayed clearly enough for all eight exercises; prescriptions remain source_only with high-confidence timestamped evidence.",
+      "No rest durations, shared rounds, or repeat count are stated; those fields remain null.",
+      "Difficulty is classified as intermediate by reviewer rubric because the source does not state a level.",
+      "Workout type and hypertrophy goal are reviewer-rubric classifications from the observed exercise selection; the source does not explicitly state either classification.",
+      "The controlled equipment vocabulary represents the explicit plate-loaded presses and cable fly; other observed machine types have no exact generic equipment tag."
+    ]
+  },
+  "review": {
+    "availabilityWarningAcknowledged": false,
+    "notes": "Qwen evidence review qwen-review-mt8tbc8e-5fc0w9 approved this draft against the authorized input.",
+    "reviewedAt": "2026-08-25T15:36:38.707Z",
+    "reviewedBy": "Qwen through cc-suite",
+    "sourceMatch": "verified"
+  },
+  "schemaVersion": 2,
+  "source": {
+    "availability": "available",
+    "channelName": "Derek Lunsford",
+    "checkedAt": "2026-08-25",
+    "platform": "youtube",
+    "url": "https://www.youtube.com/watch?v=2uLY1TJ1W7k",
+    "videoId": "2uLY1TJ1W7k",
+    "videoTitle": "Full Chest Workout with Ramon Dino & Matt Greggo | 6.5 Weeks Out"
+  },
+  "status": "published",
+  "summary": "An observed eight-exercise session progressing through chest fly and press variations, a high-to-low cable fly, lateral raises, machine dips, and machine abdominal crunches.",
+  "title": "Full Chest Workout with Ramon Dino & Matt Greggo | 6.5 Weeks Out",
+  "workoutType": "upper-body"
+}
