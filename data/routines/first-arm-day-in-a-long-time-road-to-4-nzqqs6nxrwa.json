@@ -1,0 +1,243 @@
+{
+  "blocks": [
+    {
+      "durationSeconds": null,
+      "exercises": [
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 285,
+            "startSeconds": 75
+          },
+          "name": "Machine preacher curl",
+          "notes": "Support both upper arms on the preacher pad with palms up on the machine handles; curl the handles toward the shoulders, then lower them.",
+          "order": 1,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 460,
+            "startSeconds": 315
+          },
+          "name": "Standing cable overhead triceps extension",
+          "notes": "Face away from the low cable with the attachment behind the head and elbows raised; extend the elbows overhead, then return behind the head.",
+          "order": 2,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 625,
+            "startSeconds": 465
+          },
+          "name": "Standing cable EZ-bar curl",
+          "notes": "Face the low cable with a palms-up grip on the EZ-style bar; curl the bar upward, then lower it toward the thighs.",
+          "order": 3,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 790,
+            "startSeconds": 650
+          },
+          "name": "Seated dip machine",
+          "notes": "Sit with the hands on handles beside the hips; extend the elbows to press the handles downward, then let them return upward.",
+          "order": 4,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 900,
+            "startSeconds": 820
+          },
+          "name": "Single-arm machine preacher curl",
+          "notes": "Rest one upper arm on the angled preacher pad with a neutral grip on the machine lever; curl toward the head, then lower it.",
+          "order": 5,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": true,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 1070,
+            "startSeconds": 925
+          },
+          "name": "Cable triceps pushdown",
+          "notes": "Face the high cable holding both hanging strap handles with bent elbows near the sides; press the handles downward, then return.",
+          "order": 6,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 1115,
+            "startSeconds": 1090
+          },
+          "name": "Alternating dumbbell curl",
+          "notes": "Stand holding two dumbbells; keep one arm lowered while curling the other dumbbell toward the shoulder, then alternate sides.",
+          "order": 7,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": true,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 1215,
+            "startSeconds": 1185
+          },
+          "name": "Single-arm machine shoulder press",
+          "notes": "Sit with one hand on the fixed support; press the moving handle from shoulder height to overhead with the other arm, then lower it.",
+          "order": 8,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": true,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 1305,
+            "startSeconds": 1235
+          },
+          "name": "Seated machine shoulder press",
+          "notes": "Sit with the back supported and both handles near shoulder height; press the handles overhead together, then lower them.",
+          "order": 9,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        }
+      ],
+      "format": "other",
+      "formatConfig": {
+        "description": "Exercises are performed sequentially; the source does not state a shared set, round, or interval structure.",
+        "kind": "other"
+      },
+      "name": "Observed workout",
+      "order": 1,
+      "phase": "main",
+      "repeatCount": null,
+      "restBetweenRoundsSeconds": null
+    }
+  ],
+  "difficulty": {
+    "basis": "reviewer_rubric",
+    "level": "intermediate",
+    "notes": "Nine upper-body exercises use several machine, cable, and dumbbell setups; the source does not state a difficulty level."
+  },
+  "durationMinutes": 24,
+  "equipment": [
+    "cable-machine",
+    "dumbbell"
+  ],
+  "goals": [
+    "hypertrophy"
+  ],
+  "id": "first-arm-day-in-a-long-time-road-to-4-nzqqs6nxrwa",
+  "muscleGroups": [
+    "biceps",
+    "triceps",
+    "shoulders"
+  ],
+  "provenance": {
+    "extractedAt": "2026-08-27T13:28:01Z",
+    "extractorVersion": "routine-extractor-v1",
+    "inputSha256": "01500ca37e60469c1531c892922ba991845aea9122fe3b48eb3aae3cde80f010",
+    "inputType": "manual_observation",
+    "warnings": [
+      "Target sets and repetitions are not stated or displayed for all nine exercises; every prescription remains source_only with high-confidence timestamp evidence for the supported absence.",
+      "No rest durations or shared repeat count are stated; those fields remain null.",
+      "Difficulty is classified by reviewer rubric because the source does not state a level.",
+      "Workout type is classified by reviewer rubric as upper-body from the observed biceps, triceps, and shoulder exercises; the source does not state a workout type.",
+      "Hypertrophy is classified as the goal from the observed resistance-training session; the source does not state a goal."
+    ]
+  },
+  "review": {
+    "availabilityWarningAcknowledged": false,
+    "notes": "Qwen evidence review qwen-review-mtbk9d5d-uxivho approved this draft against the authorized input.",
+    "reviewedAt": "2026-08-27T13:34:39.674Z",
+    "reviewedBy": "Qwen through cc-suite",
+    "sourceMatch": "verified"
+  },
+  "schemaVersion": 2,
+  "source": {
+    "availability": "available",
+    "channelName": "Keone prodigy",
+    "checkedAt": "2026-08-27",
+    "platform": "youtube",
+    "url": "https://www.youtube.com/watch?v=nZqQS6NXRwA",
+    "videoId": "nZqQS6NXRwA",
+    "videoTitle": "First Arm Day in a Long Time | ROAD TO 4#"
+  },
+  "status": "published",
+  "summary": "A source-observed nine-exercise upper-body session progressing through biceps and triceps movements before two shoulder-press variations.",
+  "title": "First Arm Day in a Long Time | ROAD TO 4#",
+  "workoutType": "upper-body"
+}

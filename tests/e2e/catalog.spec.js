@@ -5,8 +5,14 @@ test("loads and opens the real published catalog", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/");
 
-  await expect(page.getByRole("status")).toHaveText("3 routines");
-  await expect(page.locator("[data-routine-id]")).toHaveCount(3);
+  const catalogResponse = await page.request.get(
+    new URL("/data/catalog.json", page.url()).href
+  );
+  expect(catalogResponse.ok()).toBe(true);
+  const catalog = await catalogResponse.json();
+  expect(catalog.routines).toHaveLength(catalog.count);
+  await expect(page.getByRole("status")).toHaveText(`${catalog.count} routines`);
+  await expect(page.locator("[data-routine-id]")).toHaveCount(catalog.count);
   await page.getByRole("button", {
     name: "View Full Chest Workout with Ramon Dino & Matt Greggo | 6.5 Weeks Out"
   }).click();
