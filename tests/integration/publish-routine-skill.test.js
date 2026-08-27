@@ -6,6 +6,7 @@ function parseFrontmatter(text) {
   if (!match) throw new Error("frontmatter missing");
   return Object.fromEntries(match[1].split("\n").map((line) => {
     const separator = line.indexOf(":");
+    if (separator <= 0) throw new Error("frontmatter line missing key/value separator");
     const key = line.slice(0, separator).trim();
     const value = line.slice(separator + 1).trim().replace(/^['"]|['"]$/g, "");
     return [key, value];
@@ -19,7 +20,7 @@ function scoreSkillWithNlpmRubric(skill, parentDirectory) {
   const body = skill.replace(/^---\n[\s\S]*?\n---\n/, "");
   const proseOutsideFences = body.replace(/```[\s\S]*?```/g, "");
   const exampleCount = (proseOutsideFences.match(/<example>/g) ?? []).length;
-  const vagueTerms = body.match(/\b(appropriate|relevant|as needed|sufficient|adequate|reasonable|properly|correctly|some|several|various)\b/gi) ?? [];
+  const vagueTerms = proseOutsideFences.match(/\b(appropriate|relevant|as needed|sufficient|adequate|reasonable|properly|correctly|some|several|various)\b/gi) ?? [];
   const triggerPhrases = ["adding", "onboarding", "publishing"]
     .filter((phrase) => description.includes(phrase));
   const penalties = [];
@@ -45,6 +46,37 @@ function scoreSkillWithNlpmRubric(skill, parentDirectory) {
 }
 
 describe("publish-routine skill contract", () => {
+  it("rejects malformed frontmatter lines instead of silently corrupting them", () => {
+    const malformed = [
+      "---",
+      "name: publish-routine",
+      "missing separator",
+      "---",
+      ""
+    ].join("\n");
+
+    expect(() => parseFrontmatter(malformed)).toThrow("frontmatter line missing key/value separator");
+  });
+
+  it("scores prose while ignoring vague terms inside fenced examples", () => {
+    const skill = [
+      "---",
+      "name: publish-routine",
+      'description: "Use when adding, onboarding, or publishing one YouTube workout for Gym Coach."',
+      "---",
+      "> Scope: test fixture",
+      "<example>",
+      "user: publish one workout",
+      "</example>",
+      "```text",
+      "some relevant values",
+      "```",
+      ""
+    ].join("\n");
+
+    expect(scoreSkillWithNlpmRubric(skill, "publish-routine").penalties).toEqual([]);
+  });
+
   it("has a discoverable Codex skill identity and bounded invocation", async () => {
     const [skill, metadata] = await Promise.all([
       readFile(".agents/skills/publish-routine/SKILL.md", "utf8"),
@@ -118,6 +150,8 @@ describe("publish-routine skill contract", () => {
     expect(skill).toContain("cto under Hui publication delegation");
     expect(skill).toContain("operational authorization, not a copyright or licensing claim");
     expect(skill).toContain("commit, push, pull request, merge, or deployment");
+    expect(skill).toContain("return `Result: BLOCKED` with `NEEDS_TRANSCRIPT`");
+    expect(skill).toContain("Use `BLOCKED` for `NEEDS_TRANSCRIPT`");
   });
 
   it("runs publication in place and fails closed on unsafe worktree state", async () => {
@@ -158,19 +192,19 @@ describe("publish-routine skill contract", () => {
 
   it("derives resume state from artifacts and defines the complete stage order", async () => {
     const skill = await readFile(".agents/skills/publish-routine/SKILL.md", "utf8");
-    const orderedStages = [
-      "Source approval",
-      "Evidence acquisition",
-      "Read-only extraction",
-      "Draft import",
-      "Qwen evidence review",
-      "Review acceptance",
-      "Routine promotion",
-      "Bounded media capture",
-      "Delegated exact-byte media approval",
-      "Verification and local QA"
+    const orderedStageHeadings = [
+      "### 3.1 Source approval",
+      "### 3.2 Evidence acquisition",
+      "### 3.3 Read-only extraction",
+      "### 3.4 Draft import",
+      "### 3.5 Qwen evidence review",
+      "### 3.6 Review acceptance",
+      "### 3.7 Routine promotion",
+      "### 3.8 Bounded media capture",
+      "### 3.9 Delegated exact-byte media approval",
+      "### 3.10 Verification and local QA"
     ];
-    const positions = orderedStages.map((stage) => skill.indexOf(stage));
+    const positions = orderedStageHeadings.map((heading) => skill.indexOf(heading));
 
     expect(positions.every((position) => position >= 0)).toBe(true);
     expect([...positions].sort((left, right) => left - right)).toEqual(positions);
