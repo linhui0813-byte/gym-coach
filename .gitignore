@@ -21,6 +21,7 @@ public/media/exercises/
 .codex/execute-plan/
 .cc-suite/
 .vmark/
+.wrangler/
 
 # Editor, OS, and backup artifacts
 .DS_Store
