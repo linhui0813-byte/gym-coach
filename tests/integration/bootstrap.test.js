@@ -7,7 +7,7 @@ describe("project bootstrap", () => {
     const packageJson = JSON.parse(await readFile("package.json", "utf8"));
 
     expect(packageJson.type).toBeUndefined();
-    expect(packageJson.engines.node).toBe("^20.19.0 || >=22.12.0");
+    expect(packageJson.engines.node).toBe(">=22.13.0");
     expect(packageJson.scripts).toMatchObject({
       dev: "vite",
       build: "vite build",

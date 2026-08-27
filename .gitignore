@@ -17,6 +17,7 @@ public/media/exercises/
 .env
 .env.*
 !.env.example
+.dev.vars*
 .codex/tdd-guardian/state.json
 .codex/execute-plan/
 .cc-suite/

@@ -10,7 +10,8 @@ const acceptedDecisionFiles = [
   "0007-preserve-source-unknown-prescriptions.md",
   "0008-accept-explicit-publication-without-approval-basis.md",
   "0009-load-youtube-thumbnails-for-routine-cards.md",
-  "0014-complete-publish-routine-under-standing-delegation.md"
+  "0014-complete-publish-routine-under-standing-delegation.md",
+  "0015-publish-static-app-publicly-with-sites.md"
 ];
 const supersededDecisionFiles = [
   "0003-keep-fitness-extraction-read-only.md",
@@ -89,7 +90,7 @@ describe("architecture decision record policy", () => {
     for (const file of acceptedDecisionFiles) {
       const record = await readFile(`docs/decisions/${file}`, "utf8");
       expect(record).toContain("status: accepted");
-      expect(record).toMatch(/date: 2026-08-(21|22|23|24)/);
+      expect(record).toMatch(/date: 2026-08-(21|22|23|24|27)/);
       expect(record).toContain("decision-makers: Hui");
       expect(record).toContain("## Context and Problem Statement");
       expect(record).toContain("## Considered Options");
@@ -236,5 +237,19 @@ describe("architecture decision record policy", () => {
     expect(standingDelegationDecision).toContain(
       "commit, push, pull request, merge, and deployment remain separately unauthorized"
     );
+
+    const publicHostingDecision = await readFile(
+      "docs/decisions/0015-publish-static-app-publicly-with-sites.md",
+      "utf8"
+    );
+    expect(publicHostingDecision).toContain("status: accepted");
+    expect(publicHostingDecision).toContain("decision-makers: Hui");
+    expect(publicHostingDecision).toContain(
+      "Publish the existing Sites project publicly, then attach a custom domain"
+    );
+    expect(publicHostingDecision).toContain("private GitHub repository");
+    expect(publicHostingDecision).toContain("source credentials remain transient");
+    expect(publicHostingDecision).toContain("Cloudflare Pages remains the documented fallback");
+    expect(publicHostingDecision).toContain("deployment-on-push behavior");
   });
 });
