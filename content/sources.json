@@ -40,6 +40,16 @@
       "platform": "youtube",
       "status": "approved",
       "videoId": "nZqQS6NXRwA"
+    },
+    {
+      "allowMultipleRoutines": false,
+      "approvedAt": "2026-08-28",
+      "approvedBy": "Hui",
+      "canonicalUrl": "https://www.youtube.com/watch?v=YNRqlqvQFv8",
+      "evidenceRef": "chat-request:YNRqlqvQFv8:2026-08-28",
+      "platform": "youtube",
+      "status": "approved",
+      "videoId": "YNRqlqvQFv8"
     }
   ]
 }

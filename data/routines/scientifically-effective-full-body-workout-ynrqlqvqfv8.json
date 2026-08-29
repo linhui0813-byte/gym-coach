@@ -1,0 +1,237 @@
+{
+  "blocks": [
+    {
+      "durationSeconds": null,
+      "exercises": [
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": null,
+            "startSeconds": 175
+          },
+          "name": "Stiff-Legged Deadlift",
+          "notes": null,
+          "order": 1,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": null,
+            "startSeconds": 202
+          },
+          "name": "Seated Machine Chest Press",
+          "notes": null,
+          "order": 2,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        }
+      ],
+      "format": "superset",
+      "formatConfig": {
+        "kind": "superset",
+        "rounds": 3
+      },
+      "name": "Block 1",
+      "order": 1,
+      "phase": "main",
+      "repeatCount": 3,
+      "restBetweenRoundsSeconds": null
+    },
+    {
+      "durationSeconds": null,
+      "exercises": [
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": null,
+            "startSeconds": 423
+          },
+          "name": "Plate-Loaded Leg Press",
+          "notes": null,
+          "order": 1,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": null,
+            "startSeconds": 442
+          },
+          "name": "Cable Pulldown",
+          "notes": null,
+          "order": 2,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        }
+      ],
+      "format": "superset",
+      "formatConfig": {
+        "kind": "superset",
+        "rounds": 3
+      },
+      "name": "Block 2",
+      "order": 2,
+      "phase": "main",
+      "repeatCount": 3,
+      "restBetweenRoundsSeconds": null
+    },
+    {
+      "durationSeconds": null,
+      "exercises": [
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": null,
+            "startSeconds": 675
+          },
+          "name": "Dumbbell Upright Row",
+          "notes": null,
+          "order": 1,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": null,
+            "startSeconds": 697
+          },
+          "name": "Curl",
+          "notes": null,
+          "order": 2,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": null,
+            "startSeconds": 710
+          },
+          "name": "Cable Triceps Pushdown",
+          "notes": null,
+          "order": 3,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        }
+      ],
+      "format": "superset",
+      "formatConfig": {
+        "kind": "superset",
+        "rounds": 3
+      },
+      "name": "Block 3",
+      "order": 3,
+      "phase": "main",
+      "repeatCount": 3,
+      "restBetweenRoundsSeconds": null
+    }
+  ],
+  "difficulty": {
+    "basis": "reviewer_rubric",
+    "level": "intermediate",
+    "notes": "Intermediate under cto's reviewer rubric: three repeated resistance blocks require back-to-back coordination and switching among free-weight, plate-loaded, and cable equipment."
+  },
+  "durationMinutes": 13,
+  "equipment": [
+    "barbell",
+    "plate-loaded-machine",
+    "cable-machine",
+    "dumbbell"
+  ],
+  "goals": [
+    "hypertrophy"
+  ],
+  "id": "scientifically-effective-full-body-workout-ynrqlqvqfv8",
+  "muscleGroups": [
+    "hamstrings",
+    "glutes",
+    "chest",
+    "back"
+  ],
+  "provenance": {
+    "extractedAt": "2026-08-28T14:28:03Z",
+    "extractorVersion": "routine-extractor-v1",
+    "inputSha256": "eb54fbcd8b4dbbbf846c6f07cbfec3297441eea9396b51cd5292778fc16b38bc",
+    "inputType": "authorized_notes",
+    "warnings": [
+      "Exercise-level sets and repetitions are null because the authorized notes state that the source provides no stable prescription for the demonstrated workout.",
+      "Rest durations and movement notes are null because the authorized notes do not support stable values or catalog-ready cues.",
+      "The curl implement is unknown; no equipment is inferred for that exercise.",
+      "The 13-minute duration is an estimate rounded from the observed workout window of 02:55 to 15:44 and excludes the cooking segment."
+    ]
+  },
+  "review": {
+    "availabilityWarningAcknowledged": false,
+    "notes": "Qwen evidence review qwen-review-mtd2gi2j-cb19y7 approved this draft against the authorized input.",
+    "reviewedAt": "2026-08-28T14:49:48.278Z",
+    "reviewedBy": "Qwen through cc-suite",
+    "sourceMatch": "verified"
+  },
+  "schemaVersion": 2,
+  "source": {
+    "availability": "available",
+    "channelName": "Renaissance Periodization",
+    "checkedAt": "2026-08-28",
+    "platform": "youtube",
+    "url": "https://www.youtube.com/watch?v=YNRqlqvQFv8",
+    "videoId": "YNRqlqvQFv8",
+    "videoTitle": "A Scientifically-Effective Full Body Workout With Scientific Chef Adam Ragusea!"
+  },
+  "status": "published",
+  "summary": "A 13-minute full-body workout with three three-round supersets spanning seven exercises.",
+  "title": "Full-Body Three-Block Superset Workout",
+  "workoutType": "full-body"
+}
