@@ -20,6 +20,7 @@ public/media/exercises/
 .dev.vars*
 .codex/tdd-guardian/state.json
 .codex/execute-plan/
+.claude/nlpm-history.json
 .cc-suite/
 .vmark/
 .wrangler/

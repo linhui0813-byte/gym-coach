@@ -22,6 +22,11 @@
 * The same publication authority permits frame reuse through one initial media-capture run and at most two named recapture passes. Candidates remain under ignored `private-inputs/`. cto inspects and hash-binds final bytes with `approvalMode: "delegated_cto"`; the registry records `cto under Hui publication delegation`. Run every deterministic media and verification gate without asking Hui for another permission. This is operational authorization, not a copyright or licensing claim. The static public application never captures video frames.
 * Keep feature readiness separate from content-launch readiness. Neither state authorizes deployment.
 
+## Public deployment
+
+* The production website is deployed through Cloudflare Pages at `https://hui-gym-coach-routine.pages.dev/`.
+* Cloudflare Pages automatically deploys every push to the production branch, `main`. After a commit succeeds and before pushing it to `main`, ask Hui whether to deploy that commit to the public website. After an authorized push succeeds, verify that Cloudflare deployed the exact pushed commit and that the public URL is available.
+
 ## Repository map
 
 * `src/`: catalog, search, filters, URL state, and detail rendering.
