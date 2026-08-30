@@ -31,6 +31,8 @@ Check whether the authorized input supports every material claim in the draft:
 Do not silently repair the draft. Use `unsupported` when the evidence contradicts a claim or does not contain it. Use `unverifiable` when the input cannot establish the claim, including a transcript that lacks required visual information.
 A `null` target is supported absence only when the authorized input establishes the exercise but does not state that target. In that case, mark the prescription and exercise `supported`; do not treat the honest blank as an error. Do not invent a prescription to make the draft complete. If the input cannot establish whether the exercise occurred, use `unverifiable` instead.
 
+An empty `goals` array is a supported absence only when the authorized input establishes the workout but states no training goal. In that case, treat the empty list as supported routine metadata; do not invent or infer a goal. If the draft names a goal that the input does not support, mark `routineMetadata` as `unsupported` and identify only that goal claim in `blockedReasons` when every other metadata claim is supported.
+
 
 Approve only when every named check and every exercise check is `supported`, and `blockedReasons` is empty. Otherwise return `reject` for a supported contradiction or unsupported claim, or `escalate` when the evidence is insufficient or ambiguous.
 
@@ -40,7 +42,7 @@ Return exactly one JSON object. Do not use Markdown fences, prefixes, suffixes, 
 
 ```json
 {
-  "reviewSchemaVersion": 1,
+  "reviewSchemaVersion": 2,
   "verdict": "approve | reject | escalate",
   "summary": "non-empty string",
   "checks": {
@@ -55,7 +57,6 @@ Return exactly one JSON object. Do not use Markdown fences, prefixes, suffixes, 
   },
   "exerciseChecks": [
     {
-      "order": 1,
       "name": "exact draft exercise name",
       "status": "supported | unsupported | unverifiable",
       "evidenceRef": "short timestamp, line, or section reference",
@@ -66,8 +67,8 @@ Return exactly one JSON object. Do not use Markdown fences, prefixes, suffixes, 
 }
 ```
 
-Include one `exerciseChecks` entry for every draft exercise, in draft order. Preserve each draft `order` and `name` exactly. For an approval, every `evidenceRef` and `note` must be non-empty and `blockedReasons` must be an empty array.
+Include one `exerciseChecks` entry for every draft exercise in flattened draft order. Omit exercise `order`; the deterministic importer binds each entry by array position and exact draft exercise name. Preserve each draft `name` exactly. For an approval, every `evidenceRef` and `note` must be non-empty and `blockedReasons` must be an empty array.
 
 ## Authority boundary
 
-Your output is advisory evidence. You cannot edit the draft, accept your own result, approve the source, publish a routine, retry the extraction, or authorize additional files. A deterministic command independently verifies the cc-suite job boundary, this JSON contract, the exact target paths, and file hashes.
+Your output is advisory evidence. You cannot edit the draft, accept your own result, approve the source, publish a routine, retry the extraction, authorize a contract repair, or authorize additional files. A deterministic command independently verifies the cc-suite job boundary, this JSON contract, the exact target paths, and file hashes.

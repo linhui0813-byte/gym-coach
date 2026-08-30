@@ -51,8 +51,10 @@ function parseJsonDocument(inputText, code) {
   }
 }
 
-function parseQwenReviewWrapper(wrapperText, { inputTarget, draftTarget, exercises }) {
-  const wrapper = parseJsonDocument(wrapperText, "QWEN_REVIEW_INVALID");
+function validateCompletedQwenWrapper(
+  wrapper,
+  { inputTarget, draftTarget, promptOnly = false }
+) {
   if (wrapper?.status !== "completed") {
     throw new Error("QWEN_REVIEW_INVALID: cc-suite job status must be completed");
   }
@@ -74,6 +76,22 @@ function parseQwenReviewWrapper(wrapperText, { inputTarget, draftTarget, exercis
   const toolCalls = wrapper.attempts.flatMap((attempt) =>
     Array.isArray(attempt?.toolCalls) ? attempt.toolCalls : []
   );
+  if (promptOnly) {
+    if (wrapper.attempts.some(
+      (attempt) => !Array.isArray(attempt?.advertisedTools) || attempt.advertisedTools.length !== 0
+    )) {
+      throw new Error(
+        "QWEN_REPAIR_INVALID: repair attempts must be prompt-only with zero tools"
+      );
+    }
+    if (toolCalls.length !== 0) {
+      throw new Error(
+        "QWEN_REPAIR_INVALID: repair attempts must be prompt-only with zero tool calls"
+      );
+    }
+    return wrapper;
+  }
+
   const authorizedTargets = new Set([inputTarget, draftTarget]);
   const readTargets = new Set(toolCalls.map((call) => call?.path));
   if (
@@ -88,7 +106,62 @@ function parseQwenReviewWrapper(wrapperText, { inputTarget, draftTarget, exercis
     );
   }
 
-  const result = parseJsonDocument(wrapper.rawOutput, "QWEN_REVIEW_INVALID");
+  return wrapper;
+}
+
+function qwenResultSemantics(result, exercises, code) {
+  if (result?.verdict !== "approve") {
+    throw new Error(`${code}: verdict must be approve`);
+  }
+  if (typeof result.summary !== "string" || result.summary.length < 1) {
+    throw new Error(`${code}: summary must be a non-empty string`);
+  }
+  if (
+    !exactKeys(result.checks, QWEN_CHECK_NAMES) ||
+    QWEN_CHECK_NAMES.some((name) => result.checks[name] !== "supported")
+  ) {
+    throw new Error(`${code}: every review check must be supported`);
+  }
+  if (!Array.isArray(result.blockedReasons) || result.blockedReasons.length !== 0) {
+    throw new Error(`${code}: blockedReasons must be empty`);
+  }
+  if (
+    !Array.isArray(result.exerciseChecks) ||
+    result.exerciseChecks.length !== exercises.length
+  ) {
+    throw new Error(`${code}: exercise checks must match the draft exercises`);
+  }
+
+  const exerciseChecks = result.exerciseChecks.map((check, index) => {
+    const exercise = exercises[index];
+    if (
+      check?.name !== exercise.name ||
+      check.status !== "supported" ||
+      typeof check.evidenceRef !== "string" ||
+      check.evidenceRef.length === 0 ||
+      typeof check.note !== "string" ||
+      check.note.length === 0
+    ) {
+      throw new Error(`${code}: every exercise must have supported evidence`);
+    }
+    return {
+      name: check.name,
+      status: check.status,
+      evidenceRef: check.evidenceRef,
+      note: check.note
+    };
+  });
+
+  return {
+    verdict: result.verdict,
+    summary: result.summary,
+    checks: result.checks,
+    exerciseChecks,
+    blockedReasons: result.blockedReasons
+  };
+}
+
+function validateStrictQwenResult(result, exercises) {
   const expectedResultKeys = [
     "reviewSchemaVersion",
     "verdict",
@@ -97,48 +170,191 @@ function parseQwenReviewWrapper(wrapperText, { inputTarget, draftTarget, exercis
     "exerciseChecks",
     "blockedReasons"
   ];
-  if (!exactKeys(result, expectedResultKeys) || result.reviewSchemaVersion !== 1) {
-    throw new Error("QWEN_REVIEW_INVALID: output does not match review schema version 1");
-  }
-  if (result.verdict !== "approve") {
-    throw new Error("QWEN_REVIEW_BLOCKED: verdict must be approve");
-  }
-  if (typeof result.summary !== "string" || result.summary.length < 1) {
-    throw new Error("QWEN_REVIEW_INVALID: summary must be a non-empty string");
-  }
   if (
-    !exactKeys(result.checks, QWEN_CHECK_NAMES) ||
-    QWEN_CHECK_NAMES.some((name) => result.checks[name] !== "supported")
+    !exactKeys(result, expectedResultKeys) ||
+    ![1, 2].includes(result.reviewSchemaVersion)
   ) {
-    throw new Error("QWEN_REVIEW_BLOCKED: every review check must be supported");
+    throw new Error("QWEN_REVIEW_INVALID: output does not match review schema version 1 or 2");
   }
-  if (!Array.isArray(result.blockedReasons) || result.blockedReasons.length !== 0) {
-    throw new Error("QWEN_REVIEW_BLOCKED: blockedReasons must be empty");
-  }
-  if (
-    !Array.isArray(result.exerciseChecks) ||
-    result.exerciseChecks.length !== exercises.length
-  ) {
-    throw new Error("QWEN_REVIEW_INVALID: exercise checks must match the draft exercises");
-  }
+
+  qwenResultSemantics(result, exercises, "QWEN_REVIEW_BLOCKED");
+  const expectedExerciseKeys = result.reviewSchemaVersion === 1
+    ? ["order", "name", "status", "evidenceRef", "note"]
+    : ["name", "status", "evidenceRef", "note"];
 
   for (const [index, check] of result.exerciseChecks.entries()) {
     const exercise = exercises[index];
     if (
-      !exactKeys(check, ["order", "name", "status", "evidenceRef", "note"]) ||
-      check.order !== exercise.order ||
-      check.name !== exercise.name ||
-      check.status !== "supported" ||
-      typeof check.evidenceRef !== "string" ||
-      check.evidenceRef.length === 0 ||
-      typeof check.note !== "string" ||
-      check.note.length === 0
+      !exactKeys(check, expectedExerciseKeys) ||
+      (result.reviewSchemaVersion === 1 && check.order !== exercise.order)
     ) {
       throw new Error("QWEN_REVIEW_BLOCKED: every exercise must have supported evidence");
     }
   }
 
-  return { jobId: wrapper.jobId, result };
+  return result;
+}
+
+function classifyRepairableQwenResult(result, exercises, code) {
+  const expectedResultKeys = [
+    "reviewSchemaVersion",
+    "verdict",
+    "summary",
+    "checks",
+    "exerciseChecks",
+    "blockedReasons"
+  ];
+  if (
+    !exactKeys(result, expectedResultKeys) ||
+    ![1, 2].includes(result.reviewSchemaVersion)
+  ) {
+    throw new Error(`${code}: result shape is not mechanically repairable`);
+  }
+
+  const semantics = qwenResultSemantics(result, exercises, code);
+  const failureSignatures = [];
+  for (const [index, check] of result.exerciseChecks.entries()) {
+    const exercise = exercises[index];
+    const semanticKeys = ["name", "status", "evidenceRef", "note"];
+    if (result.reviewSchemaVersion === 1) {
+      if (!exactKeys(check, ["order", ...semanticKeys])) {
+        throw new Error(`${code}: result shape is not mechanically repairable`);
+      }
+      if (check.order !== exercise.order) {
+        failureSignatures.push(`exerciseChecks[${index}].order:mismatch`);
+      }
+      continue;
+    }
+
+    if (exactKeys(check, semanticKeys)) continue;
+    if (exactKeys(check, ["order", ...semanticKeys])) {
+      failureSignatures.push(`exerciseChecks[${index}].order:unexpected`);
+      continue;
+    }
+    throw new Error(`${code}: result shape is not mechanically repairable`);
+  }
+
+  return { semantics, failureSignatures };
+}
+
+function sameJsonValue(left, right) {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
+function parseContractRepairEnvelope(
+  envelope,
+  { inputTarget, draftTarget, exercises }
+) {
+  if (
+    !exactKeys(envelope, [
+      "contractRepairSchemaVersion",
+      "evidenceReview",
+      "repairAttempts"
+    ]) ||
+    envelope.contractRepairSchemaVersion !== 1
+  ) {
+    throw new Error("QWEN_REPAIR_INVALID: envelope does not match contract repair schema version 1");
+  }
+  if (
+    !Array.isArray(envelope.repairAttempts) ||
+    envelope.repairAttempts.length < 1
+  ) {
+    throw new Error("QWEN_REPAIR_INVALID: at least one contract repair attempt is required");
+  }
+  if (envelope.repairAttempts.length > 2) {
+    throw new Error("QWEN_REPAIR_LIMIT: at most two contract repair attempts are allowed");
+  }
+
+  const evidenceWrapper = validateCompletedQwenWrapper(envelope.evidenceReview, {
+    inputTarget,
+    draftTarget
+  });
+  const evidenceResult = parseJsonDocument(
+    evidenceWrapper.rawOutput,
+    "QWEN_REPAIR_INELIGIBLE"
+  );
+  const evidence = classifyRepairableQwenResult(
+    evidenceResult,
+    exercises,
+    "QWEN_REPAIR_INELIGIBLE"
+  );
+  if (evidence.failureSignatures.length === 0) {
+    throw new Error("QWEN_REPAIR_INELIGIBLE: evidence result has no contract-only defect");
+  }
+
+  const failureSignatures = [...evidence.failureSignatures];
+  let previousSignature = JSON.stringify(evidence.failureSignatures);
+  const repairJobIds = [];
+  let repairedResult = null;
+
+  for (const [index, attempt] of envelope.repairAttempts.entries()) {
+    const repairWrapper = validateCompletedQwenWrapper(attempt, {
+      inputTarget,
+      draftTarget,
+      promptOnly: true
+    });
+    repairJobIds.push(repairWrapper.jobId);
+    const candidateResult = parseJsonDocument(
+      repairWrapper.rawOutput,
+      "QWEN_REPAIR_INVALID"
+    );
+    const candidate = classifyRepairableQwenResult(
+      candidateResult,
+      exercises,
+      "QWEN_REPAIR_INVALID"
+    );
+    if (!sameJsonValue(candidate.semantics, evidence.semantics)) {
+      throw new Error("QWEN_REPAIR_SEMANTIC_DELTA: repair changed evidence-review meaning");
+    }
+
+    if (
+      candidateResult.reviewSchemaVersion === 2 &&
+      candidate.failureSignatures.length === 0
+    ) {
+      validateStrictQwenResult(candidateResult, exercises);
+      if (index !== envelope.repairAttempts.length - 1) {
+        throw new Error("QWEN_REPAIR_INVALID: attempts after a successful repair are not allowed");
+      }
+      repairedResult = candidateResult;
+      break;
+    }
+
+    const signature = JSON.stringify(candidate.failureSignatures);
+    if (signature === previousSignature) {
+      throw new Error(
+        `QWEN_REPAIR_REPEATED_FAILURE: ${candidate.failureSignatures.join(", ")}`
+      );
+    }
+    failureSignatures.push(...candidate.failureSignatures);
+    previousSignature = signature;
+  }
+
+  if (!repairedResult) {
+    throw new Error("QWEN_REPAIR_INVALID: final repair must satisfy review schema version 2");
+  }
+
+  return {
+    jobId: evidenceWrapper.jobId,
+    result: repairedResult,
+    contractRepair: {
+      schemaVersion: 1,
+      repairJobIds,
+      failureSignatures
+    }
+  };
+}
+
+function parseQwenReviewWrapper(wrapperText, { inputTarget, draftTarget, exercises }) {
+  const wrapper = parseJsonDocument(wrapperText, "QWEN_REVIEW_INVALID");
+  if (Object.hasOwn(wrapper, "contractRepairSchemaVersion")) {
+    return parseContractRepairEnvelope(wrapper, { inputTarget, draftTarget, exercises });
+  }
+
+  validateCompletedQwenWrapper(wrapper, { inputTarget, draftTarget });
+
+  const result = parseJsonDocument(wrapper.rawOutput, "QWEN_REVIEW_INVALID");
+  validateStrictQwenResult(result, exercises);
+  return { jobId: wrapper.jobId, result, contractRepair: null };
 }
 
 function storedQwenReviewIsValid(
@@ -163,11 +379,14 @@ function storedQwenReviewIsValid(
     "exerciseChecks",
     "blockedReasons"
   ];
+  const hasContractRepair = Object.hasOwn(reviewRecord, "contractRepair");
+  if (hasContractRepair) expectedKeys.push("contractRepair");
   const hashPattern = /^[a-f0-9]{64}$/;
   const exercises = reviewed.blocks.flatMap((block) => block.exercises);
+  const contractRepair = reviewRecord.contractRepair;
   if (
     !exactKeys(reviewRecord, expectedKeys) ||
-    reviewRecord.reviewSchemaVersion !== 1 ||
+    ![1, 2].includes(reviewRecord.reviewSchemaVersion) ||
     reviewRecord.reviewer !== "qwen-through-cc-suite" ||
     reviewRecord.verdict !== "approve" ||
     typeof reviewRecord.jobId !== "string" ||
@@ -187,16 +406,35 @@ function storedQwenReviewIsValid(
     !Array.isArray(reviewRecord.blockedReasons) ||
     reviewRecord.blockedReasons.length !== 0 ||
     !Array.isArray(reviewRecord.exerciseChecks) ||
-    reviewRecord.exerciseChecks.length !== exercises.length
+    reviewRecord.exerciseChecks.length !== exercises.length ||
+    (hasContractRepair && (
+      !exactKeys(contractRepair, ["schemaVersion", "repairJobIds", "failureSignatures"]) ||
+      contractRepair.schemaVersion !== 1 ||
+      !Array.isArray(contractRepair.repairJobIds) ||
+      contractRepair.repairJobIds.length < 1 ||
+      contractRepair.repairJobIds.length > 2 ||
+      new Set(contractRepair.repairJobIds).size !== contractRepair.repairJobIds.length ||
+      contractRepair.repairJobIds.some(
+        (jobId) => typeof jobId !== "string" || jobId.length < 1 || jobId.length > 120
+      ) ||
+      !Array.isArray(contractRepair.failureSignatures) ||
+      contractRepair.failureSignatures.length < 1 ||
+      contractRepair.failureSignatures.some(
+        (signature) => typeof signature !== "string" || signature.length < 1
+      )
+    ))
   ) {
     return false;
   }
 
   return reviewRecord.exerciseChecks.every((check, index) => {
     const exercise = exercises[index];
+    const expectedExerciseKeys = reviewRecord.reviewSchemaVersion === 1
+      ? ["order", "name", "status", "evidenceRef", "note"]
+      : ["name", "status", "evidenceRef", "note"];
     return (
-      exactKeys(check, ["order", "name", "status", "evidenceRef", "note"]) &&
-      check.order === exercise.order &&
+      exactKeys(check, expectedExerciseKeys) &&
+      (reviewRecord.reviewSchemaVersion !== 1 || check.order === exercise.order) &&
       check.name === exercise.name &&
       check.status === "supported" &&
       typeof check.evidenceRef === "string" &&
@@ -770,7 +1008,7 @@ export async function acceptQwenReview({
   const inputTarget = workspaceRelativePath(resolvedRoot, confinedInput);
   const draftTarget = workspaceRelativePath(resolvedRoot, confinedDraft);
   const exercises = candidate.blocks.flatMap((block) => block.exercises);
-  const { jobId, result } = parseQwenReviewWrapper(wrapperText, {
+  const { jobId, result, contractRepair } = parseQwenReviewWrapper(wrapperText, {
     inputTarget,
     draftTarget,
     exercises
@@ -790,7 +1028,7 @@ export async function acceptQwenReview({
 
   const reviewedDraftBytes = stableJsonStringify(reviewed);
   const reviewRecord = {
-    reviewSchemaVersion: 1,
+    reviewSchemaVersion: result.reviewSchemaVersion,
     jobId,
     reviewer: "qwen-through-cc-suite",
     verdict: "approve",
@@ -805,7 +1043,8 @@ export async function acceptQwenReview({
     summary: result.summary,
     checks: result.checks,
     exerciseChecks: result.exerciseChecks,
-    blockedReasons: result.blockedReasons
+    blockedReasons: result.blockedReasons,
+    ...(contractRepair ? { contractRepair } : {})
   };
 
   const reviewDirectory = await confinedOutputDirectory(rootDir, join("data", "reviews"));

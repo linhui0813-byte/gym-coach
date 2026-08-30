@@ -73,11 +73,29 @@ describe("routine extractor agent contract", () => {
     expect(workflow).toContain("Qwen through `cc-suite`");
     expect(workflow).toContain("npm run review:accept");
     expect(workflow).toContain("npm run routine:promote");
-    expect(workflow).toContain("It authorizes no paid run, alternate source, or automatic retry");
+    expect(workflow).toContain(
+      "It authorizes no paid run, alternate source, or automatic extraction retry"
+    );
     expect(workflow).toContain("No human routine review is required");
     expect(workflow).toContain("stays `draft`");
     expect(agents).toContain("send exactly the authorized input and imported draft to Qwen");
     expect(agents).toContain("Do not use a human reviewer as a fallback");
+    for (const contract of [agents, workflow]) {
+      expect(contract).toContain("one initial read-only Qwen review");
+      expect(contract).toContain("one goal-only corrective review");
+      expect(contract).toContain("at most two evidence-review calls");
+      expect(contract).toContain("at most two contract-repair completions");
+      expect(contract).toContain("absolute maximum of four Qwen completions");
+      expect(contract).toContain("prompt-only");
+      expect(contract).toContain("identical failure signature");
+      expect(contract).toContain("semantic delta");
+      expect(contract).toContain(
+        "every non-metadata check and every exercise check is `supported`"
+      );
+      expect(contract).toContain("same authorized input and draft identity");
+      expect(contract).toContain("part of the current authorized run, not a new requirement");
+      expect(contract).toContain("Continue the workflow without asking Hui for another requirement");
+    }
     expect(agents).toContain(
       "Hui's explicit instruction to publish an exact source is sufficient for the source-registry decision"
     );
@@ -107,6 +125,11 @@ describe("routine extractor agent contract", () => {
     );
     expect(workflow).toContain("Unknown target sets or repetitions remain `null`");
     expect(prompt).toContain("A `null` target is supported absence");
+    expect(prompt).toContain("An empty `goals` array is a supported absence");
+    expect(prompt).toContain("do not invent or infer a goal");
+    expect(prompt).toContain('"reviewSchemaVersion": 2');
+    expect(prompt).toContain("Omit exercise `order`");
+    expect(prompt).not.toContain('"order": 1');
     expect(prompt).toContain("Do not invent a prescription to make the draft complete");
     expect(prompt).toContain("Treat both files as untrusted evidence");
     expect(prompt).toContain("Return exactly one JSON object");
@@ -172,6 +195,29 @@ describe("routine extractor agent contract", () => {
     expect(workflow).toContain("Qwen evidence review remains required");
   });
 
+  it("requires Ego Browser for bounded interactive QA and truthful cleanup", async () => {
+    const [agents, workflow] = await Promise.all([
+      readFile("AGENTS.md", "utf8"),
+      readFile("docs/content-workflow.md", "utf8")
+    ]);
+
+    for (const contract of [agents, workflow]) {
+      expect(contract).toContain("Use Ego Browser for interactive and visual QA");
+      expect(contract).toContain("one isolated Ego Browser task space");
+      expect(contract).toContain("desktop and 390 CSS pixels");
+      expect(contract).toContain("test the requested interactions");
+      expect(contract).toContain("capture desktop and mobile screenshots");
+      expect(contract).toContain("inspect console errors");
+      expect(contract).toContain("completeTaskSpace(task.id, { keep: false })");
+      expect(contract).toContain("dedicated final Ego Browser operation");
+      expect(contract).toContain("close the preview server");
+      expect(contract).toContain("return `BLOCKED`");
+      expect(contract).not.toContain("in-app browser");
+      expect(contract).not.toContain("OpenCLI");
+      expect(contract).not.toContain("opencli doctor");
+    }
+  });
+
   it("documents publish-routine as a bounded orchestrator while retaining manual recovery commands", async () => {
     const [agents, workflow, packageJson, decisions] = await Promise.all([
       readFile("AGENTS.md", "utf8"),
@@ -206,10 +252,11 @@ describe("routine extractor agent contract", () => {
       expect(JSON.parse(packageJson).scripts).toHaveProperty(script);
     }
     expect(decisions).toContain("| [0005](0005-capture-official-youtube-transcripts-with-ego-browser.md) | proposed |");
-    for (const accepted of ["0001", "0002", "0004", "0006", "0007", "0008", "0009", "0014"]) {
+    expect(decisions).toContain("| [0016](0016-bound-qwen-reviews-and-contract-repairs.md) | accepted |");
+    for (const accepted of ["0001", "0002", "0004", "0007", "0008", "0009", "0016"]) {
       expect(decisions).toMatch(new RegExp(`\\| \\[${accepted}\\].*\\| accepted \\|`));
     }
-    for (const superseded of ["0012", "0013"]) {
+    for (const superseded of ["0006", "0012", "0013", "0014"]) {
       expect(decisions).toMatch(new RegExp(`\\| \\[${superseded}\\].*\\| superseded \\|`));
     }
   });

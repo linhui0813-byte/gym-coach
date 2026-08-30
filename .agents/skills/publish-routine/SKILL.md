@@ -115,18 +115,24 @@ Use the derived `data/drafts/<video-id>--<routine-id>.json` path. Treat a confli
 
 ### 3.5 Qwen evidence review
 
-Send exactly the authorized input and imported draft to `cc-suite` for one read-only Qwen review using `docs/qwen-routine-review-prompt.md`. The review has exactly two read targets. Accept no other file reads or writes.
+Send exactly the authorized input and imported draft to `cc-suite` for one initial read-only Qwen review using `docs/qwen-routine-review-prompt.md`. The review has exactly two read targets. Accept no other file reads or writes.
 
-This stage permits one call and no automatic retry or human fallback. A rejected, escalated, malformed, incomplete, unavailable, wrong-target, wrong-hash, or unsupported result leaves the routine as `draft`.
+A completed first result permits one goal-only corrective review when every non-metadata check and every exercise check is `supported`, the blocked reason identifies only unsupported goal values, and target and hash verification prove the same authorized input and draft identity. Remove only the unsupported goal values, preserve all other candidate fields, re-import the exact draft pair with explicit replacement, and send the same two targets for one final read-only review. Source-unknown goals remain `[]` only when the evidence states no training goal and Qwen supports that absence.
+
+The goal-only correction is part of the current authorized run, not a new requirement. Continue the workflow without asking Hui for another requirement. The run permits at most two evidence-review calls. A broader first rejection or a rejected, escalated, malformed, incomplete, unavailable, wrong-target, wrong-hash, or unsupported final evidence result leaves the routine as `draft`.
+
+A semantically approved evidence result may open at most two contract-repair completions only when deterministic validation classifies every defect as mechanical. Use `docs/qwen-routine-contract-repair-prompt.md`; each repair is prompt-only with zero tools and receives only the existing evidence result, the version-2 schema, and machine-readable failure signatures. Preserve the original evidence wrapper and place one or two completed repair wrappers in the version-1 contract-repair envelope. The deterministic importer must prove semantic equality and allow only rejected structural changes. Stop immediately on an identical failure signature, any semantic delta, unexpected tool, malformed wrapper, integrity failure, or exhausted budget.
+
+The absolute maximum is four Qwen completions in one exact-source run: two evidence reviews plus two contract repairs. Changing a draft or evidence hash does not reset either budget. Bounded same-session cc-suite resumes are transport recovery inside one job, not new completed reviews. There is no human fallback.
 
 Qwen evidence review remains required for a draft derived from visual-observation notes.
 
 ### 3.6 Review acceptance
 
-Pass only the completed cc-suite wrapper to the deterministic review importer:
+Pass the completed evidence wrapper, or the version-1 contract-repair envelope that preserves it, to the deterministic review importer:
 
 ```sh
-npm run review:accept -- --input private-inputs/<authorized-file> data/drafts/<video-id>--<routine-id>.json < <cc-suite-wrapper.json>
+npm run review:accept -- --input private-inputs/<authorized-file> data/drafts/<video-id>--<routine-id>.json < <cc-suite-wrapper-or-repair-envelope.json>
 ```
 
 The command owns the review record and lifecycle change. Preserve both generated files without hand editing.
@@ -181,7 +187,9 @@ Confirm byte-identical catalog output across two unchanged builds. For local vis
 1. Check the catalog and detail pages at desktop and 390 CSS pixels.
 2. Confirm each card derives its remote YouTube thumbnail only from the validated video ID, retains text on image failure, and creates no tracked thumbnail.
 3. Confirm one approved still per exercise in declared order, existing timestamped demonstration links, and no routine-duration UI.
-4. Use the in-app browser when available. When unavailable, run `opencli doctor`, use one isolated OpenCLI session only after every doctor check passes, inspect console errors, then close the session and preview server.
+4. Use Ego Browser for interactive and visual QA. Run browser operations through `ego-browser nodejs` and use one isolated Ego Browser task space named for the current publication QA.
+5. At both viewports, verify rendered state, test the requested interactions, capture desktop and mobile screenshots, and inspect console errors. Never print cookies, login state, or browser credentials.
+6. After an earlier Ego Browser operation confirms QA is complete, call `completeTaskSpace(task.id, { keep: false })` in a dedicated final Ego Browser operation, verify `done: true`, and close the preview server. If Ego Browser or its task space fails, return `BLOCKED`; use no other browser fallback and do not claim interactive QA passed.
 
 ## 4. Resume and collision rules
 
@@ -192,7 +200,9 @@ Use this artifact-derived routing:
 | Exact source approval only | Evidence acquisition |
 | Authorized evidence | Read-only extraction |
 | Transcript omits visual facts | One Ego Browser observation run under the publication request |
-| Imported unreviewed draft | Qwen evidence review |
+| Imported unreviewed draft | Initial Qwen evidence review |
+| Verified goal-only first rejection | Remove only unsupported goals, re-import the exact pair, and run the final Qwen review |
+| Semantically approved contract-only result | Run at most two prompt-only repairs and deterministically accept the preserved evidence wrapper plus repair envelope |
 | Accepted review plus reviewed draft | Routine promotion |
 | Published routine | Bounded media capture or final verification |
 | Private candidate manifest | Delegated exact-byte media approval |
@@ -202,7 +212,7 @@ Conflicting bytes, identities, or lifecycle states block. Preserve every exact e
 
 ## 5. Permission boundaries
 
-The explicit publication request authorizes local source registration, one official-transcript collection attempt, one observation session when visual facts are needed, read-only extraction, one exact-target Qwen review, deterministic review acceptance, local promotion, one initial media-capture run, at most two named recapture passes, delegated exact-byte approval, and the verification required for that publication. Run those stages without asking Hui for another permission.
+The explicit publication request authorizes local source registration, one official-transcript collection attempt, one observation session when visual facts are needed, read-only extraction, one initial exact-target Qwen review, one goal-only corrective review when the section 3.5 predicate passes, at most two eligible prompt-only contract repairs, deterministic review acceptance, local promotion, one initial media-capture run, at most two named recapture passes, delegated exact-byte approval, and the verification required for that publication. The Qwen boundary is at most two evidence-review calls, at most two contract-repair completions, and an absolute maximum of four Qwen completions. Run those stages without asking Hui for another permission or requirement.
 
 This is operational authorization, not a copyright or licensing claim. It does not authorize another source, a second observation session, a fourth media-capture invocation, video or audio download, retained observation screenshots, commit, push, pull request, merge, or deployment. Keep private inputs, drafts, reviews, generated catalog/media, coverage, test reports, screenshots, and local audit state out of Git staging.
 
@@ -217,7 +227,7 @@ Artifacts:
 - <path and purpose, or none>
 Verification evidence:
 - <command or inspection and result>
-Next requirement: <one concrete requirement, or None for local publication>
+Continuation: <next authorized stage, terminal blocker, or None>
 Git shipping: authorized | not authorized
 Deployment: authorized | not authorized
 ```
@@ -226,4 +236,4 @@ Use `COMPLETE` only when the routine and one exact approved image for every publ
 
 Use `PARTIAL` for a valid published routine whose bounded media or verification stage did not complete. Name the failed gate; do not ask for another permission inside the run.
 
-Use `BLOCKED` for `NEEDS_TRANSCRIPT`, source/evidence, Qwen, validation, collision, permission, browser, or environment failures. Name the last valid boundary and one action that can unblock it. Never label unavailable or unverified work complete.
+Use `BLOCKED` for `NEEDS_TRANSCRIPT`, source/evidence, Qwen, validation, collision, permission, browser, or environment failures. Name the last valid boundary and terminal blocker. Continue every in-scope authorized stage before returning this state; never turn a newly discovered in-scope goal into a requirement question. Never label unavailable or unverified work complete.

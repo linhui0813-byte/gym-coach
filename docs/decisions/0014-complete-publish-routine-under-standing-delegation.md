@@ -1,10 +1,11 @@
 ---
-status: accepted
+status: superseded
 date: 2026-08-24
 decision-makers: Hui
 consulted: Qwen Code through cc-suite; cto
 informed: Project contributors and coding agents
 supersedes: 0012-bind-exercise-stills-by-order.md, 0013-authorize-exact-video-visual-observation.md
+superseded-by: 0016-bound-qwen-reviews-and-contract-repairs.md
 ---
 
 # Complete one publish-routine run under Hui's standing delegation

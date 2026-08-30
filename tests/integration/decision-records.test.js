@@ -6,19 +6,20 @@ const acceptedDecisionFiles = [
   "0001-use-static-vite-client-architecture.md",
   "0002-build-catalog-from-reviewed-json.md",
   "0004-enforce-source-and-embed-security-boundaries.md",
-  "0006-use-qwen-evidence-review-for-routines.md",
   "0007-preserve-source-unknown-prescriptions.md",
   "0008-accept-explicit-publication-without-approval-basis.md",
   "0009-load-youtube-thumbnails-for-routine-cards.md",
-  "0014-complete-publish-routine-under-standing-delegation.md",
-  "0015-publish-static-app-publicly-with-sites.md"
+  "0015-publish-static-app-publicly-with-sites.md",
+  "0016-bound-qwen-reviews-and-contract-repairs.md"
 ];
 const supersededDecisionFiles = [
   "0003-keep-fitness-extraction-read-only.md",
+  "0006-use-qwen-evidence-review-for-routines.md",
   "0010-publish-approved-local-exercise-stills.md",
   "0011-capture-exercise-still-candidates-automatically.md",
   "0012-bind-exercise-stills-by-order.md",
-  "0013-authorize-exact-video-visual-observation.md"
+  "0013-authorize-exact-video-visual-observation.md",
+  "0014-complete-publish-routine-under-standing-delegation.md"
 ];
 const proposedDecisionFiles = [
   "0005-capture-official-youtube-transcripts-with-ego-browser.md"
@@ -90,7 +91,7 @@ describe("architecture decision record policy", () => {
     for (const file of acceptedDecisionFiles) {
       const record = await readFile(`docs/decisions/${file}`, "utf8");
       expect(record).toContain("status: accepted");
-      expect(record).toMatch(/date: 2026-08-(21|22|23|24|27)/);
+      expect(record).toMatch(/date: 2026-08-(21|22|23|24|27|30)/);
       expect(record).toContain("decision-makers: Hui");
       expect(record).toContain("## Context and Problem Statement");
       expect(record).toContain("## Considered Options");
@@ -113,17 +114,39 @@ describe("architecture decision record policy", () => {
       .toContain("superseded-by: 0014-complete-publish-routine-under-standing-delegation.md");
     expect(await readFile("docs/decisions/0013-authorize-exact-video-visual-observation.md", "utf8"))
       .toContain("superseded-by: 0014-complete-publish-routine-under-standing-delegation.md");
+    expect(await readFile("docs/decisions/0006-use-qwen-evidence-review-for-routines.md", "utf8"))
+      .toContain("superseded-by: 0016-bound-qwen-reviews-and-contract-repairs.md");
+    expect(await readFile("docs/decisions/0014-complete-publish-routine-under-standing-delegation.md", "utf8"))
+      .toContain("superseded-by: 0016-bound-qwen-reviews-and-contract-repairs.md");
 
     const qwenDecision = await readFile(
       "docs/decisions/0006-use-qwen-evidence-review-for-routines.md",
       "utf8"
     );
     expect(qwenDecision).toContain("No human routine review is required");
+    expect(qwenDecision).toContain("status: superseded");
     expect(qwenDecision).toContain("Qwen through cc-suite");
     expect(qwenDecision).toContain("fails closed");
     expect(qwenDecision).toContain("deterministic promotion");
     expect(qwenDecision).toContain("supersedes: 0003-keep-fitness-extraction-read-only.md");
     expect(qwenDecision).not.toContain("supersedes: 0002-build-catalog-from-reviewed-json.md");
+
+    const boundedQwenDecision = await readFile(
+      "docs/decisions/0016-bound-qwen-reviews-and-contract-repairs.md",
+      "utf8"
+    );
+    expect(boundedQwenDecision).toContain("status: accepted");
+    expect(boundedQwenDecision).toContain("decision-makers: Hui");
+    expect(boundedQwenDecision).toContain("consulted: Qwen Code through cc-suite; cto");
+    expect(boundedQwenDecision).toContain(
+      "supersedes: 0006-use-qwen-evidence-review-for-routines.md, 0014-complete-publish-routine-under-standing-delegation.md"
+    );
+    expect(boundedQwenDecision).toContain("at most two evidence-review calls");
+    expect(boundedQwenDecision).toContain("at most two contract-repair completions");
+    expect(boundedQwenDecision).toContain("absolute maximum of four Qwen completions");
+    expect(boundedQwenDecision).toContain("identical failure signature");
+    expect(boundedQwenDecision).toContain("semantic delta");
+    expect(boundedQwenDecision).toContain("no human reviewer fallback");
 
     const sourceUnknownDecision = await readFile(
       "docs/decisions/0007-preserve-source-unknown-prescriptions.md",
@@ -219,7 +242,10 @@ describe("architecture decision record policy", () => {
       "docs/decisions/0014-complete-publish-routine-under-standing-delegation.md",
       "utf8"
     );
-    expect(standingDelegationDecision).toContain("status: accepted");
+    expect(standingDelegationDecision).toContain("status: superseded");
+    expect(standingDelegationDecision).toContain(
+      "superseded-by: 0016-bound-qwen-reviews-and-contract-repairs.md"
+    );
     expect(standingDelegationDecision).toContain("decision-makers: Hui");
     expect(standingDelegationDecision).toContain(
       "one complete local publication run without later permission questions"
@@ -236,6 +262,20 @@ describe("architecture decision record policy", () => {
     expect(standingDelegationDecision).toContain("exactly one read-only Qwen review");
     expect(standingDelegationDecision).toContain(
       "commit, push, pull request, merge, and deployment remain separately unauthorized"
+    );
+
+    const boundedQwenDecisionAgain = await readFile(
+      "docs/decisions/0016-bound-qwen-reviews-and-contract-repairs.md",
+      "utf8"
+    );
+    expect(boundedQwenDecisionAgain).toContain("status: accepted");
+    expect(boundedQwenDecisionAgain).toContain("decision-makers: Hui");
+    expect(boundedQwenDecisionAgain).toContain("`goals: []`");
+    expect(boundedQwenDecisionAgain).toContain("one goal-only corrected review");
+    expect(boundedQwenDecisionAgain).toContain("at most two evidence-review calls");
+    expect(boundedQwenDecisionAgain).toContain("at most two contract-repair completions");
+    expect(boundedQwenDecisionAgain).toContain(
+      "commit, push, pull request, merge, and deployment require separate authority"
     );
 
     const publicHostingDecision = await readFile(
