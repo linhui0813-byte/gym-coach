@@ -1,0 +1,196 @@
+{
+  "blocks": [
+    {
+      "durationSeconds": 1080,
+      "exercises": [
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 220,
+            "startSeconds": 95
+          },
+          "name": "Machine Rear-Delt Fly",
+          "notes": "Face the machine with the chest against the pad; move the handles from in front of the body out to the sides.",
+          "order": 1,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 430,
+            "startSeconds": 230
+          },
+          "name": "Seated Bent-Over Dumbbell Reverse Fly",
+          "notes": "Sit and lean forward over the thighs; raise the dumbbells out to the sides.",
+          "order": 2,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 840,
+            "startSeconds": 465
+          },
+          "name": "Standing Dumbbell Lateral Raise",
+          "notes": "Stand with dumbbells at the sides and elbows slightly bent; lift them upward and outward to about shoulder height. A spotter assists some late repetitions.",
+          "order": 3,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 1175,
+            "startSeconds": 925
+          },
+          "name": "Dual-Cable Front Raise",
+          "notes": "Stand between low cable pulleys holding separate handles; lift them forward to about shoulder height with arms mostly extended, then lower.",
+          "order": 4,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        }
+      ],
+      "format": "other",
+      "formatConfig": {
+        "description": "Four ordered shoulder movements with no stable grouping or numeric prescription.",
+        "kind": "other"
+      },
+      "name": "Shoulder Work",
+      "order": 1,
+      "phase": "main",
+      "repeatCount": null,
+      "restBetweenRoundsSeconds": null
+    },
+    {
+      "durationSeconds": 514,
+      "exercises": [
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 1490,
+            "startSeconds": 1185
+          },
+          "name": "Seated Machine Chest Fly",
+          "notes": "Sit in the machine with the handles wide; bring them together in front of the chest, then return them outward.",
+          "order": 1,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 1699,
+            "startSeconds": 1495
+          },
+          "name": "Incline Plate-Loaded Chest Press",
+          "notes": "Sit reclined in the plate-loaded machine; press the handles upward and forward from chest level, then lower.",
+          "order": 2,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        }
+      ],
+      "format": "other",
+      "formatConfig": {
+        "description": "Two ordered chest machine movements with no stated sets, repetitions, or rest prescription.",
+        "kind": "other"
+      },
+      "name": "Chest Work",
+      "order": 2,
+      "phase": "main",
+      "repeatCount": null,
+      "restBetweenRoundsSeconds": null
+    }
+  ],
+  "difficulty": {
+    "basis": "reviewer_rubric",
+    "level": "intermediate",
+    "notes": "Six movements use dumbbells, cables, and machines; exact loads and training volume are not provided."
+  },
+  "durationMinutes": 27,
+  "equipment": [
+    "dumbbell",
+    "cable-machine",
+    "plate-loaded-machine"
+  ],
+  "goals": [],
+  "id": "shoulder-chest-olympia-prep",
+  "muscleGroups": [
+    "shoulders",
+    "chest"
+  ],
+  "provenance": {
+    "extractedAt": "2026-08-29T16:05:03Z",
+    "extractorVersion": "routine-extractor-v1",
+    "inputSha256": "22a9c2929940851777ce2d1a3d121de9d4a58ad864f1d63004ee1d1f5db3237b",
+    "inputType": "manual_observation",
+    "warnings": [
+      "No stable target sets, repetitions, rounds, or rest intervals are stated or displayed; all related numeric fields remain null.",
+      "Difficulty is reviewer-rubric based because the observation does not state a difficulty level or complete training volume."
+    ]
+  },
+  "review": {
+    "availabilityWarningAcknowledged": false,
+    "notes": "Qwen evidence review qwen-review-session-6e29b20c-d231-4694-bac8-18d814b9c2bb approved this draft against the authorized input.",
+    "reviewedAt": "2026-08-30T02:38:14.379Z",
+    "reviewedBy": "Qwen through cc-suite",
+    "sourceMatch": "verified"
+  },
+  "schemaVersion": 2,
+  "source": {
+    "availability": "available",
+    "channelName": "Matt Greggo",
+    "checkedAt": "2026-08-30",
+    "platform": "youtube",
+    "url": "https://www.youtube.com/watch?v=ruuReFvE72M",
+    "videoId": "ruuReFvE72M",
+    "videoTitle": "TRAINING w/ RAMON DINO & DEREK | MR OLYMPIA PREP"
+  },
+  "status": "published",
+  "summary": "An ordered shoulder-focused push session with four shoulder movements followed by two chest machine movements.",
+  "title": "Shoulder and Chest Olympia Prep Session",
+  "workoutType": "upper-body"
+}

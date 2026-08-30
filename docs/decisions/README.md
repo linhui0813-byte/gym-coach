@@ -47,7 +47,7 @@ Keep at most three proposed ADRs awaiting review. Do not store transcripts, cred
 | [0003](0003-keep-fitness-extraction-read-only.md) | superseded | Keep fitness extraction read-only and draft-only |
 | [0004](0004-enforce-source-and-embed-security-boundaries.md) | accepted | Enforce source, rendering, and embed security boundaries |
 | [0005](0005-capture-official-youtube-transcripts-with-ego-browser.md) | proposed | Capture official YouTube transcripts with Ego Browser |
-| [0006](0006-use-qwen-evidence-review-for-routines.md) | accepted | Use fail-closed Qwen evidence review instead of mandatory human routine review |
+| [0006](0006-use-qwen-evidence-review-for-routines.md) | superseded | Use fail-closed Qwen evidence review instead of mandatory human routine review |
 | [0007](0007-preserve-source-unknown-prescriptions.md) | accepted | Preserve source-unknown target repetitions and sets as blank values |
 | [0008](0008-accept-explicit-publication-without-approval-basis.md) | accepted | Accept an exact publication instruction without an approval-basis field |
 | [0009](0009-load-youtube-thumbnails-for-routine-cards.md) | accepted | Load unmodified YouTube thumbnails for routine cards |
@@ -55,8 +55,9 @@ Keep at most three proposed ADRs awaiting review. Do not store transcripts, cred
 | [0011](0011-capture-exercise-still-candidates-automatically.md) | superseded | Capture exercise-still candidates automatically from the official YouTube embed |
 | [0012](0012-bind-exercise-stills-by-order.md) | superseded | Bind exercise stills to exercises by routine order without publication timestamps |
 | [0013](0013-authorize-exact-video-visual-observation.md) | superseded | Authorize one exact-video visual observation as private evidence |
-| [0014](0014-complete-publish-routine-under-standing-delegation.md) | accepted | Complete one publish-routine run under Hui's standing delegation |
+| [0014](0014-complete-publish-routine-under-standing-delegation.md) | superseded | Complete one publish-routine run under Hui's standing delegation |
 | [0015](0015-publish-static-app-publicly-with-sites.md) | accepted | Publish the static app publicly with Sites and a custom domain |
+| [0016](0016-bound-qwen-reviews-and-contract-repairs.md) | accepted | Bound Qwen evidence reviews and contract-only repairs |
 
 ## Future decision triggers
 

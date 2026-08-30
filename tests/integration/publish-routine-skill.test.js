@@ -142,8 +142,19 @@ describe("publish-routine skill contract", () => {
     expect(skill).toContain("one authorized private input");
     expect(skill).toContain("NEEDS_TRANSCRIPT");
     expect(skill).toContain("exactly the authorized input and imported draft");
-    expect(skill).toContain("one read-only Qwen review");
-    expect(skill).toContain("no automatic retry or human fallback");
+    expect(skill).toContain("one initial read-only Qwen review");
+    expect(skill).toContain("one goal-only corrective review");
+    expect(skill).toContain("at most two evidence-review calls");
+    expect(skill).toContain("at most two contract-repair completions");
+    expect(skill).toContain("absolute maximum of four Qwen completions");
+    expect(skill).toContain("prompt-only");
+    expect(skill).toContain("identical failure signature");
+    expect(skill).toContain("semantic delta");
+    expect(skill).toContain("no human fallback");
+    expect(skill).toContain(
+      "part of the current authorized run, not a new requirement"
+    );
+    expect(skill).toContain("Continue the workflow without asking Hui for another requirement");
     expect(skill).toContain("one complete local publication run without later permission questions");
     expect(skill).toContain("one initial media-capture run and at most two named recapture passes");
     expect(skill).toContain('approvalMode: "delegated_cto"');
@@ -225,17 +236,28 @@ describe("publish-routine skill contract", () => {
       "Last completed stage",
       "Artifacts",
       "Verification evidence",
-      "Next requirement"
+      "Continuation"
     ]) {
       expect(skill).toContain(field);
     }
+    expect(skill).not.toContain("Next requirement");
     expect(skill).toContain("one exact approved image for every published exercise");
     expect(skill).toContain("npm run test:unit:coverage");
     expect(skill).toContain("npm run test:integration:coverage");
     expect(skill).toContain("npm run test:e2e");
     expect(skill).toContain("desktop and 390 CSS pixels");
-    expect(skill).toContain("OpenCLI");
-    expect(skill).toContain("opencli doctor");
+    expect(skill).toContain("Use Ego Browser for interactive and visual QA");
+    expect(skill).toContain("one isolated Ego Browser task space");
+    expect(skill).toContain("test the requested interactions");
+    expect(skill).toContain("capture desktop and mobile screenshots");
+    expect(skill).toContain("inspect console errors");
+    expect(skill).toContain("completeTaskSpace(task.id, { keep: false })");
+    expect(skill).toContain("dedicated final Ego Browser operation");
+    expect(skill).toContain("close the preview server");
+    expect(skill).toContain("return `BLOCKED`");
+    expect(skill).not.toContain("in-app browser");
+    expect(skill).not.toContain("OpenCLI");
+    expect(skill).not.toContain("opencli doctor");
 
     const partialLine = workflow.split("\n").find((line) => line.startsWith("* `PARTIAL`:"));
     const blockedLine = workflow.split("\n").find((line) => line.startsWith("* `BLOCKED`:"));

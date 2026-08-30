@@ -129,6 +129,69 @@ function qwenWrapper(candidate, overrides = {}) {
   };
 }
 
+function qwenV2Wrapper(candidate, overrides = {}) {
+  const wrapper = qwenWrapper(candidate);
+  const result = JSON.parse(wrapper.rawOutput);
+  result.reviewSchemaVersion = 2;
+  result.exerciseChecks = result.exerciseChecks.map(({ order: _order, ...check }) => check);
+  Object.assign(result, overrides.result);
+  return {
+    ...wrapper,
+    rawOutput: JSON.stringify(result),
+    ...overrides.wrapper
+  };
+}
+
+function promptOnlyRepairWrapper(result, jobId = "qwen-contract-repair-test-job") {
+  return {
+    jobId,
+    status: "completed",
+    rawOutput: JSON.stringify(result),
+    attempts: [
+      {
+        attempt: 1,
+        purpose: "review",
+        outcome: "completed",
+        advertisedTools: [],
+        toolBoundaryVerified: true,
+        toolCalls: []
+      }
+    ],
+    targetsVerified: true
+  };
+}
+
+function contractRepairEnvelope(evidenceReview, repairAttempts) {
+  return {
+    contractRepairSchemaVersion: 1,
+    evidenceReview,
+    repairAttempts
+  };
+}
+
+function repeatedBlockOrderCandidate(overrides = {}) {
+  const base = routineFixture(overrides);
+  const firstBlock = base.blocks[0];
+  return {
+    ...base,
+    blocks: [
+      firstBlock,
+      {
+        ...structuredClone(firstBlock),
+        order: 2,
+        name: "Second block",
+        exercises: [
+          {
+            ...structuredClone(firstBlock.exercises[0]),
+            order: 1,
+            name: "Reverse lunge"
+          }
+        ]
+      }
+    ]
+  };
+}
+
 async function writeDraft(rootDir, candidate) {
   const draftPath = join(rootDir, "data", "drafts", `${VIDEO_ID}--${candidate.id}.json`);
   await writeFile(draftPath, JSON.stringify(candidate, null, 2));
@@ -136,6 +199,37 @@ async function writeDraft(rootDir, candidate) {
 }
 
 describe("Qwen routine review gate", () => {
+  it("accepts a schema-version-2 evidence result without model-authored exercise order", async () => {
+    const { rootDir, inputPath } = await workspace();
+    const inputSha256 = createHash("sha256").update(INPUT_TEXT).digest("hex");
+    const candidate = repeatedBlockOrderCandidate({ id: "qwen-v2", inputSha256 });
+    const draftPath = await writeDraft(rootDir, candidate);
+
+    const accepted = await pipeline.acceptQwenReview({
+      rootDir,
+      draftPath,
+      inputPath,
+      wrapperText: JSON.stringify(qwenV2Wrapper(candidate)),
+      reviewedAt: "2026-08-30T10:30:00+08:00"
+    });
+    const reviewPath = join(rootDir, accepted.reviewRelativePath);
+    const reviewRecord = JSON.parse(await readFile(reviewPath, "utf8"));
+
+    expect(reviewRecord.reviewSchemaVersion).toBe(2);
+    expect(reviewRecord.exerciseChecks).toEqual([
+      expect.objectContaining({ name: "Goblet squat", status: "supported" }),
+      expect.objectContaining({ name: "Reverse lunge", status: "supported" })
+    ]);
+    expect(reviewRecord.exerciseChecks.every((check) => !("order" in check))).toBe(true);
+
+    await expect(pipeline.promoteRoutine({
+      rootDir,
+      draftPath,
+      inputPath,
+      reviewPath
+    })).resolves.toMatchObject({ relativePath: "data/routines/qwen-v2.json" });
+  });
+
   it("records a completed Qwen approval and promotes without human review", async () => {
     expect(typeof pipeline.acceptQwenReview).toBe("function");
     if (typeof pipeline.acceptQwenReview !== "function") return;
@@ -186,6 +280,170 @@ describe("Qwen routine review gate", () => {
     const published = JSON.parse(await readFile(join(rootDir, promoted.relativePath), "utf8"));
     expect(published.status).toBe("published");
     expect(published.review.reviewedBy).toBe("Qwen through cc-suite");
+  });
+
+  it("accepts one prompt-only contract repair without changing evidence semantics", async () => {
+    const { rootDir, inputPath } = await workspace();
+    const inputSha256 = createHash("sha256").update(INPUT_TEXT).digest("hex");
+    const candidate = repeatedBlockOrderCandidate({ id: "contract-repaired", inputSha256 });
+    const draftPath = await writeDraft(rootDir, candidate);
+    const evidenceReview = qwenWrapper(candidate);
+    evidenceReview.jobId = "qwen-evidence-order-mismatch";
+    const evidenceResult = JSON.parse(evidenceReview.rawOutput);
+    evidenceResult.exerciseChecks[1].order = 2;
+    evidenceReview.rawOutput = JSON.stringify(evidenceResult);
+    const repairedResult = JSON.parse(qwenV2Wrapper(candidate).rawOutput);
+    const repair = promptOnlyRepairWrapper(repairedResult, "qwen-contract-repair-1");
+
+    const accepted = await pipeline.acceptQwenReview({
+      rootDir,
+      draftPath,
+      inputPath,
+      wrapperText: JSON.stringify(contractRepairEnvelope(evidenceReview, [repair])),
+      reviewedAt: "2026-08-30T10:31:00+08:00"
+    });
+    const reviewPath = join(rootDir, accepted.reviewRelativePath);
+    const reviewRecord = JSON.parse(await readFile(reviewPath, "utf8"));
+
+    expect(reviewRecord).toMatchObject({
+      reviewSchemaVersion: 2,
+      jobId: "qwen-evidence-order-mismatch",
+      contractRepair: {
+        schemaVersion: 1,
+        repairJobIds: ["qwen-contract-repair-1"],
+        failureSignatures: ["exerciseChecks[1].order:mismatch"]
+      }
+    });
+    expect(reviewRecord.exerciseChecks.every((check) => !("order" in check))).toBe(true);
+    await expect(pipeline.promoteRoutine({
+      rootDir,
+      draftPath,
+      inputPath,
+      reviewPath
+    })).resolves.toMatchObject({ relativePath: "data/routines/contract-repaired.json" });
+  });
+
+  it("rejects contract repair for semantic rejection, tool use, or semantic drift", async () => {
+    const cases = [
+      {
+        name: "semantic rejection",
+        changeEvidence(result) {
+          result.verdict = "reject";
+          result.checks.routineMetadata = "unsupported";
+          result.blockedReasons = ["Unsupported goal."];
+        },
+        changeRepair() {},
+        error: "QWEN_REPAIR_INELIGIBLE"
+      },
+      {
+        name: "repair tool use",
+        changeEvidence(result) {
+          result.exerciseChecks[1].order = 2;
+        },
+        changeRepair(_result, wrapper) {
+          wrapper.attempts[0].toolCalls = [{ name: "read_file", path: "README.md" }];
+        },
+        error: "QWEN_REPAIR_INVALID: repair attempts must be prompt-only with zero tool calls"
+      },
+      {
+        name: "repair tool advertisement",
+        changeEvidence(result) {
+          result.exerciseChecks[1].order = 2;
+        },
+        changeRepair(_result, wrapper) {
+          wrapper.attempts[0].advertisedTools = ["read_file"];
+        },
+        error: "QWEN_REPAIR_INVALID: repair attempts must be prompt-only with zero tools"
+      },
+      {
+        name: "semantic drift",
+        changeEvidence(result) {
+          result.exerciseChecks[1].order = 2;
+        },
+        changeRepair(result) {
+          result.exerciseChecks[1].note = "Changed evidence claim.";
+        },
+        error: "QWEN_REPAIR_SEMANTIC_DELTA"
+      }
+    ];
+
+    for (const repairCase of cases) {
+      const { rootDir, inputPath } = await workspace();
+      const inputSha256 = createHash("sha256").update(INPUT_TEXT).digest("hex");
+      const candidate = repeatedBlockOrderCandidate({
+        id: `repair-${repairCase.name.replaceAll(" ", "-")}`,
+        inputSha256
+      });
+      const draftPath = await writeDraft(rootDir, candidate);
+      const originalDraftBytes = await readFile(draftPath);
+      const evidenceReview = qwenWrapper(candidate);
+      const evidenceResult = JSON.parse(evidenceReview.rawOutput);
+      repairCase.changeEvidence(evidenceResult);
+      evidenceReview.rawOutput = JSON.stringify(evidenceResult);
+      const repairedResult = JSON.parse(qwenV2Wrapper(candidate).rawOutput);
+      const repair = promptOnlyRepairWrapper(repairedResult);
+      repairCase.changeRepair(repairedResult, repair);
+      repair.rawOutput = JSON.stringify(repairedResult);
+
+      await expect(pipeline.acceptQwenReview({
+        rootDir,
+        draftPath,
+        inputPath,
+        wrapperText: JSON.stringify(contractRepairEnvelope(evidenceReview, [repair])),
+        reviewedAt: "2026-08-30T10:32:00+08:00"
+      })).rejects.toThrow(repairCase.error);
+
+      expect(await readFile(draftPath)).toEqual(originalDraftBytes);
+      await expect(readFile(
+        join(rootDir, "data", "reviews", `${VIDEO_ID}--${candidate.id}.json`)
+      )).rejects.toMatchObject({ code: "ENOENT" });
+    }
+  });
+
+  it("enforces the repair-attempt cap and stops on an identical failure signature", async () => {
+    const variants = [
+      {
+        name: "three-attempt-cap",
+        repairAttempts(candidate) {
+          const repairedResult = JSON.parse(qwenV2Wrapper(candidate).rawOutput);
+          return [1, 2, 3].map((attempt) =>
+            promptOnlyRepairWrapper(repairedResult, `qwen-contract-repair-${attempt}`)
+          );
+        },
+        error: "QWEN_REPAIR_LIMIT: at most two contract repair attempts are allowed"
+      },
+      {
+        name: "repeated-signature",
+        repairAttempts(candidate) {
+          const repeatedResult = JSON.parse(qwenWrapper(candidate).rawOutput);
+          repeatedResult.exerciseChecks[1].order = 2;
+          return [promptOnlyRepairWrapper(repeatedResult, "qwen-contract-repair-repeat")];
+        },
+        error: "QWEN_REPAIR_REPEATED_FAILURE: exerciseChecks[1].order:mismatch"
+      }
+    ];
+
+    for (const variant of variants) {
+      const { rootDir, inputPath } = await workspace();
+      const inputSha256 = createHash("sha256").update(INPUT_TEXT).digest("hex");
+      const candidate = repeatedBlockOrderCandidate({ id: variant.name, inputSha256 });
+      const draftPath = await writeDraft(rootDir, candidate);
+      const evidenceReview = qwenWrapper(candidate);
+      const evidenceResult = JSON.parse(evidenceReview.rawOutput);
+      evidenceResult.exerciseChecks[1].order = 2;
+      evidenceReview.rawOutput = JSON.stringify(evidenceResult);
+
+      await expect(pipeline.acceptQwenReview({
+        rootDir,
+        draftPath,
+        inputPath,
+        wrapperText: JSON.stringify(contractRepairEnvelope(
+          evidenceReview,
+          variant.repairAttempts(candidate)
+        )),
+        reviewedAt: "2026-08-30T10:33:00+08:00"
+      })).rejects.toThrow(variant.error);
+    }
   });
 
   it("accepts a non-empty Qwen summary without a maximum length", async () => {

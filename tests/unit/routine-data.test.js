@@ -120,6 +120,21 @@ describe("routine data contract", () => {
     ).toEqual(missingRepetitions);
   });
 
+  it("accepts source-unknown goals without weakening other required tag lists", () => {
+    const sourceUnknownGoal = routineFixture();
+    sourceUnknownGoal.goals = [];
+
+    expect(validateRoutine(sourceUnknownGoal)).toEqual(sourceUnknownGoal);
+
+    const missingMuscleGroups = routineFixture();
+    missingMuscleGroups.muscleGroups = [];
+    expect(() => validateRoutine(missingMuscleGroups)).toThrow(/SCHEMA_INVALID: muscleGroups/);
+
+    const missingEquipment = routineFixture();
+    missingEquipment.equipment = [];
+    expect(() => validateRoutine(missingEquipment)).toThrow(/SCHEMA_INVALID: equipment/);
+  });
+
   it("fails each strict envelope guard with a stable error", () => {
     const valid = extractionEnvelope();
     const cases = [

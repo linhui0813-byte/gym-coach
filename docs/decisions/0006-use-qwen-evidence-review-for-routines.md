@@ -1,10 +1,11 @@
 ---
-status: accepted
+status: superseded
 date: 2026-08-21
 decision-makers: Hui
 consulted: cto
 informed: Project contributors and coding agents
 supersedes: 0003-keep-fitness-extraction-read-only.md
+superseded-by: 0016-bound-qwen-reviews-and-contract-repairs.md
 ---
 
 # Use Qwen evidence review for routines

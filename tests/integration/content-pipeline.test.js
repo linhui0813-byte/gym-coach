@@ -247,6 +247,27 @@ describe("content pipeline", () => {
     });
   });
 
+  it("promotes a Qwen-supported routine whose authorized source states no training goal", async () => {
+    const { rootDir, inputPath } = await workspace();
+    const inputSha256 = createHash("sha256").update(INPUT_TEXT).digest("hex");
+    const candidate = routineFixture({ id: "source-unknown-goal", inputSha256 });
+    candidate.goals = [];
+    candidate.provenance.warnings.push(
+      "The authorized input states no training goal, so the goals list remains empty."
+    );
+    const { draftPath, reviewPath } = await acceptCandidate({
+      rootDir,
+      inputPath,
+      candidate
+    });
+
+    const result = await promoteRoutine({ rootDir, draftPath, inputPath, reviewPath });
+    const published = JSON.parse(await readFile(join(rootDir, result.relativePath), "utf8"));
+
+    expect(result.relativePath).toBe("data/routines/source-unknown-goal.json");
+    expect(published.goals).toEqual([]);
+  });
+
   it("rejects promotion when the recomputed authorized input hash differs", async () => {
     const { rootDir, inputPath } = await workspace();
     const inputSha256 = createHash("sha256").update(INPUT_TEXT).digest("hex");

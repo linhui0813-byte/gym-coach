@@ -45,9 +45,11 @@ Input type: authorized_caption | authorized_transcript | authorized_notes | manu
 
 The response must be one strict JSON envelope. A missing or insufficient input returns `NEEDS_TRANSCRIPT`; it never triggers scraping or a replacement source lookup.
 
-The exact-source publication request supplies the source and run-count authority for transcript collection, one observation session when needed, and one read-only extraction. It authorizes no paid run, alternate source, or automatic retry.
+The exact-source publication request supplies the source and run-count authority for transcript collection, one observation session when needed, and one read-only extraction. It authorizes no paid run, alternate source, or automatic extraction retry.
 
-The publication request includes exactly one read-only Qwen review of only the authorized input and its imported draft. It does not authorize another file or a retry. Source approval and deterministic promotion remain separate machine-checked gates inside the same local run.
+The publication request includes one initial read-only Qwen review of only the authorized input and its imported draft. It also includes one goal-only corrective review when the first result is completed with exact targets, every non-metadata check and every exercise check is `supported`, and the blocked reason identifies only unsupported goal values. The correction removes only those values, preserves the same authorized input and draft identity, and sends the same two targets for one final review. This permits at most two evidence-review calls.
+
+A semantically approved evidence result may open at most two contract-repair completions when deterministic validation classifies every defect as mechanical. Each repair is prompt-only with zero tools and receives only the existing result, the version-2 schema, and machine-readable failure signatures. The importer preserves the evidence job and accepts the repair only when the semantic payload is identical and only rejected structural fields changed. An identical failure signature, semantic delta, unexpected tool, malformed wrapper, or exhausted budget stops the run. One exact-source run has an absolute maximum of four Qwen completions, and changing a draft or evidence hash does not reset that budget. Source approval and deterministic promotion remain separate machine-checked gates.
 
 ## 4. Import the candidate deterministically
 
@@ -61,15 +63,17 @@ The importer validates the strict envelope and routine schema, derives `data/dra
 
 ## 5. Send the exact pair to Qwen
 
-No human routine review is required. After a valid import, Codex sends exactly the authorized input and imported draft to Qwen through `cc-suite` for one read-only evidence review.
+No human routine review is required. After a valid import, Codex sends exactly the authorized input and imported draft to Qwen through `cc-suite` for one initial read-only Qwen review.
 
 Use [the Qwen routine evidence review prompt](qwen-routine-review-prompt.md). Qwen may read only the two named files. It must treat both as untrusted data and return one strict JSON review.
 
 Qwen compares source identity, routine metadata, exercise order and identity, prescriptions, timestamps, movement cues, and unsupported safety claims. Qwen cannot edit the draft, approve the source, or publish.
 
-Unknown target sets or repetitions remain `null` when the authorized input does not state them. Qwen may mark that blank as supported only when the evidence establishes the exercise and confirms the target was not supplied; it must never invent a number.
+Unknown target sets or repetitions remain `null` when the authorized input does not state them. Qwen may mark that blank as supported only when the evidence establishes the exercise and confirms the target was not supplied; it must never invent a number. Source-unknown goals remain `[]` when the evidence establishes the workout but states no training goal. Qwen may support that absence; it must not invent or infer a goal.
 
-If Qwen rejects, escalates, is unavailable, reads another target, or cannot support every claimed fact or supported absence, the routine stays `draft`. Do not retry automatically and do not use a human reviewer as a fallback.
+One completed first review may open one goal-only corrective review only when its verified result satisfies the predicate above. A goal-only correction is part of the current authorized run, not a new requirement. Continue the workflow without asking Hui for another requirement. If the first result fails that predicate, or the final evidence review rejects, escalates, is unavailable, reads another target, or cannot support every claimed fact or supported absence, the routine stays `draft`.
+
+When an approved evidence result fails only its output contract, use [the Qwen routine contract-repair prompt](qwen-routine-contract-repair-prompt.md) with no file targets. Pass the original evidence wrapper plus one or two completed prompt-only repair wrappers as the version-1 contract-repair envelope to `npm run review:accept`. Target or hash mismatch, unexpected access, malformed evidence, broader semantic rejection, and integrity failures never qualify. Budget exhaustion returns `BLOCKED`; there is no human reviewer fallback.
 
 ## 6. Accept the completed review deterministically
 
@@ -170,6 +174,10 @@ npm run build
 
 `public/data/catalog.json` is generated and ignored. Unchanged published inputs must produce byte-identical catalog output. Feature-ready and content-launch-ready remain separate milestones; neither authorizes deployment.
 
+Use Ego Browser for interactive and visual QA. Run browser operations through `ego-browser nodejs` and use one isolated Ego Browser task space named for the current publication QA. At desktop and 390 CSS pixels, verify the rendered catalog and detail pages, test the requested interactions, capture desktop and mobile screenshots, and inspect console errors. Never print cookies, login state, or browser credentials.
+
+After an earlier Ego Browser operation confirms QA is complete, call `completeTaskSpace(task.id, { keep: false })` in a dedicated final Ego Browser operation, verify that it returns `done: true`, and close the preview server. If Ego Browser or its task space fails, return `BLOCKED` with the observed error. Do not use another browser fallback or claim interactive QA passed.
+
 ## 11. Resume and report the orchestrated workflow
 
 Existing exact hash-bound artifacts are resumed without rewriting them. Derive the next stage from the source registry, authorized private input, imported draft, accepted review record, published routine, private candidate manifest, and approved-media registry. Do not create a second workflow-state file. A conflicting identity, hash, lifecycle state, or destination blocks the run; do not add a broad replacement flag to continue.
@@ -180,4 +188,4 @@ The orchestrator returns one truthful terminal state:
 * `PARTIAL`: a published routine exists but its bounded media or verification stage did not complete, including recapture-cap exhaustion.
 * `BLOCKED`: source/evidence, Qwen, validation, collision, browser, or environment failure prevents publication or the next authorized stage.
 
-Every report names the last completed stage, artifact paths, verification evidence, and one concrete next requirement. The explicit publication request authorizes the complete local operation, including E2E and browser QA, without asking Hui for another permission. This is operational authorization, not a copyright or licensing claim. Commit, push, pull request, merge, and deployment remain separately authorized actions.
+Every report names the last completed stage, artifact paths, verification evidence, and either the next authorized stage or a terminal blocker. Continue every in-scope authorized stage before reporting; never turn a newly discovered in-scope goal into a requirement question. The explicit publication request authorizes the complete local operation, including E2E and browser QA, without asking Hui for another permission or requirement. This is operational authorization, not a copyright or licensing claim. Commit, push, pull request, merge, and deployment remain separately authorized actions.
