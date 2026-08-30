@@ -56,8 +56,9 @@ Keep at most three proposed ADRs awaiting review. Do not store transcripts, cred
 | [0012](0012-bind-exercise-stills-by-order.md) | superseded | Bind exercise stills to exercises by routine order without publication timestamps |
 | [0013](0013-authorize-exact-video-visual-observation.md) | superseded | Authorize one exact-video visual observation as private evidence |
 | [0014](0014-complete-publish-routine-under-standing-delegation.md) | superseded | Complete one publish-routine run under Hui's standing delegation |
-| [0015](0015-publish-static-app-publicly-with-sites.md) | accepted | Publish the static app publicly with Sites and a custom domain |
+| [0015](0015-publish-static-app-publicly-with-sites.md) | superseded | Publish the static app publicly with Sites and a custom domain |
 | [0016](0016-bound-qwen-reviews-and-contract-repairs.md) | accepted | Bound Qwen evidence reviews and contract-only repairs |
+| [0017](0017-publish-static-app-with-cloudflare-pages.md) | accepted | Publish the static app with Cloudflare Pages Git integration |
 
 ## Future decision triggers
 

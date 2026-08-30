@@ -1,9 +1,10 @@
 ---
-status: accepted
+status: superseded
 date: 2026-08-27
 decision-makers: Hui
 consulted: Qwen Code through cc-suite; cto
 informed: Project contributors and coding agents
+superseded-by: 0017-publish-static-app-with-cloudflare-pages.md
 ---
 
 # Publish the static app publicly with Sites and a custom domain

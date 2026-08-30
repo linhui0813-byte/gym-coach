@@ -9,8 +9,8 @@ const acceptedDecisionFiles = [
   "0007-preserve-source-unknown-prescriptions.md",
   "0008-accept-explicit-publication-without-approval-basis.md",
   "0009-load-youtube-thumbnails-for-routine-cards.md",
-  "0015-publish-static-app-publicly-with-sites.md",
-  "0016-bound-qwen-reviews-and-contract-repairs.md"
+  "0016-bound-qwen-reviews-and-contract-repairs.md",
+  "0017-publish-static-app-with-cloudflare-pages.md"
 ];
 const supersededDecisionFiles = [
   "0003-keep-fitness-extraction-read-only.md",
@@ -19,7 +19,8 @@ const supersededDecisionFiles = [
   "0011-capture-exercise-still-candidates-automatically.md",
   "0012-bind-exercise-stills-by-order.md",
   "0013-authorize-exact-video-visual-observation.md",
-  "0014-complete-publish-routine-under-standing-delegation.md"
+  "0014-complete-publish-routine-under-standing-delegation.md",
+  "0015-publish-static-app-publicly-with-sites.md"
 ];
 const proposedDecisionFiles = [
   "0005-capture-official-youtube-transcripts-with-ego-browser.md"
@@ -282,7 +283,10 @@ describe("architecture decision record policy", () => {
       "docs/decisions/0015-publish-static-app-publicly-with-sites.md",
       "utf8"
     );
-    expect(publicHostingDecision).toContain("status: accepted");
+    expect(publicHostingDecision).toContain("status: superseded");
+    expect(publicHostingDecision).toContain(
+      "superseded-by: 0017-publish-static-app-with-cloudflare-pages.md"
+    );
     expect(publicHostingDecision).toContain("decision-makers: Hui");
     expect(publicHostingDecision).toContain(
       "Publish the existing Sites project publicly, then attach a custom domain"
@@ -291,5 +295,22 @@ describe("architecture decision record policy", () => {
     expect(publicHostingDecision).toContain("source credentials remain transient");
     expect(publicHostingDecision).toContain("Cloudflare Pages remains the documented fallback");
     expect(publicHostingDecision).toContain("deployment-on-push behavior");
+
+    const cloudflarePagesDecision = await readFile(
+      "docs/decisions/0017-publish-static-app-with-cloudflare-pages.md",
+      "utf8"
+    );
+    expect(cloudflarePagesDecision).toContain("status: accepted");
+    expect(cloudflarePagesDecision).toContain("decision-makers: Hui");
+    expect(cloudflarePagesDecision).toContain("consulted: Qwen Code through cc-suite; cto");
+    expect(cloudflarePagesDecision).toContain(
+      "supersedes: 0015-publish-static-app-publicly-with-sites.md"
+    );
+    expect(cloudflarePagesDecision).toContain("private GitHub repository");
+    expect(cloudflarePagesDecision).toContain("`main` as its production branch");
+    expect(cloudflarePagesDecision).toContain("`npm run build` as its build command");
+    expect(cloudflarePagesDecision).toContain("`dist/client` as its build output directory");
+    expect(cloudflarePagesDecision).toContain("must not add Pages Functions");
+    expect(cloudflarePagesDecision).toContain("generated `pages.dev` address");
   });
 });
