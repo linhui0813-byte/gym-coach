@@ -130,6 +130,9 @@
       "restBetweenRoundsSeconds": null
     }
   ],
+  "contentAuthority": {
+    "mode": "source_evidenced"
+  },
   "difficulty": {
     "basis": "reviewer_rubric",
     "level": "intermediate",
@@ -166,11 +169,12 @@
   "review": {
     "availabilityWarningAcknowledged": false,
     "notes": "Qwen evidence review qwen-review-mt7bebor-dkbu2l approved this draft against the authorized input.",
+    "reviewKind": "source_evidence",
     "reviewedAt": "2026-08-24T14:13:26.839Z",
     "reviewedBy": "Qwen through cc-suite",
     "sourceMatch": "verified"
   },
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "source": {
     "availability": "available",
     "channelName": "Nick Walker",

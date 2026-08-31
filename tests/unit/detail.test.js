@@ -7,7 +7,7 @@ import {
   youtubeEmbedUrl,
   youtubeTimestampUrl
 } from "../../src/detail.js";
-import { routineFixture } from "../helpers/routine-fixtures.js";
+import { curatorRoutineFixture, routineFixture } from "../helpers/routine-fixtures.js";
 
 function published(overrides = {}) {
   return routineFixture({ status: "published", ...overrides });
@@ -15,6 +15,24 @@ function published(overrides = {}) {
 
 describe("routine detail", () => {
   beforeEach(() => document.body.replaceChildren());
+
+  it("discloses curator authorship and demonstration-only source authority", () => {
+    const routine = curatorRoutineFixture({ status: "published" });
+    routine.contentAuthority.approvalRef = "preview-approval:test";
+    routine.contentAuthority.previewDigest = "b".repeat(64);
+    const container = document.createElement("section");
+
+    renderRoutineDetail(container, routine, { onBack() {} });
+
+    expect(container.querySelector(".routine-authority").textContent).toContain(
+      "Curator-authored routine by cto"
+    );
+    expect(container.querySelector(".routine-authority").textContent).toContain(
+      "does not prescribe this programming"
+    );
+    expect(container.querySelector(".routine-source h2").textContent).toBe("Demonstration source and review");
+    expect(container.querySelector(".review-note").textContent).toContain("Curator consistency reviewed");
+  });
 
   it("renders reps, time, hold, distance, rest, rounds, and per-side work in order", () => {
     const routine = published({ format: "circuit" });

@@ -23,7 +23,7 @@ describe("catalog", () => {
   it("validates the catalog envelope and returns stable alphabetical routines", () => {
     const zulu = published({ id: "zulu", title: "Zulu routine" });
     const alpha = published({ id: "alpha", title: "Alpha routine" });
-    const envelope = { catalogVersion: 3, schemaVersion: 2, count: 2, routines: [zulu, alpha] };
+    const envelope = { catalogVersion: 4, schemaVersion: 3, count: 2, routines: [zulu, alpha] };
 
     expect(catalogRoutines(validateCatalogEnvelope(envelope)).map(({ id }) => id)).toEqual([
       "alpha",
@@ -32,10 +32,10 @@ describe("catalog", () => {
   });
 
   it("rejects an unsupported or internally inconsistent catalog", () => {
-    expect(() => validateCatalogEnvelope({ catalogVersion: 1, schemaVersion: 2, count: 0, routines: [] })).toThrow(
+    expect(() => validateCatalogEnvelope({ catalogVersion: 1, schemaVersion: 3, count: 0, routines: [] })).toThrow(
       "CATALOG_INVALID: unsupported catalog version"
     );
-    expect(() => validateCatalogEnvelope({ catalogVersion: 3, schemaVersion: 2, count: 1, routines: [] })).toThrow(
+    expect(() => validateCatalogEnvelope({ catalogVersion: 4, schemaVersion: 3, count: 1, routines: [] })).toThrow(
       "CATALOG_INVALID: count does not match routines"
     );
   });
@@ -46,7 +46,7 @@ describe("catalog", () => {
       src: "/media/exercises/safe-routine/1-1.png",
       alt: "Exercise demonstration: Goblet squat"
     };
-    const envelope = { catalogVersion: 3, schemaVersion: 2, count: 1, routines: [routine] };
+    const envelope = { catalogVersion: 4, schemaVersion: 3, count: 1, routines: [routine] };
 
     expect(validateCatalogEnvelope(envelope)).toBe(envelope);
   });
@@ -65,15 +65,15 @@ describe("catalog", () => {
     routine.blocks[0].exercises[0].demonstrationImage = demonstrationImage;
 
     expect(() => validateCatalogEnvelope({
-      catalogVersion: 3,
-      schemaVersion: 2,
+      catalogVersion: 4,
+      schemaVersion: 3,
       count: 1,
       routines: [routine]
     })).toThrow("CATALOG_INVALID: routine safe-routine exercise 1-1 has invalid demonstration image");
   });
 
   it("loads the real catalog contract through the fetch boundary and maps failures", async () => {
-    const envelope = { catalogVersion: 3, schemaVersion: 2, count: 0, routines: [] };
+    const envelope = { catalogVersion: 4, schemaVersion: 3, count: 0, routines: [] };
     const successfulFetch = async () => ({ ok: true, json: async () => envelope });
     const failedFetch = async () => ({ ok: false, status: 503 });
     const invalidJsonFetch = async () => ({ ok: true, json: async () => { throw new Error("bad JSON"); } });
@@ -90,7 +90,7 @@ describe("catalog", () => {
     ["project deployment", "/gym-coach/", "/gym-coach/data/catalog.json"],
     ["root development", "/", "/data/catalog.json"]
   ])("loads the catalog from the %s base path", async (_case, baseUrl, expectedUrl) => {
-    const envelope = { catalogVersion: 3, schemaVersion: 2, count: 0, routines: [] };
+    const envelope = { catalogVersion: 4, schemaVersion: 3, count: 0, routines: [] };
     const requestedUrls = [];
 
     const result = await loadCatalog(async (url) => {

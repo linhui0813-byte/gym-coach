@@ -168,6 +168,9 @@
       "restBetweenRoundsSeconds": null
     }
   ],
+  "contentAuthority": {
+    "mode": "source_evidenced"
+  },
   "difficulty": {
     "basis": "reviewer_rubric",
     "level": "intermediate",
@@ -204,11 +207,12 @@
   "review": {
     "availabilityWarningAcknowledged": false,
     "notes": "Qwen evidence review qwen-review-mt8tbc8e-5fc0w9 approved this draft against the authorized input.",
+    "reviewKind": "source_evidence",
     "reviewedAt": "2026-08-25T15:36:38.707Z",
     "reviewedBy": "Qwen through cc-suite",
     "sourceMatch": "verified"
   },
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "source": {
     "availability": "available",
     "channelName": "Derek Lunsford",

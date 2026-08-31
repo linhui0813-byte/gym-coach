@@ -4,9 +4,52 @@ import {
   stableJsonStringify,
   validateRoutine
 } from "../../scripts/lib/routine-data.mjs";
-import { extractionEnvelope, routineFixture } from "../helpers/routine-fixtures.js";
+import {
+  curatorRoutineFixture,
+  extractionEnvelope,
+  routineFixture
+} from "../helpers/routine-fixtures.js";
 
 describe("routine data contract", () => {
+  it("accepts explicit source-evidenced and curator-authored authority", () => {
+    const sourceEvidenced = routineFixture();
+    const curatorAuthored = curatorRoutineFixture();
+
+    expect(validateRoutine(sourceEvidenced)).toEqual(sourceEvidenced);
+    expect(validateRoutine(curatorAuthored)).toEqual(curatorAuthored);
+  });
+
+  it.each([
+    ["missing authority", (routine) => { delete routine.contentAuthority; }],
+    ["source mode with curator fields", (routine) => {
+      routine.contentAuthority = {
+        mode: "source_evidenced",
+        author: "cto"
+      };
+    }],
+    ["curator mode with source review", (routine) => {
+      routine.review.reviewKind = "source_evidence";
+      routine.review.sourceMatch = "verified";
+    }],
+    ["curator publication without preview authority", (routine) => {
+      routine.status = "published";
+    }]
+  ])("rejects %s", (_label, mutate) => {
+    const routine = curatorRoutineFixture();
+    mutate(routine);
+
+    expect(() => validateRoutine(routine, { publication: routine.status === "published" }))
+      .toThrow(/SCHEMA_INVALID|PUBLICATION_BLOCKED/);
+  });
+
+  it("accepts a published curator routine only with its preview authority", () => {
+    const routine = curatorRoutineFixture({ status: "published" });
+    routine.contentAuthority.approvalRef = "preview-approval:fixture";
+    routine.contentAuthority.previewDigest = "b".repeat(64);
+
+    expect(validateRoutine(routine, { publication: true })).toEqual(routine);
+  });
+
   it.each(["straight_sets", "circuit", "superset", "interval", "emom", "amrap", "follow_along"])(
     "accepts an exact %s format configuration",
     (format) => {
@@ -80,6 +123,14 @@ describe("routine data contract", () => {
     const envelope = extractionEnvelope();
 
     expect(parseExtractionEnvelope(JSON.stringify(envelope))).toEqual(envelope);
+  });
+
+  it("keeps curator-authored candidates out of the exact-source extractor envelope", () => {
+    const envelope = extractionEnvelope(curatorRoutineFixture({ status: "draft", review: null }));
+
+    expect(() => parseExtractionEnvelope(JSON.stringify(envelope))).toThrow(
+      "INVALID_ENVELOPE: extraction candidate must be source_evidenced"
+    );
   });
 
   it("blocks unavailable or unacknowledged sources from publication", () => {

@@ -179,6 +179,9 @@
       "restBetweenRoundsSeconds": null
     }
   ],
+  "contentAuthority": {
+    "mode": "source_evidenced"
+  },
   "difficulty": {
     "basis": "reviewer_rubric",
     "level": "intermediate",
@@ -216,11 +219,12 @@
   "review": {
     "availabilityWarningAcknowledged": false,
     "notes": "Qwen evidence review qwen-review-mtd2gi2j-cb19y7 approved this draft against the authorized input.",
+    "reviewKind": "source_evidence",
     "reviewedAt": "2026-08-28T14:49:48.278Z",
     "reviewedBy": "Qwen through cc-suite",
     "sourceMatch": "verified"
   },
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "source": {
     "availability": "available",
     "channelName": "Renaissance Periodization",

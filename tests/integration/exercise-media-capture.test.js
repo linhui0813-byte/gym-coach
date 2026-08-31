@@ -62,6 +62,48 @@ async function captureWorkspace({ exercises = 2 } = {}) {
   return { rootDir, routine };
 }
 
+async function reviewedCaptureWorkspace({ exercises = 2 } = {}) {
+  const rootDir = await mkdtemp(join(tmpdir(), "gym-coach-reviewed-media-capture-"));
+  const inputBytes = Buffer.from("authorized-reviewed-input");
+  const routine = routineFixture({
+    status: "reviewed",
+    id: "reviewed-capture-routine",
+    title: "Reviewed capture routine",
+    inputSha256: createHash("sha256").update(inputBytes).digest("hex")
+  });
+  const base = routine.blocks[0].exercises[0];
+  routine.blocks[0].exercises = Array.from({ length: exercises }, (_, index) => ({
+    ...structuredClone(base),
+    order: index + 1,
+    name: `Reviewed exercise ${index + 1}`,
+    evidence: {
+      ...base.evidence,
+      startSeconds: 10 + (index * 40),
+      endSeconds: 30 + (index * 40)
+    }
+  }));
+  const inputPath = join(rootDir, "private-inputs", "reviewed-input.txt");
+  const draftPath = join(rootDir, "data", "drafts", `${VIDEO_ID}--${routine.id}.json`);
+  const reviewPath = join(rootDir, "data", "reviews", `${VIDEO_ID}--${routine.id}.json`);
+  await mkdir(join(rootDir, "private-inputs"), { recursive: true });
+  await mkdir(join(rootDir, "data", "drafts"), { recursive: true });
+  await mkdir(join(rootDir, "data", "reviews"), { recursive: true });
+  await writeFile(inputPath, inputBytes);
+  const draftBytes = Buffer.from(`${JSON.stringify(routine, null, 2)}\n`);
+  await writeFile(draftPath, draftBytes);
+  await writeFile(reviewPath, JSON.stringify({
+    reviewSchemaVersion: 2,
+    verdict: "approve",
+    routineId: routine.id,
+    videoId: VIDEO_ID,
+    inputPath: "private-inputs/reviewed-input.txt",
+    inputSha256: createHash("sha256").update(inputBytes).digest("hex"),
+    draftPath: `data/drafts/${VIDEO_ID}--${routine.id}.json`,
+    reviewedDraftSha256: createHash("sha256").update(draftBytes).digest("hex")
+  }));
+  return { rootDir, inputPath, draftPath, reviewPath, routine };
+}
+
 function captureOptions(rootDir, overrides = {}) {
   return {
     rootDir,
@@ -163,6 +205,72 @@ describe("automatic exercise-media candidate capture", () => {
         reportedSeconds: entry.requestedSeconds
       });
     }
+  });
+
+  it("captures from the exact reviewed triple and binds invocation count and hashes", async () => {
+    const { rootDir, inputPath, draftPath, reviewPath } = await reviewedCaptureWorkspace();
+    const options = {
+      rootDir,
+      inputPath,
+      draftPath,
+      reviewPath,
+      permissionConfirmed: true,
+      authorizationRef: "reviewed-capture:fixture",
+      capturedAt: "2026-08-31T20:00:00.000Z",
+      captureFrame: async (target) => successfulFrame(target)
+    };
+
+    const initial = await captureExerciseMediaCandidates(options);
+    const manifestPath = join(rootDir, initial.manifestRelativePath);
+    const firstManifest = JSON.parse(await readFile(manifestPath, "utf8"));
+    const preservedBytes = await readFile(join(rootDir, firstManifest.entries[1].candidatePath));
+
+    expect(firstManifest).toMatchObject({
+      captureManifestVersion: 2,
+      invocationCount: 1,
+      inputPath: "private-inputs/reviewed-input.txt",
+      draftPath: `data/drafts/${VIDEO_ID}--reviewed-capture-routine.json`,
+      reviewPath: `data/reviews/${VIDEO_ID}--reviewed-capture-routine.json`
+    });
+    for (const key of ["inputSha256", "draftSha256", "reviewSha256"]) {
+      expect(firstManifest[key]).toMatch(/^[a-f0-9]{64}$/);
+    }
+
+    const recaptured = await captureExerciseMediaCandidates({
+      ...options,
+      capturedAt: "2026-08-31T20:05:00.000Z",
+      replaceTargets: ["1-1"],
+      captureFrame: async (target) => successfulFrame(target, "replacement")
+    });
+    const secondManifest = JSON.parse(await readFile(join(rootDir, recaptured.manifestRelativePath), "utf8"));
+    expect(secondManifest.invocationCount).toBe(2);
+    expect(await readFile(join(rootDir, secondManifest.entries[1].candidatePath))).toEqual(preservedBytes);
+    expect(secondManifest.entries[0].sha256).not.toBe(firstManifest.entries[0].sha256);
+  });
+
+  it("rejects a fourth reviewed-draft capture before calling the frame boundary", async () => {
+    const { rootDir, inputPath, draftPath, reviewPath } = await reviewedCaptureWorkspace({ exercises: 1 });
+    const options = {
+      rootDir,
+      inputPath,
+      draftPath,
+      reviewPath,
+      permissionConfirmed: true,
+      authorizationRef: "reviewed-capture:cap",
+      capturedAt: "2026-08-31T20:00:00.000Z",
+      captureFrame: async (target) => successfulFrame(target)
+    };
+    await captureExerciseMediaCandidates(options);
+    await captureExerciseMediaCandidates({ ...options, replaceTargets: ["1-1"] });
+    await captureExerciseMediaCandidates({ ...options, replaceTargets: ["1-1"] });
+    let calls = 0;
+
+    await expect(captureExerciseMediaCandidates({
+      ...options,
+      replaceTargets: ["1-1"],
+      captureFrame: async () => { calls += 1; }
+    })).rejects.toThrow("EXERCISE_MEDIA_CAPTURE_LIMIT_REACHED");
+    expect(calls).toBe(0);
   });
 
   it.each([

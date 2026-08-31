@@ -17,12 +17,13 @@
     "muscleGroups",
     "equipment",
     "blocks",
+    "contentAuthority",
     "source",
     "provenance",
     "review"
   ],
   "properties": {
-    "schemaVersion": { "const": 2 },
+    "schemaVersion": { "const": 3 },
     "id": { "$ref": "#/$defs/slug" },
     "status": {
       "enum": ["draft", "reviewed", "published", "rejected", "needs_transcript"]
@@ -41,6 +42,7 @@
       "maxItems": 30,
       "items": { "$ref": "#/$defs/block" }
     },
+    "contentAuthority": { "$ref": "#/$defs/contentAuthority" },
     "source": { "$ref": "#/$defs/source" },
     "provenance": { "$ref": "#/$defs/provenance" },
     "review": {
@@ -64,6 +66,74 @@
         "required": ["status"]
       },
       "then": { "properties": { "review": { "$ref": "#/$defs/review" } } }
+    },
+    {
+      "if": {
+        "properties": {
+          "contentAuthority": {
+            "type": "object",
+            "properties": { "mode": { "const": "source_evidenced" } },
+            "required": ["mode"]
+          },
+          "status": { "enum": ["reviewed", "published"] }
+        },
+        "required": ["contentAuthority", "status"]
+      },
+      "then": {
+        "properties": {
+          "review": {
+            "type": "object",
+            "properties": {
+              "reviewKind": { "const": "source_evidence" },
+              "sourceMatch": { "const": "verified" }
+            },
+            "required": ["reviewKind", "sourceMatch"]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "contentAuthority": {
+            "type": "object",
+            "properties": { "mode": { "const": "curator_authored" } },
+            "required": ["mode"]
+          },
+          "status": { "enum": ["reviewed", "published"] }
+        },
+        "required": ["contentAuthority", "status"]
+      },
+      "then": {
+        "properties": {
+          "review": {
+            "type": "object",
+            "properties": {
+              "reviewKind": { "const": "curator_consistency" },
+              "sourceMatch": { "const": "demonstration_only" }
+            },
+            "required": ["reviewKind", "sourceMatch"]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "contentAuthority": {
+            "type": "object",
+            "properties": { "mode": { "const": "curator_authored" } },
+            "required": ["mode"]
+          },
+          "status": { "const": "published" }
+        },
+        "required": ["contentAuthority", "status"]
+      },
+      "then": {
+        "properties": {
+          "contentAuthority": { "$ref": "#/$defs/publishedCuratorAuthority" }
+        }
+      }
     }
   ],
   "$defs": {
@@ -97,7 +167,7 @@
       "required": ["level", "basis", "notes"],
       "properties": {
         "level": { "enum": ["beginner", "intermediate", "advanced"] },
-        "basis": { "enum": ["source_stated", "reviewer_rubric"] },
+        "basis": { "enum": ["source_stated", "reviewer_rubric", "curator_rubric"] },
         "notes": { "type": "string", "minLength": 1, "maxLength": 240 }
       }
     },
@@ -347,13 +417,75 @@
         "checkedAt": { "type": "string", "format": "date" }
       }
     },
+    "contentAuthority": {
+      "oneOf": [
+        { "$ref": "#/$defs/sourceAuthority" },
+        { "$ref": "#/$defs/curatorAuthority" }
+      ]
+    },
+    "sourceAuthority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": { "const": "source_evidenced" }
+      }
+    },
+    "curatorAuthority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "author",
+        "authoredAt",
+        "specificationSha256",
+        "approvalRef",
+        "previewDigest",
+        "disclosure"
+      ],
+      "properties": {
+        "mode": { "const": "curator_authored" },
+        "author": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "authoredAt": { "type": "string", "format": "date-time" },
+        "specificationSha256": { "$ref": "#/$defs/sha256" },
+        "approvalRef": {
+          "oneOf": [
+            { "type": "string", "minLength": 1, "maxLength": 200 },
+            { "type": "null" }
+          ]
+        },
+        "previewDigest": {
+          "oneOf": [
+            { "$ref": "#/$defs/sha256" },
+            { "type": "null" }
+          ]
+        },
+        "disclosure": { "type": "string", "minLength": 1, "maxLength": 400 }
+      }
+    },
+    "publishedCuratorAuthority": {
+      "allOf": [
+        { "$ref": "#/$defs/curatorAuthority" },
+        {
+          "type": "object",
+          "properties": {
+            "approvalRef": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "previewDigest": { "$ref": "#/$defs/sha256" }
+          }
+        }
+      ]
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
     "provenance": {
       "type": "object",
       "additionalProperties": false,
       "required": ["inputType", "inputSha256", "extractorVersion", "extractedAt", "warnings"],
       "properties": {
-        "inputType": { "enum": ["authorized_caption", "authorized_transcript", "authorized_notes", "manual_observation"] },
-        "inputSha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "inputType": { "enum": ["authorized_caption", "authorized_transcript", "authorized_notes", "manual_observation", "curator_spec"] },
+        "inputSha256": { "$ref": "#/$defs/sha256" },
         "extractorVersion": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 80 },
         "extractedAt": { "type": "string", "format": "date-time" },
         "warnings": {
@@ -366,11 +498,12 @@
     "review": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["reviewedBy", "reviewedAt", "sourceMatch", "availabilityWarningAcknowledged", "notes"],
+      "required": ["reviewedBy", "reviewedAt", "reviewKind", "sourceMatch", "availabilityWarningAcknowledged", "notes"],
       "properties": {
         "reviewedBy": { "type": "string", "minLength": 1, "maxLength": 80 },
         "reviewedAt": { "type": "string", "format": "date-time" },
-        "sourceMatch": { "const": "verified" },
+        "reviewKind": { "enum": ["source_evidence", "curator_consistency"] },
+        "sourceMatch": { "enum": ["verified", "demonstration_only"] },
         "availabilityWarningAcknowledged": { "type": "boolean" },
         "notes": { "type": "string", "minLength": 1, "maxLength": 500 }
       }

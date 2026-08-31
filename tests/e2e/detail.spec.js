@@ -10,7 +10,7 @@ async function serve(page, routines) {
   await page.route("**/data/catalog.json", (route) =>
     route.fulfill({
       contentType: "application/json",
-      body: JSON.stringify({ catalogVersion: 3, schemaVersion: 2, count: routines.length, routines })
+      body: JSON.stringify({ catalogVersion: 4, schemaVersion: 3, count: routines.length, routines })
     })
   );
 }

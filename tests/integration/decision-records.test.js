@@ -23,7 +23,9 @@ const supersededDecisionFiles = [
   "0015-publish-static-app-publicly-with-sites.md"
 ];
 const proposedDecisionFiles = [
-  "0005-capture-official-youtube-transcripts-with-ego-browser.md"
+  "0005-capture-official-youtube-transcripts-with-ego-browser.md",
+  "0018-add-curator-authored-routine-publication-path.md",
+  "0019-require-production-faithful-preview-before-promotion.md"
 ];
 const expectedDecisionFiles = [
   ...acceptedDecisionFiles,
@@ -50,14 +52,14 @@ describe("architecture decision record policy", () => {
     expect(agents).toContain("npm run test:integration:coverage");
     expect(projectReadme).toContain("docs/decisions/README.md");
     expect(projectReadme).toContain("content/exercise-media.json");
-    expect(contentWorkflow).toContain("content/exercise-media-assets/<routine-id>/");
+    expect(contentWorkflow).toContain("private-inputs/prepublish-previews/<routine-id>/");
     expect(contentWorkflow).not.toContain("capturedAtSeconds");
-    expect(contentWorkflow).toContain("block order and exercise order");
-    expect(contentWorkflow).toContain("npm run media:approve");
+    expect(contentWorkflow).toContain("ordered media and crop descriptors");
+    expect(contentWorkflow).toContain("npm run prepublish:approve");
     expect(contentWorkflow).toContain("SHA-256");
-    expect(contentWorkflow).toContain("cto under Hui publication delegation");
-    expect(contentWorkflow).toContain('approvalMode: "delegated_cto"');
-    expect(contentWorkflow).toContain("Capture private exercise-still candidates automatically");
+    expect(contentWorkflow).toContain('approvalMode: "direct_hui"');
+    expect(contentWorkflow).toContain("Capture private exercise-still candidates from the reviewed draft");
+    expect(contentWorkflow).toContain("Production-faithful pre-publication preview");
     expect(projectReadme).toContain("the static public application never captures frames");
     expect(gitignore).toContain("public/media/exercises/");
   });

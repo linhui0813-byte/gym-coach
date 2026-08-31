@@ -32,7 +32,7 @@ function catalog() {
   });
   cardio.blocks[0].exercises[0].name = "High knees";
   cardio.blocks[0].exercises[0].aliases = [];
-  return { catalogVersion: 3, schemaVersion: 2, count: 3, routines: [dumbbell, legs, cardio] };
+  return { catalogVersion: 4, schemaVersion: 3, count: 3, routines: [dumbbell, legs, cardio] };
 }
 
 async function serveCatalog(page) {
@@ -50,7 +50,7 @@ async function serveSingleRoutine(page) {
   await page.route("**/data/catalog.json", (route) =>
     route.fulfill({
       contentType: "application/json",
-      body: JSON.stringify({ catalogVersion: 3, schemaVersion: 2, count: 1, routines: [routine] })
+      body: JSON.stringify({ catalogVersion: 4, schemaVersion: 3, count: 1, routines: [routine] })
     })
   );
   await page.route("https://i.ytimg.com/**", (route) =>

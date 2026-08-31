@@ -68,7 +68,7 @@ export function validateCatalogEnvelope(catalog) {
   if (!catalog || Array.isArray(catalog) || typeof catalog !== "object") {
     throw new CatalogDataError("CATALOG_INVALID: root must be an object");
   }
-  if (catalog.catalogVersion !== 3 || catalog.schemaVersion !== 2) {
+  if (catalog.catalogVersion !== 4 || catalog.schemaVersion !== 3) {
     throw new CatalogDataError("CATALOG_INVALID: unsupported catalog version");
   }
   if (!Array.isArray(catalog.routines) || !Number.isInteger(catalog.count)) {

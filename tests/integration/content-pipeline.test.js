@@ -523,7 +523,7 @@ describe("content pipeline", () => {
     const secondBytes = await readFile(join(rootDir, second.relativePath));
     const catalog = JSON.parse(secondBytes);
 
-    expect(catalog).toMatchObject({ catalogVersion: 3, schemaVersion: 2, count: 2 });
+    expect(catalog).toMatchObject({ catalogVersion: 4, schemaVersion: 3, count: 2 });
     expect(catalog.routines.map(({ id }) => id)).toEqual(["alpha", "zulu"]);
     expect(createHash("sha256").update(firstBytes).digest("hex")).toBe(
       createHash("sha256").update(secondBytes).digest("hex")

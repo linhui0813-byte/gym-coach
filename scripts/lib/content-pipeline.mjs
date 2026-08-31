@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { deepStrictEqual, rejects as assertRejects } from "node:assert/strict";
 import {
   access,
   mkdtemp,
@@ -17,6 +18,7 @@ import {
   stableJsonStringify,
   validateRoutine
 } from "./routine-data.mjs";
+import { verifyApprovedPrepublishPreview } from "./prepublish-preview.mjs";
 import { parseYouTubeUrl } from "./youtube-evidence.mjs";
 
 const QWEN_CHECK_NAMES = [
@@ -990,6 +992,9 @@ export async function acceptQwenReview({
   if (candidate.status !== "draft" || candidate.review !== null) {
     throw new Error("QWEN_REVIEW_BLOCKED: routine must be an unreviewed draft");
   }
+  if (candidate.contentAuthority.mode !== "source_evidenced") {
+    throw new Error("QWEN_REVIEW_BLOCKED: routine must use source_evidenced authority");
+  }
 
   const expectedName = `${candidate.source.videoId}--${candidate.id}.json`;
   if (basename(confinedDraft) !== expectedName) {
@@ -1019,6 +1024,7 @@ export async function acceptQwenReview({
   reviewed.review = {
     reviewedBy: "Qwen through cc-suite",
     reviewedAt,
+    reviewKind: "source_evidence",
     sourceMatch: "verified",
     availabilityWarningAcknowledged:
       reviewed.source.availability === "embedding_disabled",
@@ -1382,10 +1388,12 @@ async function approveExerciseMediaUnlocked({
   request,
   renameFile,
   approvedBy,
-  contentDirectory
+  contentDirectory,
+  routineOverride = null,
+  dryRun = false
 }) {
   const routinePath = join(rootDir, "data", "routines", `${request.routineId}.json`);
-  const routine = await readJson(routinePath, "ROUTINE");
+  const routine = routineOverride ?? await readJson(routinePath, "ROUTINE");
   validateRoutine(routine, { publication: true });
   if (routine.id !== request.routineId) {
     throw new Error(`EXERCISE_MEDIA_APPROVAL_ROUTINE_MISMATCH: ${request.routineId}`);
@@ -1503,6 +1511,15 @@ async function approveExerciseMediaUnlocked({
     left.blockOrder - right.blockOrder ||
     left.exerciseOrder - right.exerciseOrder
   );
+
+  if (dryRun) {
+    return {
+      routineId: request.routineId,
+      approvedTargets: prepared.map(({ orderedTarget }) => orderedTarget),
+      approvedBy,
+      registryVersion: 2
+    };
+  }
 
   const approvalDirectory = await mkdtemp(
     join(contentDirectory, ".exercise-media-approval-")
@@ -1626,11 +1643,185 @@ export async function approveExerciseMedia({
   }
 }
 
+async function rollbackPromotedPreviewMedia({
+  contentDirectory,
+  mediaAssetDirectory,
+  mediaRegistryPath,
+  originalMediaRegistryBytes
+}) {
+  const rollbackDirectory = await mkdtemp(
+    join(contentDirectory, ".prepublish-promotion-rollback-")
+  );
+  try {
+    const stagedRegistryPath = join(rollbackDirectory, "exercise-media.json");
+    await writeFile(stagedRegistryPath, originalMediaRegistryBytes, { flag: "wx" });
+    deepStrictEqual(await readFile(stagedRegistryPath), originalMediaRegistryBytes);
+    await rename(stagedRegistryPath, mediaRegistryPath);
+    deepStrictEqual(await readFile(mediaRegistryPath), originalMediaRegistryBytes);
+    await rm(mediaAssetDirectory, { recursive: true, force: true });
+  } finally {
+    await rm(rollbackDirectory, { recursive: true, force: true });
+  }
+}
+
+export async function promoteApprovedPreview({
+  rootDir = process.cwd(),
+  projectRoot = rootDir,
+  inputPath,
+  draftPath,
+  reviewPath,
+  manifestPath,
+  approvalPath,
+  renameFile = rename
+}) {
+  const verified = await verifyApprovedPrepublishPreview({
+    rootDir,
+    projectRoot,
+    inputPath,
+    draftPath,
+    reviewPath,
+    manifestPath,
+    approvalPath
+  });
+  const { approval, compositeDigest, images, publishedRoutine } = verified;
+
+  const sourceRegistry = await readJson(
+    join(rootDir, "content", "sources.json"),
+    "SOURCE_REGISTRY"
+  );
+  const sourceApproval = approvedSource(sourceRegistry, publishedRoutine);
+  const vocabulary = await readJson(
+    join(rootDir, "content", "vocabularies.json"),
+    "VOCABULARY"
+  );
+  validateVocabulary(vocabulary, publishedRoutine);
+  validateRoutine(publishedRoutine, { publication: true });
+
+  const routinesDirectory = await confinedOutputDirectory(rootDir, join("data", "routines"));
+  const routinePath = join(routinesDirectory, `${publishedRoutine.id}.json`);
+  const routineRelativePath = join("data", "routines", `${publishedRoutine.id}.json`);
+  if (await pathExists(routinePath)) {
+    throw new Error(`PUBLISHED_EXISTS: ${routineRelativePath}`);
+  }
+  if (sourceApproval.allowMultipleRoutines !== true) {
+    for (const filename of (await readdir(routinesDirectory)).filter((name) => name.endsWith(".json"))) {
+      const existing = await readJson(join(routinesDirectory, filename), "ROUTINE");
+      if (existing.source?.videoId === publishedRoutine.source.videoId) {
+        throw new Error(`DUPLICATE_VIDEO_ID: ${publishedRoutine.source.videoId}`);
+      }
+    }
+  }
+
+  const request = {
+    routineId: publishedRoutine.id,
+    approvedAt: approval.approvedAt.slice(0, 10),
+    evidenceRef: approval.approvalRef,
+    approvalMode: "direct_hui",
+    images: images.map((image) => ({
+      blockOrder: image.blockOrder,
+      exerciseOrder: image.exerciseOrder,
+      sourcePath: image.candidatePath,
+      sha256: image.sha256
+    })),
+    replaceTargets: []
+  };
+  const contentDirectory = await confinedOutputDirectory(rootDir, "content");
+  const lockPath = join(contentDirectory, ".exercise-media-approval.lock");
+  const mediaAssetDirectory = join(
+    contentDirectory,
+    "exercise-media-assets",
+    publishedRoutine.id
+  );
+  if (await pathExists(mediaAssetDirectory)) {
+    throw new Error(`PREPUBLISH_PROMOTION_MEDIA_DIRECTORY_EXISTS: ${publishedRoutine.id}`);
+  }
+  const mediaRegistryPath = join(contentDirectory, "exercise-media.json");
+  try {
+    await mkdir(lockPath);
+  } catch (error) {
+    if (error.code === "EEXIST") {
+      throw new Error(
+        "EXERCISE_MEDIA_APPROVAL_BUSY: another exercise media approval is in progress"
+      );
+    }
+    throw error;
+  }
+
+  let routineWritten = false;
+  let mediaInstalled = false;
+  const originalMediaRegistryBytes = await readFile(mediaRegistryPath);
+  try {
+    await approveExerciseMediaUnlocked({
+      rootDir,
+      request,
+      renameFile,
+      approvedBy: "Hui",
+      contentDirectory,
+      routineOverride: publishedRoutine,
+      dryRun: true
+    });
+    await writeAndVerify(routinePath, publishedRoutine);
+    routineWritten = true;
+    const mediaResult = await approveExerciseMediaUnlocked({
+      rootDir,
+      request,
+      renameFile,
+      approvedBy: "Hui",
+      contentDirectory,
+      routineOverride: publishedRoutine
+    });
+    mediaInstalled = true;
+    const rereadRoutine = await readJson(routinePath, "PUBLISHED");
+    if (stableJsonStringify(rereadRoutine) !== stableJsonStringify(publishedRoutine)) {
+      throw new Error(`WRITE_VERIFY_FAILED: ${routineRelativePath}`);
+    }
+    return {
+      routineRelativePath,
+      approvedTargets: mediaResult.approvedTargets,
+      compositeDigest
+    };
+  } catch (error) {
+    const rollbackFailures = [];
+    if (mediaInstalled) {
+      try {
+        await rollbackPromotedPreviewMedia({
+          contentDirectory,
+          mediaAssetDirectory,
+          mediaRegistryPath,
+          originalMediaRegistryBytes
+        });
+      } catch (rollbackError) {
+        rollbackFailures.push(rollbackError);
+      }
+    }
+    if (routineWritten) {
+      try {
+        await rm(routinePath, { force: true });
+        await assertRejects(access(routinePath), { code: "ENOENT" });
+      } catch (rollbackError) {
+        rollbackFailures.push(rollbackError);
+      }
+    }
+    if (!mediaInstalled) {
+      await rm(mediaAssetDirectory, { recursive: true, force: true });
+    }
+    if (rollbackFailures.length > 0) {
+      throw new AggregateError(
+        [error, ...rollbackFailures],
+        `PREPUBLISH_PROMOTION_ROLLBACK_FAILED: ${error.message}`
+      );
+    }
+    throw error;
+  } finally {
+    await rm(lockPath, { recursive: true, force: true });
+  }
+}
+
 export async function buildCatalog({ rootDir = process.cwd() } = {}) {
   const { exerciseMedia, report } = await validateRepository({ rootDir });
   const catalog = {
-    catalogVersion: 3,
-    schemaVersion: 2,
+    catalogVersion: 4,
+    schemaVersion: 3,
     count: exerciseMedia.routines.length,
     routines: exerciseMedia.routines
   };

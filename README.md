@@ -28,7 +28,7 @@ npm run test:e2e
 npm run content:validate
 npm run catalog:build
 npm run youtube:collect -- --url 'https://www.youtube.com/watch?v=<video-id>'
-npm run media:capture -- --routine <routine-id> --permission-confirmed --authorization-ref <opaque-ref>
+npm run media:capture -- --input private-inputs/<authorized-file> --review data/reviews/<video-id>--<routine-id>.json --draft data/drafts/<video-id>--<routine-id>.json --permission-confirmed --authorization-ref <opaque-ref>
 ```
 
 Content-maintenance commands are described in [docs/content-workflow.md](docs/content-workflow.md):
@@ -36,14 +36,15 @@ Content-maintenance commands are described in [docs/content-workflow.md](docs/co
 ```sh
 npm run draft:import < /path/to/local-envelope.json
 npm run review:accept -- --input private-inputs/<authorized-file> data/drafts/<video-id>--<routine-id>.json < /path/to/cc-suite-wrapper.json
-npm run routine:promote -- --input private-inputs/<authorized-file> --review data/reviews/<video-id>--<routine-id>.json data/drafts/<video-id>--<routine-id>.json
+npm run prepublish:prepare -- --input private-inputs/<authorized-file> --review data/reviews/<video-id>--<routine-id>.json --candidates private-inputs/exercise-media-candidates/<routine-id>/manifest.json data/drafts/<video-id>--<routine-id>.json
+npm run prepublish:approve -- --manifest private-inputs/prepublish-previews/<routine-id>/manifest.json --digest '<manifest-composite-sha256>' --approval-ref '<opaque-reference>'
 ```
 
 ## Generated data
 
-Reviewed routine files under `data/routines/` are the public-content source of truth. Separately approved exercise stills are bound by routine, block order, and exercise order in `content/exercise-media.json` and stored under `content/exercise-media-assets/<routine-id>/`. `npm run media:approve` verifies exact final hashes before updating those sources. `npm run catalog:build` validates the inputs, compiles catalog version 3 into `public/data/catalog.json`, and copies only approved hash-matching stills into `public/media/exercises/`. Both public paths are generated, ignored by Git, and rebuilt before development and production builds. Unchanged inputs must produce byte-identical output.
+Reviewed routine files under `data/routines/` are the public-content source of truth. Exercise stills are bound by routine, block order, and exercise order in `content/exercise-media.json` and stored under `content/exercise-media-assets/<routine-id>/`. Before those sources can be written, the real Vite application builds an ignored private preview from the reviewed draft and exact candidate bytes; only Hui's matching `direct_hui` composite-digest approval permits joint routine/media promotion. `npm run catalog:build` validates the inputs, compiles catalog version 4 into `public/data/catalog.json`, and copies only approved hash-matching stills into `public/media/exercises/`. Both public paths are generated, ignored by Git, and rebuilt before development and production builds. Unchanged inputs must produce byte-identical output.
 
-Routine or source approval alone never approves a still image. An explicit `$publish-routine` request authorizes cto to run one initial private capture plus two named recapture passes for that exact source, inspect the final files, and submit their exact hashes with `approvalMode: "delegated_cto"`. The registry records `cto under Hui publication delegation`; it never claims Hui inspected bytes unless `direct_hui` is used after her actual inspection. See the content workflow for timestamp overrides, SHA-256, replacement, and manual-fallback procedures.
+Routine or source approval alone never approves a still image. An explicit `$publish-routine` request authorizes one initial private capture plus two named recapture passes for that exact source. The production-faithful preview then pauses for Hui to inspect the exact assembled routine and image bytes. Hui may approve its digest, request an in-cap browser recapture, or directly supply finished replacement PNGs for exact targets; supplied bytes are copied without re-encoding and force a new digest. See the content workflow for timestamp overrides, SHA-256 binding, supplied-image replacement, preview approval, and rollback behavior.
 
 `private-inputs/`, `data/drafts/`, `data/reviews/`, unregistered media, source still assets, test output, coverage output, local TDD state, environment files, and backups must never enter production assets.
 

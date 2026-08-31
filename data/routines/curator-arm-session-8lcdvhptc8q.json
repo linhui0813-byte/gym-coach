@@ -1,0 +1,207 @@
+{
+  "blocks": [
+    {
+      "durationSeconds": null,
+      "exercises": [
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 454,
+            "startSeconds": 411
+          },
+          "name": "Standing bilateral low-cable curl with individual handles",
+          "notes": "Stand between the low pulleys, hold one handle in each hand, and curl both handles upward together. Curator note: Keep the load light enough to use the same controlled path on every repetition.",
+          "order": 1,
+          "prescription": {
+            "mode": "reps",
+            "perSide": false,
+            "sets": 2,
+            "unit": "reps",
+            "value": 15
+          },
+          "restAfterSeconds": 60
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 591,
+            "startSeconds": 495
+          },
+          "name": "Bent-over high-cable triceps pushdown with angled bar",
+          "notes": "Face the high cable, lean forward, grip the angled bar with both hands, and extend the elbows downward and forward. Curator note: Begin with a manageable load and keep the elbows moving through a comfortable controlled path.",
+          "order": 2,
+          "prescription": {
+            "mode": "reps",
+            "perSide": false,
+            "sets": 2,
+            "unit": "reps",
+            "value": 15
+          },
+          "restAfterSeconds": 60
+        }
+      ],
+      "format": "straight_sets",
+      "formatConfig": {
+        "kind": "straight_sets",
+        "sets": 2
+      },
+      "name": "Progressive cable warm-up",
+      "order": 1,
+      "phase": "warmup",
+      "repeatCount": 2,
+      "restBetweenRoundsSeconds": 60
+    },
+    {
+      "durationSeconds": null,
+      "exercises": [
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 683,
+            "startSeconds": 598
+          },
+          "name": "Seated low-cable biceps curl with straight bar",
+          "notes": "Sit against the inclined backrest facing the low cable and curl the short straight bar with both hands. Curator note: Keep the torso supported and use the same controlled range on every repetition.",
+          "order": 1,
+          "prescription": {
+            "mode": "reps",
+            "perSide": false,
+            "sets": 3,
+            "unit": "reps",
+            "value": 10
+          },
+          "restAfterSeconds": 90
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 755,
+            "startSeconds": 683
+          },
+          "name": "Cable rope triceps pushdown",
+          "notes": "Stand at the high cable, hold both rope ends, lean forward, and extend the elbows to drive the rope downward. Curator note: Keep the torso stable and stop the set if elbow discomfort develops.",
+          "order": 2,
+          "prescription": {
+            "mode": "reps",
+            "perSide": false,
+            "sets": 3,
+            "unit": "reps",
+            "value": 10
+          },
+          "restAfterSeconds": 90
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 842,
+            "startSeconds": 766
+          },
+          "name": "Standing low-cable rope hammer curl",
+          "notes": "Stand over the low cable, grip both rope ends with neutral palms, and curl the rope upward. Curator note: Keep a neutral grip and avoid using torso momentum to finish repetitions.",
+          "order": 3,
+          "prescription": {
+            "mode": "reps",
+            "perSide": false,
+            "sets": 3,
+            "unit": "reps",
+            "value": 10
+          },
+          "restAfterSeconds": 90
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 991,
+            "startSeconds": 846
+          },
+          "name": "Lying EZ-bar skull crusher",
+          "notes": "Lie on the flat bench, lower the loaded EZ bar toward and behind the forehead by bending the elbows, then extend the elbows to raise it. Curator note: Start conservatively, control the lowering phase, and stop if the movement causes elbow or shoulder pain.",
+          "order": 4,
+          "prescription": {
+            "mode": "reps",
+            "perSide": false,
+            "sets": 3,
+            "unit": "reps",
+            "value": 10
+          },
+          "restAfterSeconds": 90
+        }
+      ],
+      "format": "straight_sets",
+      "formatConfig": {
+        "kind": "straight_sets",
+        "sets": 3
+      },
+      "name": "Alternating biceps and triceps work",
+      "order": 2,
+      "phase": "main",
+      "repeatCount": 3,
+      "restBetweenRoundsSeconds": 90
+    }
+  ],
+  "contentAuthority": {
+    "approvalRef": "chat-hui-preview-approval:2026-08-31",
+    "author": "cto",
+    "authoredAt": "2026-08-31T09:07:00+08:00",
+    "disclosure": "Curator-authored routine by cto. The linked Andrew Jacked video demonstrates the exercise movements; it does not prescribe this routine's sets, repetitions, rest periods, structure, duration, or goal.",
+    "mode": "curator_authored",
+    "previewDigest": "c900bf446ef732ba33dcb910967d450a43afecafd873de150a9b765df4d6b944",
+    "specificationSha256": "b746e451453d82ae7929af4b77794494673d94c5bf5b3e99ad39e6f8e5b78478"
+  },
+  "difficulty": {
+    "basis": "curator_rubric",
+    "level": "intermediate",
+    "notes": "Uses multiple cable setups and a lying EZ-bar skull crusher; intended for adults already familiar with controlled resistance-training technique."
+  },
+  "durationMinutes": 35,
+  "equipment": [
+    "barbell",
+    "bench",
+    "cable-machine"
+  ],
+  "goals": [
+    "hypertrophy"
+  ],
+  "id": "curator-arm-session-8lcdvhptc8q",
+  "muscleGroups": [
+    "biceps",
+    "triceps"
+  ],
+  "provenance": {
+    "extractedAt": "2026-08-31T09:07:00+08:00",
+    "extractorVersion": "curator-import-v1",
+    "inputSha256": "b746e451453d82ae7929af4b77794494673d94c5bf5b3e99ad39e6f8e5b78478",
+    "inputType": "curator_spec",
+    "warnings": [
+      "Sets, repetitions, rests, structure, duration, and goal are curator-authored and are not claims about the demonstration source."
+    ]
+  },
+  "review": {
+    "availabilityWarningAcknowledged": false,
+    "notes": "Qwen curator consistency review qwen-review-mth7ptww-zr6xs3 approved this authored draft.",
+    "reviewKind": "curator_consistency",
+    "reviewedAt": "2026-08-31T12:30:35.869Z",
+    "reviewedBy": "Qwen through cc-suite",
+    "sourceMatch": "demonstration_only"
+  },
+  "schemaVersion": 3,
+  "source": {
+    "availability": "available",
+    "channelName": "Andrew Jacked",
+    "checkedAt": "2026-08-30",
+    "platform": "youtube",
+    "url": "https://www.youtube.com/watch?v=8lcDvhPTc8Q",
+    "videoId": "8lcDvhPTc8Q",
+    "videoTitle": "Day in the Life"
+  },
+  "status": "published",
+  "summary": "A 35-minute curator-authored biceps and triceps session using six movements demonstrated in Andrew Jacked's video. All programming values are by cto, not source claims.",
+  "title": "Curator Arm Session: Six Demonstrated Movements",
+  "workoutType": "upper-body"
+}

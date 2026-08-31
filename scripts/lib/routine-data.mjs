@@ -152,6 +152,9 @@ export function parseExtractionEnvelope(inputText) {
       throw new Error("INVALID_ENVELOPE: READY_FOR_REVIEW requires one draft candidate");
     }
     validateRoutine(envelope.candidate);
+    if (envelope.candidate.contentAuthority.mode !== "source_evidenced") {
+      throw new Error("INVALID_ENVELOPE: extraction candidate must be source_evidenced");
+    }
   } else if (envelope.candidate !== null) {
     throw new Error("INVALID_ENVELOPE: non-ready status requires candidate null");
   }

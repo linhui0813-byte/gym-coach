@@ -145,6 +145,9 @@
       "restBetweenRoundsSeconds": null
     }
   ],
+  "contentAuthority": {
+    "mode": "source_evidenced"
+  },
   "difficulty": {
     "basis": "reviewer_rubric",
     "level": "intermediate",
@@ -175,11 +178,12 @@
   "review": {
     "availabilityWarningAcknowledged": false,
     "notes": "Qwen evidence review qwen-review-session-6e29b20c-d231-4694-bac8-18d814b9c2bb approved this draft against the authorized input.",
+    "reviewKind": "source_evidence",
     "reviewedAt": "2026-08-30T02:38:14.379Z",
     "reviewedBy": "Qwen through cc-suite",
     "sourceMatch": "verified"
   },
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "source": {
     "availability": "available",
     "channelName": "Matt Greggo",

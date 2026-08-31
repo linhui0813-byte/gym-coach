@@ -97,7 +97,7 @@ authorized transcript or review notes
 - `content/sources.json` stores non-secret source approvals and status: canonical video ID/URL, approver, approval date, and an opaque evidence reference. Sensitive authorization evidence is never copied into the repository.
 - `content/catalog-policy.json` records the confirmed launch count and category minimums.
 - `public/data/catalog.json` is always rebuilt and never committed. `predev`, `prebuild`, and verification commands regenerate it from published source records.
-- The catalog envelope is `{ "catalogVersion": 3, "schemaVersion": 2, "count": <integer>, "routines": [...] }`. The builder uses stable object-key and routine ordering and omits volatile timestamps so unchanged inputs produce byte-identical output.
+- The catalog envelope is `{ "catalogVersion": 4, "schemaVersion": 3, "count": <integer>, "routines": [...] }`. The builder uses stable object-key and routine ordering and omits volatile timestamps so unchanged inputs produce byte-identical output.
 - `src/router.js` owns parsing, canonicalization, history updates, and catalog/detail state restoration.
 
 ### Why extraction is offline
@@ -200,7 +200,7 @@ Each routine uses JSON Schema version 2. The example below is valid JSON, not en
 
 ```json
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "full-body-dumbbell-circuit",
   "status": "draft",
   "title": "Full-Body Dumbbell Circuit",

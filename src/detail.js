@@ -265,10 +265,15 @@ function sourceAvailability(routine, sourceSection) {
 
 function renderSource(routine) {
   const section = element("section", { className: "routine-source" });
-  const reviewLabel = routine.review.reviewedBy === "Qwen through cc-suite"
-    ? "Qwen reviewed"
-    : "Reviewed";
-  section.append(element("h2", { text: "Source and review" }));
+  const curatorAuthored = routine.contentAuthority?.mode === "curator_authored";
+  const reviewLabel = curatorAuthored
+    ? "Curator consistency reviewed"
+    : routine.review.reviewedBy === "Qwen through cc-suite"
+      ? "Qwen reviewed"
+      : "Reviewed";
+  section.append(element("h2", {
+    text: curatorAuthored ? "Demonstration source and review" : "Source and review"
+  }));
   section.append(
     element("p", {
       text: `${routine.source.videoTitle} by ${routine.source.channelName} · checked ${routine.source.checkedAt}`
@@ -302,11 +307,21 @@ export function renderRoutineDetail(
   fragment.append(button("Back to catalog", onBack));
 
   const header = element("header", { className: "routine-detail__header" });
+  const curatorAuthored = routine.contentAuthority?.mode === "curator_authored";
   header.append(
-    element("p", { className: "eyebrow", text: "Reviewed routine" }),
+    element("p", {
+      className: "eyebrow",
+      text: curatorAuthored ? "Curator-authored routine" : "Reviewed routine"
+    }),
     element("h1", { text: routine.title }),
     element("p", { className: "hero__lede", text: routine.summary })
   );
+  if (curatorAuthored) {
+    header.append(element("p", {
+      className: "routine-authority",
+      text: routine.contentAuthority.disclosure
+    }));
+  }
   fragment.append(header);
   fragment.append(
     element("aside", {

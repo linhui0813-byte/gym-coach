@@ -42,7 +42,7 @@ Result: Stop before mutation and preserve both sources unchanged.
 
 ## 2. Establish authority and preflight
 
-A bare URL is read-only. Discussion of a URL, summarization, advice, and search are also read-only. Start mutation only when Hui explicitly asks to add, onboard, or publish exactly one canonical YouTube URL. That request authorizes one complete local publication run without later permission questions. It does not authorize another source, Git shipping, or deployment.
+A bare URL is read-only. Discussion of a URL, summarization, advice, and search are also read-only. Start mutation only when Hui explicitly asks to add, onboard, or publish exactly one canonical YouTube URL. That request authorizes one complete local publication run with one designated production-preview checkpoint for Hui. It does not authorize another source, Git shipping, or deployment.
 
 Before mutation:
 
@@ -137,39 +137,59 @@ npm run review:accept -- --input private-inputs/<authorized-file> data/drafts/<v
 
 The command owns the review record and lifecycle change. Preserve both generated files without hand editing.
 
-### 3.7 Routine promotion
+### 3.7 Bounded media capture from the reviewed draft
 
-Promote only the matching reviewed draft, authorized input, and accepted review record:
-
-```sh
-npm run routine:promote -- --input private-inputs/<authorized-file> --review data/reviews/<video-id>--<routine-id>.json data/drafts/<video-id>--<routine-id>.json
-```
-
-Source `unavailable` blocks. Source `embedding_disabled` requires the acknowledgement already enforced by promotion. A published collision blocks without replacement.
-
-### 3.8 Bounded media capture
-
-The exact-source publication request authorizes frame reuse for one initial media-capture run and at most two named recapture passes. Use the request's opaque evidence reference as the capture authorization reference:
+The exact-source publication request authorizes frame reuse for one initial media-capture run and at most two named recapture passes. Capture from the same authorized input, reviewed draft, and accepted review that promotion will use:
 
 ```sh
-npm run media:capture -- --routine <routine-id> --permission-confirmed --authorization-ref '<opaque-reference>'
+npm run media:capture -- --input private-inputs/<authorized-file> --review data/reviews/<video-id>--<routine-id>.json --draft data/drafts/<video-id>--<routine-id>.json --permission-confirmed --authorization-ref '<opaque-reference>'
 ```
 
-Candidates and their manifest stay under `private-inputs/`. Capture writes no public or approved media. A recapture pass supplies one or more exact `--replace <block-exercise>` targets, captures only those targets, and preserves every unnamed candidate and manifest entry unchanged. Stop after the second named recapture pass if a candidate still fails deterministic or visual QA; do not request another permission inside the run.
+Candidates and their manifest stay under `private-inputs/`. The manifest binds the reviewed draft and accepted review hashes and records the invocation count. Capture writes no public, approved, or published content. A recapture pass supplies one or more exact `--replace <block-exercise>` targets, captures only those targets, preserves every unnamed candidate and manifest entry unchanged, and consumes one of the two recapture passes. Stop after the second named recapture pass if a candidate still fails deterministic or visual QA.
 
-### 3.9 Delegated exact-byte media approval
+### 3.8 Production-faithful private preview
 
-After candidates exist, cto inspects the exact final files, selects their ordered routine/block/exercise targets, and recomputes every SHA-256. cto creates the request with `approvalMode: "delegated_cto"`; the deterministic command records `approvedBy: "cto under Hui publication delegation"`. Do not record Hui as the exact-byte inspector unless Hui actually inspected those bytes through the separate `direct_hui` mode.
-
-Recompute every SHA-256 after replacement, adjustment, crop, or optimization. Put the final request under `private-inputs/`, then run:
+Prepare the preview from the exact reviewed triple and candidate manifest:
 
 ```sh
-npm run media:approve -- --request private-inputs/<approval-request>.json
+npm run prepublish:prepare -- --input private-inputs/<authorized-file> --review data/reviews/<video-id>--<routine-id>.json --candidates private-inputs/exercise-media-candidates/<routine-id>/manifest.json data/drafts/<video-id>--<routine-id>.json
 ```
 
-Bind images by routine ID, validated source video ID, block order, and exercise order. Filename order and capture timestamps are diagnostic data, not publication authority. Approval must reread the source bytes and verify their hashes. A media failure after promotion preserves the routine and returns a truthful `PARTIAL` or `BLOCKED` result without asking for expanded authority.
+The command uses the production Vite build, application components, CSS, publication-shaped routine data, final exercise order, and actual candidate bytes. It writes one isolated ignored site plus a canonical manifest under `private-inputs/prepublish-previews/<routine-id>/`. It must not use a handwritten mock page or development-server-only renderer, and it must not change `data/routines/`, `content/exercise-media.json`, approved media assets, `public/`, or production output.
 
-### 3.10 Verification and local QA
+The preview manifest binds the authorized input, reviewed draft, accepted review, ordered image hashes and crop descriptors, renderer inputs, and built client file hashes in one composite SHA-256. Run a second unchanged preparation and require a byte-identical manifest before handoff.
+
+Use Ego Browser to verify the isolated built site at desktop and 390 CSS pixels, exercise/image ordering, captions, lightbox behavior, responsive layout, and console errors. Retain no rendered screenshots. Then hand the exact task space to Hui and report `AWAITING_HUI_PREVIEW_APPROVAL`; do not promote while Hui is reviewing it.
+
+### 3.9 Hui preview approval checkpoint
+
+Hui may approve the exact composite digest, request one or more named browser recaptures within the capture cap, or directly supply finished PNG files mapped to exact exercise targets. For a direct supplied-byte batch, run:
+
+```sh
+npm run media:replace-supplied -- --manifest private-inputs/exercise-media-candidates/<routine-id>/manifest.json --authorization-ref '<opaque-reference>' --replace <block-exercise>=<png-path> [--replace ...]
+```
+
+The command validates the full batch before writes, copies only the exact supplied bytes, records real dimensions, hashes, center-cover crop descriptors, and `direct_hui_supplied` provenance, preserves unnamed candidates, and retains a private rollback directory. It does not consume another browser-capture invocation because no capture occurs. It authorizes no unlisted file, image search, download, extraction, or agent-selected replacement. Return to section 3.8, rebuild twice unchanged, repeat Ego Browser QA, and hand the changed digest to Hui again.
+
+After Hui explicitly approves the displayed preview, record that exact manifest:
+
+```sh
+npm run prepublish:approve -- --manifest private-inputs/prepublish-previews/<routine-id>/manifest.json --digest '<manifest-composite-sha256>' --approval-ref '<opaque-reference>'
+```
+
+This command always records `approvalMode: "direct_hui"`. `delegated_cto` cannot satisfy this gate because Hui is the person inspecting the assembled routine and image bytes. Any changed routine, review, image byte, crop, order, or renderer input invalidates the approval and requires a rebuilt preview and another Hui inspection. A named browser recapture remains inside the one-plus-two capture cap; direct Hui-supplied finished bytes use only the explicit replacement branch above.
+
+### 3.10 Routine and media promotion
+
+Promote only the matching approved preview:
+
+```sh
+npm run routine:promote -- --input private-inputs/<authorized-file> --review data/reviews/<video-id>--<routine-id>.json --preview-manifest private-inputs/prepublish-previews/<routine-id>/manifest.json --preview-approval private-inputs/prepublish-previews/<routine-id>/approval.json data/drafts/<video-id>--<routine-id>.json
+```
+
+`routine:promote` is the exact-preview promotion gate; it has no preview-bypass mode. The command recomputes every bound hash before writes, requires `direct_hui`, revalidates the approved source and routine, and promotes the routine and exact media set together. Missing approval, changed bytes, changed order, changed renderer inputs, collisions, source `unavailable`, or an unacknowledged `embedding_disabled` source block before publication writes.
+
+### 3.11 Verification and local QA
 
 Run the real configured gates:
 
@@ -189,7 +209,7 @@ Confirm byte-identical catalog output across two unchanged builds. For local vis
 3. Confirm one approved still per exercise in declared order, existing timestamped demonstration links, and no routine-duration UI.
 4. Use Ego Browser for interactive and visual QA. Run browser operations through `ego-browser nodejs` and use one isolated Ego Browser task space named for the current publication QA.
 5. At both viewports, verify rendered state, test the requested interactions, capture desktop and mobile screenshots, and inspect console errors. Never print cookies, login state, or browser credentials.
-6. After an earlier Ego Browser operation confirms QA is complete, call `completeTaskSpace(task.id, { keep: false })` in a dedicated final Ego Browser operation, verify `done: true`, and close the preview server. If Ego Browser or its task space fails, return `BLOCKED`; use no other browser fallback and do not claim interactive QA passed.
+6. After final post-promotion QA is complete, call `completeTaskSpace(task.id, { keep: false })` in a dedicated final Ego Browser operation, verify `done: true`, and close the preview server. If Ego Browser or its task space fails, return `BLOCKED`; use no other browser fallback and do not claim interactive QA passed.
 
 ## 4. Resume and collision rules
 
@@ -203,16 +223,18 @@ Use this artifact-derived routing:
 | Imported unreviewed draft | Initial Qwen evidence review |
 | Verified goal-only first rejection | Remove only unsupported goals, re-import the exact pair, and run the final Qwen review |
 | Semantically approved contract-only result | Run at most two prompt-only repairs and deterministically accept the preserved evidence wrapper plus repair envelope |
-| Accepted review plus reviewed draft | Routine promotion |
-| Published routine | Bounded media capture or final verification |
-| Private candidate manifest | Delegated exact-byte media approval |
-| Approved media for every exercise | Verification and local QA |
+| Accepted review plus reviewed draft | Bounded media capture |
+| Complete private candidate manifest | Production-faithful preview preparation |
+| Deterministic preview manifest | Ego Browser verification and Hui handoff |
+| Hui controls the exact preview | `AWAITING_HUI_PREVIEW_APPROVAL`; wait |
+| Exact direct-Hui approval with matching digest | Joint routine and media promotion |
+| Published routine with approved media | Verification and local QA |
 
 Conflicting bytes, identities, or lifecycle states block. Preserve every exact existing artifact and report the conflicting path. Use no blanket replacement flag to make progress.
 
 ## 5. Permission boundaries
 
-The explicit publication request authorizes local source registration, one official-transcript collection attempt, one observation session when visual facts are needed, read-only extraction, one initial exact-target Qwen review, one goal-only corrective review when the section 3.5 predicate passes, at most two eligible prompt-only contract repairs, deterministic review acceptance, local promotion, one initial media-capture run, at most two named recapture passes, delegated exact-byte approval, and the verification required for that publication. The Qwen boundary is at most two evidence-review calls, at most two contract-repair completions, and an absolute maximum of four Qwen completions. Run those stages without asking Hui for another permission or requirement.
+The explicit publication request authorizes local source registration, one official-transcript collection attempt, one observation session when visual facts are needed, read-only extraction, one initial exact-target Qwen review, one goal-only corrective review when the section 3.5 predicate passes, at most two eligible prompt-only contract repairs, deterministic review acceptance, one initial media-capture run, at most two named recapture passes, private production preview preparation, local promotion after approval, and the verification required for that publication. The Qwen boundary is at most two evidence-review calls, at most two contract-repair completions, and an absolute maximum of four Qwen completions. Run through preview preparation without asking Hui for another permission or requirement, pause exactly once for Hui's displayed-preview decision, then continue the remaining approved stages without another requirement question.
 
 This is operational authorization, not a copyright or licensing claim. It does not authorize another source, a second observation session, a fourth media-capture invocation, video or audio download, retained observation screenshots, commit, push, pull request, merge, or deployment. Keep private inputs, drafts, reviews, generated catalog/media, coverage, test reports, screenshots, and local audit state out of Git staging.
 
@@ -221,7 +243,7 @@ This is operational authorization, not a copyright or licensing claim. It does n
 Return exactly one result state using this structure:
 
 ```text
-Result: COMPLETE | PARTIAL | BLOCKED
+Result: COMPLETE | AWAITING_HUI_PREVIEW_APPROVAL | PARTIAL | BLOCKED
 Last completed stage: <stage or none>
 Artifacts:
 - <path and purpose, or none>
@@ -234,6 +256,8 @@ Deployment: authorized | not authorized
 
 Use `COMPLETE` only when the routine and one exact approved image for every published exercise exist and all validation, catalog, build, coverage, E2E, desktop, and mobile checks pass.
 
-Use `PARTIAL` for a valid published routine whose bounded media or verification stage did not complete. Name the failed gate; do not ask for another permission inside the run.
+Use `AWAITING_HUI_PREVIEW_APPROVAL` only when the deterministic production preview has passed local checks, the exact Ego Browser task space is under Hui's control, and promotion has not occurred. Name the preview manifest and composite digest. This is an expected nonterminal checkpoint, not a failure.
+
+Use `PARTIAL` for a valid published routine whose final verification stage did not complete. Name the failed gate.
 
 Use `BLOCKED` for `NEEDS_TRANSCRIPT`, source/evidence, Qwen, validation, collision, permission, browser, or environment failures. Name the last valid boundary and terminal blocker. Continue every in-scope authorized stage before returning this state; never turn a newly discovered in-scope goal into a requirement question. Never label unavailable or unverified work complete.

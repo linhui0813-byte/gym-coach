@@ -187,6 +187,9 @@
       "restBetweenRoundsSeconds": null
     }
   ],
+  "contentAuthority": {
+    "mode": "source_evidenced"
+  },
   "difficulty": {
     "basis": "reviewer_rubric",
     "level": "intermediate",
@@ -222,11 +225,12 @@
   "review": {
     "availabilityWarningAcknowledged": false,
     "notes": "Qwen evidence review qwen-review-mtbk9d5d-uxivho approved this draft against the authorized input.",
+    "reviewKind": "source_evidence",
     "reviewedAt": "2026-08-27T13:34:39.674Z",
     "reviewedBy": "Qwen through cc-suite",
     "sourceMatch": "verified"
   },
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "source": {
     "availability": "available",
     "channelName": "Keone prodigy",

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { access, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
-import { join, relative, sep } from "node:path";
+import { basename, join, relative, resolve, sep } from "node:path";
 import { stableJsonStringify, validateRoutine } from "./routine-data.mjs";
 
 const ROUTINE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -170,7 +170,76 @@ async function readPublishedRoutine(rootDir, routineId) {
   return routine;
 }
 
-async function readExistingManifest(manifestPath, routineId, videoId) {
+async function confinedExistingPath(rootDir, directory, targetPath, code) {
+  const base = await realpath(join(rootDir, directory));
+  const target = await realpath(resolve(targetPath));
+  if (!isInside(base, target) || target === base) {
+    throw new Error(`${code}: path must stay under ${directory}/`);
+  }
+  return target;
+}
+
+async function readReviewedCaptureContext(rootDir, { inputPath, draftPath, reviewPath }) {
+  if (!inputPath || !draftPath || !reviewPath) {
+    throw new Error("EXERCISE_MEDIA_CAPTURE_REVIEWED_TRIPLE_REQUIRED");
+  }
+  const [confinedInput, confinedDraft, confinedReview] = await Promise.all([
+    confinedExistingPath(rootDir, "private-inputs", inputPath, "EXERCISE_MEDIA_CAPTURE_INPUT_INVALID"),
+    confinedExistingPath(rootDir, join("data", "drafts"), draftPath, "EXERCISE_MEDIA_CAPTURE_DRAFT_INVALID"),
+    confinedExistingPath(rootDir, join("data", "reviews"), reviewPath, "EXERCISE_MEDIA_CAPTURE_REVIEW_INVALID")
+  ]);
+  const [inputBytes, draftBytes, reviewBytes] = await Promise.all([
+    readFile(confinedInput),
+    readFile(confinedDraft),
+    readFile(confinedReview)
+  ]);
+  let routine;
+  let review;
+  try {
+    routine = JSON.parse(draftBytes);
+    review = JSON.parse(reviewBytes);
+    validateRoutine(routine);
+  } catch (error) {
+    throw new Error(`EXERCISE_MEDIA_CAPTURE_REVIEWED_TRIPLE_INVALID: ${error.message}`);
+  }
+  if (routine.status !== "reviewed" || !routine.review) {
+    throw new Error("EXERCISE_MEDIA_CAPTURE_REVIEWED_TRIPLE_INVALID: draft must be reviewed");
+  }
+  const inputRelativePath = portablePath(relative(rootDir, confinedInput));
+  const draftRelativePath = portablePath(relative(rootDir, confinedDraft));
+  const reviewRelativePath = portablePath(relative(rootDir, confinedReview));
+  const expectedName = `${routine.source.videoId}--${routine.id}.json`;
+  const curator = routine.contentAuthority.mode === "curator_authored";
+  const reviewInputPath = curator ? review.specificationPath : review.inputPath;
+  const reviewInputSha256 = curator ? review.specificationSha256 : review.inputSha256;
+  if (
+    basename(confinedDraft) !== expectedName ||
+    basename(confinedReview) !== expectedName ||
+    review.verdict !== "approve" ||
+    review.routineId !== routine.id ||
+    review.videoId !== routine.source.videoId ||
+    review.draftPath !== draftRelativePath ||
+    review.reviewedDraftSha256 !== sha256(draftBytes) ||
+    reviewInputPath !== inputRelativePath ||
+    reviewInputSha256 !== sha256(inputBytes) ||
+    routine.provenance.inputSha256 !== sha256(inputBytes)
+  ) {
+    throw new Error("EXERCISE_MEDIA_CAPTURE_REVIEWED_TRIPLE_INVALID: hash or identity mismatch");
+  }
+  return {
+    routine,
+    binding: {
+      inputPath: inputRelativePath,
+      inputSha256: sha256(inputBytes),
+      draftPath: draftRelativePath,
+      draftSha256: sha256(draftBytes),
+      reviewPath: reviewRelativePath,
+      reviewSha256: sha256(reviewBytes)
+    }
+  };
+}
+
+async function readExistingManifest(manifestPath, routineId, videoId, binding = null) {
   if (!(await pathExists(manifestPath))) return null;
   let manifest;
   try {
@@ -179,11 +248,24 @@ async function readExistingManifest(manifestPath, routineId, videoId) {
     throw new Error("EXERCISE_MEDIA_CAPTURE_MANIFEST_INVALID");
   }
   if (
-    manifest?.captureManifestVersion !== 1 ||
+    ![1, 2].includes(manifest?.captureManifestVersion) ||
     manifest.routineId !== routineId ||
     manifest.videoId !== videoId ||
     !Array.isArray(manifest.entries)
   ) {
+    throw new Error("EXERCISE_MEDIA_CAPTURE_MANIFEST_INVALID");
+  }
+  if (binding) {
+    if (
+      manifest.captureManifestVersion !== 2 ||
+      !Number.isInteger(manifest.invocationCount) ||
+      manifest.invocationCount < 1 ||
+      manifest.invocationCount > 3 ||
+      Object.entries(binding).some(([key, value]) => manifest[key] !== value)
+    ) {
+      throw new Error("EXERCISE_MEDIA_CAPTURE_MANIFEST_BINDING_MISMATCH");
+    }
+  } else if (manifest.captureManifestVersion !== 1) {
     throw new Error("EXERCISE_MEDIA_CAPTURE_MANIFEST_INVALID");
   }
   return manifest;
@@ -217,6 +299,9 @@ export class ExerciseMediaCapturePartialError extends Error {
 export async function captureExerciseMediaCandidates({
   rootDir = process.cwd(),
   routineId,
+  inputPath,
+  draftPath,
+  reviewPath,
   permissionConfirmed = false,
   authorizationRef,
   overrides = {},
@@ -234,7 +319,11 @@ export async function captureExerciseMediaCandidates({
     throw new Error("EXERCISE_MEDIA_CAPTURE_DATE_INVALID");
   }
   const resolvedRoot = await realpath(rootDir);
-  const routine = await readPublishedRoutine(resolvedRoot, routineId);
+  const reviewedMode = Boolean(inputPath || draftPath || reviewPath);
+  const context = reviewedMode
+    ? await readReviewedCaptureContext(resolvedRoot, { inputPath, draftPath, reviewPath })
+    : { routine: await readPublishedRoutine(resolvedRoot, routineId), binding: null };
+  const { routine, binding } = context;
   const targets = deriveCaptureTargets(routine, overrides);
   const replacements = normalizedReplaceTargets(replaceTargets, targets);
   const captureTargets = replacements.size > 0
@@ -253,14 +342,22 @@ export async function captureExerciseMediaCandidates({
   if (!isInside(confinedPrivateInputs, confinedCandidatesBase)) {
     throw new Error("EXERCISE_MEDIA_CAPTURE_OUTPUT_INVALID");
   }
-  const candidateDirectory = join(confinedCandidatesBase, routineId);
+  const candidateDirectory = join(confinedCandidatesBase, routine.id);
   await mkdir(candidateDirectory, { recursive: true });
   const confinedCandidateDirectory = await realpath(candidateDirectory);
   if (!isInside(confinedCandidatesBase, confinedCandidateDirectory)) {
     throw new Error("EXERCISE_MEDIA_CAPTURE_OUTPUT_INVALID");
   }
   const manifestPath = join(confinedCandidateDirectory, "manifest.json");
-  const existingManifest = await readExistingManifest(manifestPath, routine.id, routine.source.videoId);
+  const existingManifest = await readExistingManifest(
+    manifestPath,
+    routine.id,
+    routine.source.videoId,
+    binding
+  );
+  if (binding && existingManifest?.invocationCount >= 3) {
+    throw new Error("EXERCISE_MEDIA_CAPTURE_LIMIT_REACHED");
+  }
   const existingEntries = new Map(
     (existingManifest?.entries ?? []).map((entry) => [entry.target, entry])
   );
@@ -337,12 +434,16 @@ export async function captureExerciseMediaCandidates({
     left.blockOrder - right.blockOrder || left.exerciseOrder - right.exerciseOrder
   );
   const manifest = {
-    captureManifestVersion: 1,
+    captureManifestVersion: binding ? 2 : 1,
     captureVersion: CAPTURE_VERSION,
     routineId: routine.id,
     videoId: routine.source.videoId,
     authorizationRef,
     capturedAt,
+    ...(binding ? {
+      ...binding,
+      invocationCount: (existingManifest?.invocationCount ?? 0) + 1
+    } : {}),
     entries
   };
   await writeFile(manifestPath, stableJsonStringify(manifest), "utf8");

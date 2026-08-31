@@ -73,6 +73,7 @@ describe("routine extractor agent contract", () => {
     expect(workflow).toContain("Qwen through `cc-suite`");
     expect(workflow).toContain("npm run review:accept");
     expect(workflow).toContain("npm run routine:promote");
+    expect(workflow).toContain("exact-preview promotion gate and has no preview-bypass mode");
     expect(workflow).toContain(
       "It authorizes no paid run, alternate source, or automatic extraction retry"
     );
@@ -172,9 +173,7 @@ describe("routine extractor agent contract", () => {
     ]);
 
     for (const contract of [agents, workflow]) {
-      expect(contract).toContain(
-        "one complete local publication run without later permission questions"
-      );
+      expect(contract).toMatch(/one complete local publication run.*preview checkpoint/);
       expect(contract).toContain("one bounded Ego Browser observation run");
       expect(contract).toContain("play the exact video from start to finish");
       expect(contract).toContain("private-inputs/<video-id>--manual-observation.md");
@@ -184,10 +183,10 @@ describe("routine extractor agent contract", () => {
       expect(contract).toContain(
         "one initial media-capture run and at most two named recapture passes"
       );
-      expect(contract).toContain('approvalMode: "delegated_cto"');
-      expect(contract).toContain("cto under Hui publication delegation");
+      expect(contract).toContain('approvalMode: "direct_hui"');
+      expect(contract).toContain("AWAITING_HUI_PREVIEW_APPROVAL");
       expect(contract).toContain("operational authorization, not a copyright or licensing claim");
-      expect(contract).toContain("without asking Hui for another permission");
+      expect(contract).toContain("without another permission question");
     }
     expect(extractor).toContain("cto through Ego Browser");
     expect(extractor).toContain("opaque authorization reference");

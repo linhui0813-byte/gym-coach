@@ -7,8 +7,17 @@ export default defineConfig(async () => {
   process.env.MINIFLARE_REGISTRY_PATH ??= ".wrangler/registry";
 
   const { cloudflare } = await import("@cloudflare/vite-plugin");
+  const previewPublicDir = process.env.GYM_COACH_PREVIEW_PUBLIC_DIR;
+  const previewOutDir = process.env.GYM_COACH_PREVIEW_OUT_DIR;
 
   return {
-    plugins: [sites(), cloudflare()]
+    plugins: [sites(), cloudflare()],
+    ...(previewPublicDir ? { publicDir: previewPublicDir } : {}),
+    ...(previewOutDir ? {
+      build: {
+        outDir: previewOutDir,
+        emptyOutDir: true
+      }
+    } : {})
   };
 });

@@ -29,6 +29,7 @@ export function routineFixture(overrides = {}) {
     : {
         reviewedBy: "Hui",
         reviewedAt: "2026-08-20T12:00:00+08:00",
+        reviewKind: "source_evidence",
         sourceMatch: "verified",
         availabilityWarningAcknowledged: availability === "embedding_disabled",
         notes: "Checked against authorized notes."
@@ -69,7 +70,7 @@ export function routineFixture(overrides = {}) {
     ];
 
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     id,
     status,
     title,
@@ -85,6 +86,9 @@ export function routineFixture(overrides = {}) {
     muscleGroups: ["quadriceps"],
     equipment: ["dumbbell"],
     blocks,
+    contentAuthority: {
+      mode: "source_evidenced"
+    },
     source: {
       platform: "youtube",
       videoId: VIDEO_ID,
@@ -104,6 +108,39 @@ export function routineFixture(overrides = {}) {
     review: reviewOverride ?? review,
     ...routineOverrides
   };
+}
+
+export function curatorRoutineFixture(overrides = {}) {
+  const routine = routineFixture({
+    id: "curator-arm-routine",
+    status: "reviewed",
+    title: "Curator arm routine",
+    contentAuthority: {
+      mode: "curator_authored",
+      author: "cto",
+      authoredAt: "2026-08-31T09:07:00+08:00",
+      specificationSha256: "a".repeat(64),
+      approvalRef: null,
+      previewDigest: null,
+      disclosure: "Curator-authored routine by cto. The linked video demonstrates movements but does not prescribe this programming."
+    },
+    provenance: {
+      inputType: "curator_spec",
+      inputSha256: "a".repeat(64),
+      extractorVersion: "curator-import-v1",
+      extractedAt: "2026-08-31T09:10:00+08:00",
+      warnings: []
+    },
+    review: {
+      reviewedBy: "Qwen through cc-suite",
+      reviewedAt: "2026-08-31T09:15:00+08:00",
+      reviewKind: "curator_consistency",
+      sourceMatch: "demonstration_only",
+      availabilityWarningAcknowledged: false,
+      notes: "Qwen curator consistency review fixture approved this draft."
+    }
+  });
+  return { ...routine, ...overrides };
 }
 
 export function sourceRegistry(overrides = {}) {

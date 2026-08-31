@@ -121,15 +121,18 @@ describe("publish-routine skill contract", () => {
       "npm run draft:import",
       "cc-suite",
       "npm run review:accept",
-      "npm run routine:promote",
       "npm run media:capture",
-      "npm run media:approve",
+      "npm run media:replace-supplied",
+      "npm run prepublish:prepare",
+      "npm run prepublish:approve",
+      "npm run routine:promote",
       "npm run content:validate",
       "npm run catalog:build",
       "npm run build"
     ]) {
       expect(skill).toContain(command);
     }
+    expect(skill).toContain("exact-preview promotion gate; it has no preview-bypass mode");
     expect(skill).not.toContain("mzLUHqZ6YFE");
     expect(skill.split("\n").length).toBeLessThan(500);
   });
@@ -155,10 +158,10 @@ describe("publish-routine skill contract", () => {
       "part of the current authorized run, not a new requirement"
     );
     expect(skill).toContain("Continue the workflow without asking Hui for another requirement");
-    expect(skill).toContain("one complete local publication run without later permission questions");
+    expect(skill).toContain("one complete local publication run with one designated production-preview checkpoint");
     expect(skill).toContain("one initial media-capture run and at most two named recapture passes");
-    expect(skill).toContain('approvalMode: "delegated_cto"');
-    expect(skill).toContain("cto under Hui publication delegation");
+    expect(skill).toContain('approvalMode: "direct_hui"');
+    expect(skill).toContain("direct_hui_supplied");
     expect(skill).toContain("operational authorization, not a copyright or licensing claim");
     expect(skill).toContain("commit, push, pull request, merge, or deployment");
     expect(skill).toContain("return `Result: BLOCKED` with `NEEDS_TRANSCRIPT`");
@@ -210,10 +213,11 @@ describe("publish-routine skill contract", () => {
       "### 3.4 Draft import",
       "### 3.5 Qwen evidence review",
       "### 3.6 Review acceptance",
-      "### 3.7 Routine promotion",
-      "### 3.8 Bounded media capture",
-      "### 3.9 Delegated exact-byte media approval",
-      "### 3.10 Verification and local QA"
+      "### 3.7 Bounded media capture from the reviewed draft",
+      "### 3.8 Production-faithful private preview",
+      "### 3.9 Hui preview approval checkpoint",
+      "### 3.10 Routine and media promotion",
+      "### 3.11 Verification and local QA"
     ];
     const positions = orderedStageHeadings.map((heading) => skill.indexOf(heading));
 
@@ -231,7 +235,7 @@ describe("publish-routine skill contract", () => {
       readFile("docs/content-workflow.md", "utf8")
     ]);
 
-    expect(skill).toContain("COMPLETE | PARTIAL | BLOCKED");
+    expect(skill).toContain("COMPLETE | AWAITING_HUI_PREVIEW_APPROVAL | PARTIAL | BLOCKED");
     for (const field of [
       "Last completed stage",
       "Artifacts",
@@ -261,10 +265,10 @@ describe("publish-routine skill contract", () => {
 
     const partialLine = workflow.split("\n").find((line) => line.startsWith("* `PARTIAL`:"));
     const blockedLine = workflow.split("\n").find((line) => line.startsWith("* `BLOCKED`:"));
-    expect(partialLine).toContain("recapture-cap exhaustion");
+    expect(partialLine).toContain("final verification did not complete");
     expect(blockedLine).not.toContain("recapture-cap");
     expect(skill).toContain(
-      "Use `PARTIAL` for a valid published routine whose bounded media or verification stage did not complete"
+      "Use `PARTIAL` for a valid published routine whose final verification stage did not complete"
     );
   });
 

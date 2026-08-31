@@ -1,6 +1,78 @@
 {
   "media": [
     {
+      "approvedAt": "2026-08-31",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/curator-arm-session-8lcdvhptc8q/1-1.png",
+      "blockOrder": 1,
+      "evidenceRef": "chat-hui-preview-approval:2026-08-31",
+      "exerciseOrder": 1,
+      "routineId": "curator-arm-session-8lcdvhptc8q",
+      "sha256": "233d55e418270699ab9e6b81d4530b8840a57c8a64c214da1c22cdc524fa1651",
+      "status": "approved",
+      "videoId": "8lcDvhPTc8Q"
+    },
+    {
+      "approvedAt": "2026-08-31",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/curator-arm-session-8lcdvhptc8q/1-2.png",
+      "blockOrder": 1,
+      "evidenceRef": "chat-hui-preview-approval:2026-08-31",
+      "exerciseOrder": 2,
+      "routineId": "curator-arm-session-8lcdvhptc8q",
+      "sha256": "017d810fb187487c19f5890a1037e70e706a3c24e46cc5ecbbb8c004253312fa",
+      "status": "approved",
+      "videoId": "8lcDvhPTc8Q"
+    },
+    {
+      "approvedAt": "2026-08-31",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/curator-arm-session-8lcdvhptc8q/2-1.png",
+      "blockOrder": 2,
+      "evidenceRef": "chat-hui-preview-approval:2026-08-31",
+      "exerciseOrder": 1,
+      "routineId": "curator-arm-session-8lcdvhptc8q",
+      "sha256": "ad6939759c40b1dc1d2feb32f547e6e4c6d76949cc832a3b6ae555479dd933e8",
+      "status": "approved",
+      "videoId": "8lcDvhPTc8Q"
+    },
+    {
+      "approvedAt": "2026-08-31",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/curator-arm-session-8lcdvhptc8q/2-2.png",
+      "blockOrder": 2,
+      "evidenceRef": "chat-hui-preview-approval:2026-08-31",
+      "exerciseOrder": 2,
+      "routineId": "curator-arm-session-8lcdvhptc8q",
+      "sha256": "c90552d2286a9616b6384760f79f5441c9df20b599cbdd2801bc8716fdd93827",
+      "status": "approved",
+      "videoId": "8lcDvhPTc8Q"
+    },
+    {
+      "approvedAt": "2026-08-31",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/curator-arm-session-8lcdvhptc8q/2-3.png",
+      "blockOrder": 2,
+      "evidenceRef": "chat-hui-preview-approval:2026-08-31",
+      "exerciseOrder": 3,
+      "routineId": "curator-arm-session-8lcdvhptc8q",
+      "sha256": "d6105502fefbe249fd4ad853b03adf5b09a40f35df5a2f7292d5b4235a8ce84c",
+      "status": "approved",
+      "videoId": "8lcDvhPTc8Q"
+    },
+    {
+      "approvedAt": "2026-08-31",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/curator-arm-session-8lcdvhptc8q/2-4.png",
+      "blockOrder": 2,
+      "evidenceRef": "chat-hui-preview-approval:2026-08-31",
+      "exerciseOrder": 4,
+      "routineId": "curator-arm-session-8lcdvhptc8q",
+      "sha256": "0939aa91295d4ce92aea32a708bf2077f2847aca9884662f3292ee2cdbead3d3",
+      "status": "approved",
+      "videoId": "8lcDvhPTc8Q"
+    },
+    {
       "approvedAt": "2026-08-27",
       "approvedBy": "cto under Hui publication delegation",
       "assetPath": "content/exercise-media-assets/first-arm-day-in-a-long-time-road-to-4-nzqqs6nxrwa/1-1.png",
