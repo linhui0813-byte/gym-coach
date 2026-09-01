@@ -7,7 +7,7 @@ describe("routine extractor agent contract", () => {
 
     expect(agent).toContain('name = "routine_extractor"');
     expect(agent).toContain('sandbox_mode = "read-only"');
-    expect(agent).toContain('"status": "READY_FOR_REVIEW | NEEDS_TRANSCRIPT | INVALID_SOURCE | SCHEMA_FAILED"');
+    expect(agent).toContain('"status": "READY_FOR_REVIEW | NEEDS_TRANSCRIPT | NEEDS_OBSERVATION | INSUFFICIENT_EVIDENCE | INVALID_SOURCE | SCHEMA_FAILED"');
     expect(agent).toContain('"candidate": "draft object or null"');
     expect(agent).toContain("Return exactly one JSON object");
     expect(agent).toContain("Never write, edit, delete, rename, or publish files");
@@ -23,6 +23,8 @@ describe("routine extractor agent contract", () => {
     expect(evaluation.cases.map(({ id, expectedStatus }) => [id, expectedStatus])).toEqual([
       ["complete-notes", "READY_FOR_REVIEW"],
       ["missing-input", "NEEDS_TRANSCRIPT"],
+      ["transcript-insufficient", "NEEDS_OBSERVATION"],
+      ["manual-observation-insufficient", "INSUFFICIENT_EVIDENCE"],
       ["ambiguous-order", "READY_FOR_REVIEW"],
       ["unsupported-number", "READY_FOR_REVIEW"],
       ["invalid-source", "INVALID_SOURCE"]
@@ -30,6 +32,29 @@ describe("routine extractor agent contract", () => {
     expect(evaluation.cases.find(({ id }) => id === "unsupported-number").assertions).toContain(
       "Unsupported numeric prescription remains null and produces a warning"
     );
+  });
+
+  it("defines an explicit curator-specification projection for Qwen review", async () => {
+    const prompt = await readFile("docs/qwen-curator-review-prompt.md", "utf8");
+
+    expect(prompt).toContain("Required public-draft mapping");
+    expect(prompt).toContain("Private review-only fields");
+    expect(prompt).toContain("version 3");
+    expect(prompt).toContain("source_only");
+    expect(prompt).toContain("unsupported values remain blank");
+    for (const privateField of [
+      "durationBasis",
+      "curatorIntent",
+      "programmingBasis",
+      "sessionVolume"
+    ]) {
+      expect(prompt).toContain(privateField);
+    }
+    expect(prompt).toContain("Do not reject solely because a private review-only field is absent from the draft");
+    expect(prompt).toContain("Reject any mismatch in a required public-draft mapping");
+    expect(prompt).toContain("Review exactly two read-only targets");
+    expect(prompt).toContain("contains no personalized prescription, diagnosis, treatment, rehabilitation claim, or guarantee");
+    expect(prompt).toContain("Return exactly one JSON object");
   });
 
   it("limits exercise cues to useful source-supported movement information with a null fallback", async () => {
@@ -74,9 +99,10 @@ describe("routine extractor agent contract", () => {
     expect(workflow).toContain("npm run review:accept");
     expect(workflow).toContain("npm run routine:promote");
     expect(workflow).toContain("exact-preview promotion gate and has no preview-bypass mode");
-    expect(workflow).toContain(
-      "It authorizes no paid run, alternate source, or automatic extraction retry"
-    );
+    expect(workflow).toContain("one transcript or caption extraction");
+    expect(workflow).toContain("one observation-based extraction");
+    expect(workflow).toContain("not a general retry");
+    expect(workflow).toContain("the only planned Hui checkpoint");
     expect(workflow).toContain("No human routine review is required");
     expect(workflow).toContain("stays `draft`");
     expect(agents).toContain("send exactly the authorized input and imported draft to Qwen");
@@ -96,6 +122,14 @@ describe("routine extractor agent contract", () => {
       expect(contract).toContain("same authorized input and draft identity");
       expect(contract).toContain("part of the current authorized run, not a new requirement");
       expect(contract).toContain("Continue the workflow without asking Hui for another requirement");
+    }
+    for (const contract of [agents, workflow]) {
+      expect(contract).toContain(
+        "The four-completion limit applies only to the exact-source evidence review and contract-repair run"
+      );
+      expect(contract).toContain(
+        "does not govern a separately invoked repository audit such as `$qwen-audit-fix`"
+      );
     }
     expect(agents).toContain(
       "Hui's explicit instruction to publish an exact source is sufficient for the source-registry decision"
@@ -240,6 +274,7 @@ describe("routine extractor agent contract", () => {
     for (const script of [
       "source:approve",
       "youtube:collect",
+      "evidence:route",
       "draft:import",
       "review:accept",
       "routine:promote",

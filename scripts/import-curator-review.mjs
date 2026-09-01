@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { acceptCuratorReview } from "./lib/curator-pipeline.mjs";
 
 const USAGE =
-  "USAGE: npm run curator:review:accept -- --spec private-inputs/<video-id>--<curator-spec>.json data/drafts/<video-id>--<routine-id>.json";
+  "USAGE: npm run curator:review:accept -- --spec private-inputs/<video-id>--<curator-spec>.json data/drafts/<video-id>--<routine-id>.json [--replace]";
 
 async function readStandardInput() {
   let input = "";
@@ -14,6 +14,8 @@ async function readStandardInput() {
 }
 
 function parseArguments(args) {
+  const replaceCount = args.filter((arg) => arg === "--replace").length;
+  if (replaceCount > 1) throw new Error(USAGE);
   const specificationIndex = args.indexOf("--spec");
   if (
     specificationIndex === -1 ||
@@ -25,10 +27,12 @@ function parseArguments(args) {
   const remaining = args.filter(
     (_, index) => index !== specificationIndex && index !== specificationIndex + 1
   );
-  if (remaining.length !== 1 || remaining[0].startsWith("--")) throw new Error(USAGE);
+  const positional = remaining.filter((arg) => arg !== "--replace");
+  if (positional.length !== 1 || positional[0].startsWith("--")) throw new Error(USAGE);
   return {
     specificationPath: resolve(args[specificationIndex + 1]),
-    draftPath: resolve(remaining[0])
+    draftPath: resolve(positional[0]),
+    replace: remaining.includes("--replace")
   };
 }
 

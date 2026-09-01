@@ -186,6 +186,13 @@ describe("routine data contract", () => {
     expect(() => validateRoutine(missingEquipment)).toThrow(/SCHEMA_INVALID: equipment/);
   });
 
+  it("accepts a source-unknown routine duration", () => {
+    const sourceUnknownDuration = routineFixture();
+    sourceUnknownDuration.durationMinutes = null;
+
+    expect(validateRoutine(sourceUnknownDuration)).toEqual(sourceUnknownDuration);
+  });
+
   it("fails each strict envelope guard with a stable error", () => {
     const valid = extractionEnvelope();
     const cases = [
@@ -208,6 +215,16 @@ describe("routine data contract", () => {
         JSON.stringify({ status: "NEEDS_TRANSCRIPT", candidate: null, warnings: ["Input missing"] })
       )
     ).toEqual({ status: "NEEDS_TRANSCRIPT", candidate: null, warnings: ["Input missing"] });
+    expect(
+      parseExtractionEnvelope(
+        JSON.stringify({ status: "NEEDS_OBSERVATION", candidate: null, warnings: ["Visual facts missing"] })
+      )
+    ).toEqual({ status: "NEEDS_OBSERVATION", candidate: null, warnings: ["Visual facts missing"] });
+    expect(
+      parseExtractionEnvelope(
+        JSON.stringify({ status: "INSUFFICIENT_EVIDENCE", candidate: null, warnings: ["Final evidence insufficient"] })
+      )
+    ).toEqual({ status: "INSUFFICIENT_EVIDENCE", candidate: null, warnings: ["Final evidence insufficient"] });
   });
 
   it("serializes object keys and routine arrays deterministically", () => {

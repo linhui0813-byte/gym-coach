@@ -144,6 +144,8 @@ describe("publish-routine skill contract", () => {
     expect(skill).toContain("exactly one canonical YouTube URL");
     expect(skill).toContain("one authorized private input");
     expect(skill).toContain("NEEDS_TRANSCRIPT");
+    expect(skill).toContain("NEEDS_OBSERVATION");
+    expect(skill).toContain("INSUFFICIENT_EVIDENCE");
     expect(skill).toContain("exactly the authorized input and imported draft");
     expect(skill).toContain("one initial read-only Qwen review");
     expect(skill).toContain("one goal-only corrective review");
@@ -164,8 +166,11 @@ describe("publish-routine skill contract", () => {
     expect(skill).toContain("direct_hui_supplied");
     expect(skill).toContain("operational authorization, not a copyright or licensing claim");
     expect(skill).toContain("commit, push, pull request, merge, or deployment");
-    expect(skill).toContain("return `Result: BLOCKED` with `NEEDS_TRANSCRIPT`");
-    expect(skill).toContain("Use `BLOCKED` for `NEEDS_TRANSCRIPT`");
+    expect(skill).toContain("one transcript or caption extraction");
+    expect(skill).toContain("one observation-based extraction");
+    expect(skill).toContain("not a general retry");
+    expect(skill).toContain("the only planned Hui checkpoint");
+    expect(skill).not.toContain("Use `BLOCKED` for `NEEDS_TRANSCRIPT`");
   });
 
   it("runs publication in place and fails closed on unsafe worktree state", async () => {
@@ -200,7 +205,7 @@ describe("publish-routine skill contract", () => {
     expect(skill).toContain(
       "another source, a second observation session, video or audio download, or retained observation screenshots"
     );
-    expect(skill).toContain("Do not ask Hui for observation, frame-reuse, recapture, or exact-byte permission during the run");
+    expect(skill).toContain("Do not ask Hui for observation, evidence recovery, frame-reuse, recapture, or exact-byte permission during the run");
     expect(skill).toContain("Qwen evidence review remains required");
   });
 
@@ -226,6 +231,8 @@ describe("publish-routine skill contract", () => {
     expect(skill).toContain("validated repository and ignored local artifacts");
     expect(skill).toContain("no second workflow-state file");
     expect(skill).toContain("Existing exact hash-bound artifacts are resumable");
+    expect(skill).toContain("npm run evidence:route");
+    expect(skill).toContain("Existing exact manual-observation evidence skips recollection and replay");
     expect(skill).toContain("Conflicting bytes, identities, or lifecycle states block");
   });
 

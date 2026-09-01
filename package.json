@@ -24,6 +24,7 @@
     "curator:import": "node scripts/import-curator-draft.mjs",
     "curator:review:accept": "node scripts/import-curator-review.mjs",
     "youtube:collect": "node scripts/collect-youtube-transcript.mjs",
+    "evidence:route": "node scripts/route-publication-evidence.mjs",
     "media:capture": "node scripts/capture-exercise-media.mjs",
     "media:replace-supplied": "node scripts/replace-hui-media.mjs",
     "media:approve": "node scripts/approve-exercise-media.mjs",

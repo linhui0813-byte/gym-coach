@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-08-31
 decision-makers: Hui
 consulted: cto
@@ -23,7 +23,7 @@ The exact-source workflow correctly refused to publish `8lcDvhPTc8Q` because the
 
 Chosen option: "Add a separate curator-authored path with an approved private specification, explicit public disclosure, bounded Qwen consistency review, and deterministic promotion", because it permits useful original programming without weakening or misrepresenting the exact-source evidence model.
 
-The exact-source path remains unchanged and fail-closed. A transcript, observation, or user acceptance that cannot establish the source's complete routine still returns `NEEDS_TRANSCRIPT`; human approval does not become a fallback for source-evidence review.
+The exact-source path remains separate and fail-closed. A readable final observation that cannot establish the source's complete routine returns `INSUFFICIENT_EVIDENCE`; human approval does not become a fallback for source-evidence review.
 
 A curator-authored routine begins with one versioned private specification under `private-inputs/`. The specification must separate:
 

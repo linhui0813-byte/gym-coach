@@ -97,6 +97,38 @@ describe("routine detail", () => {
     expect(container.querySelector(".detail-overview").textContent).not.toContain("20 min");
   });
 
+  it("renders a source-only demonstration sequence without prescription text", () => {
+    const routine = curatorRoutineFixture({ status: "published" });
+    routine.contentAuthority.approvalRef = "preview-approval:fixture";
+    routine.contentAuthority.previewDigest = "b".repeat(64);
+    routine.durationMinutes = null;
+    routine.goals = [];
+    routine.blocks[0].format = "other";
+    routine.blocks[0].repeatCount = null;
+    routine.blocks[0].restBetweenRoundsSeconds = null;
+    routine.blocks[0].formatConfig = {
+      kind: "other",
+      description: "Exercises appear in the observed video sequence; no set, round, or interval structure is prescribed."
+    };
+    routine.blocks[0].exercises[0].prescription = {
+      mode: "source_only",
+      value: null,
+      unit: null,
+      sets: null,
+      perSide: false
+    };
+    routine.blocks[0].exercises[0].restAfterSeconds = null;
+    const container = document.createElement("section");
+
+    renderRoutineDetail(container, routine, { onBack() {} });
+
+    expect(container.querySelector("[data-block-format]").textContent).toBe(
+      "Exercises appear in the observed video sequence; no set, round, or interval structure is prescribed."
+    );
+    expect(container.querySelector(".exercise__prescription")).toBeNull();
+    expect(container.querySelector(".exercise__rest")).toBeNull();
+  });
+
   it("constructs embeds only for valid available video IDs", () => {
     expect(youtubeEmbedUrl("a1B2c3D4e5F")).toBe("https://www.youtube.com/embed/a1B2c3D4e5F");
     expect(youtubeEmbedUrl("bad/id")).toBeNull();

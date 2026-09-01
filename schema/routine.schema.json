@@ -30,7 +30,12 @@
     },
     "title": { "type": "string", "minLength": 1, "maxLength": 120 },
     "summary": { "type": "string", "minLength": 1, "maxLength": 400 },
-    "durationMinutes": { "type": "integer", "minimum": 1, "maximum": 600 },
+    "durationMinutes": {
+      "oneOf": [
+        { "type": "integer", "minimum": 1, "maximum": 600 },
+        { "type": "null" }
+      ]
+    },
     "difficulty": { "$ref": "#/$defs/difficulty" },
     "workoutType": { "$ref": "#/$defs/slug" },
     "goals": { "$ref": "#/$defs/goalTags" },

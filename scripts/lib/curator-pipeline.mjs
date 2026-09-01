@@ -125,11 +125,12 @@ function validateCuratorSpec(specification) {
     "demonstrationSource",
     "routine"
   ])) {
-    throw new Error("CURATOR_SPEC_INVALID: root fields do not match curator specification version 1");
+    throw new Error("CURATOR_SPEC_INVALID: root fields do not match curator specification version 1, 2, or 3");
   }
-  if (specification.curatorSpecVersion !== 1 || specification.status !== "proposed") {
-    throw new Error("CURATOR_SPEC_INVALID: specification must be proposed version 1");
+  if (![1, 2, 3].includes(specification.curatorSpecVersion) || specification.status !== "proposed") {
+    throw new Error("CURATOR_SPEC_INVALID: specification must be proposed version 1, 2, or 3");
   }
+  const sourceOnlyProjection = specification.curatorSpecVersion === 3;
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(specification.routineId)) {
     throw new Error("CURATOR_SPEC_INVALID: routineId must be a safe slug");
   }
@@ -154,10 +155,16 @@ function validateCuratorSpec(specification) {
     specification.intendedAudience.notACompleteWeeklyProgram !== true) {
     throw new Error("CURATOR_SPEC_INVALID: intended audience must be general and non-personalized");
   }
-  assertString(specification.intendedAudience.population, "intendedAudience.population", 200);
+  assertString(specification.intendedAudience.population, "intendedAudience.population", 180);
   assertString(specification.publicDisclosure, "publicDisclosure", 400);
-  if (!Array.isArray(specification.programmingBasis) || specification.programmingBasis.length < 1) {
-    throw new Error("CURATOR_SPEC_INVALID: programmingBasis must contain at least one source");
+  if (!Array.isArray(specification.programmingBasis) || (
+    sourceOnlyProjection
+      ? specification.programmingBasis.length !== 0
+      : specification.programmingBasis.length < 1
+  )) {
+    throw new Error(sourceOnlyProjection
+      ? "CURATOR_SPEC_INVALID: version 3 programmingBasis must be empty"
+      : "CURATOR_SPEC_INVALID: programmingBasis must contain at least one source");
   }
   for (const [index, basis] of specification.programmingBasis.entries()) {
     if (!exactKeys(basis, ["title", "url", "usedFor"])) {
@@ -200,9 +207,15 @@ function validateCuratorSpec(specification) {
   }
   assertString(routine.title, "routine.title", 120);
   assertString(routine.summary, "routine.summary", 400);
-  assertInteger(routine.durationMinutes, "routine.durationMinutes", 1, 600);
-  assertString(routine.durationBasis, "routine.durationBasis", 400);
-  assertString(routine.safetyDisclosure, "routine.safetyDisclosure", 500);
+  if (sourceOnlyProjection) {
+    if (routine.durationMinutes !== null || routine.durationBasis !== null) {
+      throw new Error("CURATOR_SPEC_INVALID: version 3 duration fields must be null");
+    }
+  } else {
+    assertInteger(routine.durationMinutes, "routine.durationMinutes", 1, 600);
+    assertString(routine.durationBasis, "routine.durationBasis", 400);
+  }
+  assertString(routine.safetyDisclosure, "routine.safetyDisclosure", 281);
   if (!exactKeys(routine.difficulty, ["level", "basis", "notes"]) ||
     !["beginner", "intermediate", "advanced"].includes(routine.difficulty.level) ||
     routine.difficulty.basis !== "curator_rubric") {
@@ -210,15 +223,25 @@ function validateCuratorSpec(specification) {
   }
   assertString(routine.difficulty.notes, "routine.difficulty.notes", 240);
   for (const key of ["goals", "muscleGroups", "equipment"]) {
-    if (!Array.isArray(routine[key]) || routine[key].length < 1 || new Set(routine[key]).size !== routine[key].length) {
+    const minimumLength = sourceOnlyProjection && key === "goals" ? 0 : 1;
+    if (!Array.isArray(routine[key]) || routine[key].length < minimumLength || new Set(routine[key]).size !== routine[key].length) {
       throw new Error(`CURATOR_SPEC_INVALID: routine.${key} must contain unique values`);
     }
   }
-  if (!exactKeys(routine.sessionVolume, ["totalSets", "directBicepsSets", "directTricepsSets"])) {
+  const expectedVolumeFields = specification.curatorSpecVersion === 1
+    ? ["totalSets", "directBicepsSets", "directTricepsSets"]
+    : ["totalSets"];
+  if (!exactKeys(routine.sessionVolume, expectedVolumeFields)) {
     throw new Error("CURATOR_SPEC_INVALID: sessionVolume fields are invalid");
+  }
+  if (sourceOnlyProjection && routine.sessionVolume.totalSets !== null) {
+    throw new Error("CURATOR_SPEC_INVALID: version 3 sessionVolume.totalSets must be null");
   }
   if (!Array.isArray(routine.blocks) || routine.blocks.length < 1) {
     throw new Error("CURATOR_SPEC_INVALID: routine.blocks must contain at least one block");
+  }
+  if (sourceOnlyProjection && routine.blocks.length !== 1) {
+    throw new Error("CURATOR_SPEC_INVALID: version 3 must use one observed-sequence block");
   }
   assertSequential(routine.blocks, "routine.blocks");
 
@@ -228,13 +251,19 @@ function validateCuratorSpec(specification) {
     if (!exactKeys(block, [
       "order", "name", "phase", "format", "sets", "restBetweenSetsSeconds", "curatorIntent", "exercises"
     ]) || !["warmup", "main", "cooldown"].includes(block.phase) ||
-      block.format !== "straight_sets") {
+      block.format !== (sourceOnlyProjection ? "other" : "straight_sets")) {
       throw new Error(`CURATOR_SPEC_INVALID: routine.blocks[${blockIndex}] fields are invalid`);
     }
     assertString(block.name, `routine.blocks[${blockIndex}].name`, 120);
-    assertString(block.curatorIntent, `routine.blocks[${blockIndex}].curatorIntent`, 300);
-    assertInteger(block.sets, `routine.blocks[${blockIndex}].sets`, 1, 100);
-    assertInteger(block.restBetweenSetsSeconds, `routine.blocks[${blockIndex}].restBetweenSetsSeconds`, 0, 3600);
+    if (sourceOnlyProjection) {
+      if (block.sets !== null || block.restBetweenSetsSeconds !== null || block.curatorIntent !== null) {
+        throw new Error("CURATOR_SPEC_INVALID: version 3 block prescriptions must be null");
+      }
+    } else {
+      assertString(block.curatorIntent, `routine.blocks[${blockIndex}].curatorIntent`, 300);
+      assertInteger(block.sets, `routine.blocks[${blockIndex}].sets`, 1, 100);
+      assertInteger(block.restBetweenSetsSeconds, `routine.blocks[${blockIndex}].restBetweenSetsSeconds`, 0, 3600);
+    }
     if (!Array.isArray(block.exercises) || block.exercises.length < 1) {
       throw new Error(`CURATOR_SPEC_INVALID: routine.blocks[${blockIndex}].exercises must not be empty`);
     }
@@ -246,16 +275,27 @@ function validateCuratorSpec(specification) {
       ])) {
         throw new Error(`CURATOR_SPEC_INVALID: routine.blocks[${blockIndex}].exercises[${exerciseIndex}] fields are invalid`);
       }
-      if (exercise.sourceSequence !== expectedSourceSequence || exercise.sets !== block.sets) {
+      if (exercise.sourceSequence !== expectedSourceSequence || (
+        !sourceOnlyProjection && exercise.sets !== block.sets
+      )) {
         throw new Error("CURATOR_SPEC_INVALID: source sequence and authored sets must stay consistent");
       }
       expectedSourceSequence += 1;
-      totalSets += exercise.sets;
+      if (!sourceOnlyProjection) totalSets += exercise.sets;
       assertString(exercise.name, "exercise.name", 120);
-      assertString(exercise.curatorNote, "exercise.curatorNote", 300);
       assertString(exercise.sourceMovementCue, "exercise.sourceMovementCue", 300);
-      assertInteger(exercise.repetitions, "exercise.repetitions", 1, 1000);
-      assertInteger(exercise.restAfterSeconds, "exercise.restAfterSeconds", 0, 3600);
+      if (sourceOnlyProjection) {
+        if (
+          exercise.sets !== null || exercise.repetitions !== null ||
+          exercise.restAfterSeconds !== null || exercise.curatorNote !== null
+        ) {
+          throw new Error("CURATOR_SPEC_INVALID: version 3 exercise prescriptions must be null");
+        }
+      } else {
+        assertString(exercise.curatorNote, "exercise.curatorNote", 300);
+        assertInteger(exercise.repetitions, "exercise.repetitions", 1, 1000);
+        assertInteger(exercise.restAfterSeconds, "exercise.restAfterSeconds", 0, 3600);
+      }
       if (typeof exercise.perSide !== "boolean" || !exactKeys(exercise.demonstrationEvidence, [
         "startSeconds", "endSeconds", "confidence"
       ])) {
@@ -269,10 +309,10 @@ function validateCuratorSpec(specification) {
       }
     }
   }
-  if (
-    routine.sessionVolume.totalSets !== totalSets ||
+  if ((!sourceOnlyProjection && routine.sessionVolume.totalSets !== totalSets) || (
+    specification.curatorSpecVersion === 1 &&
     routine.sessionVolume.directBicepsSets + routine.sessionVolume.directTricepsSets !== totalSets
-  ) {
+  )) {
     throw new Error("CURATOR_SPEC_INVALID: sessionVolume does not match authored exercise sets");
   }
   return specification;
@@ -310,6 +350,7 @@ function approvedSource(registry, source) {
 
 function mapCuratorRoutine(specification, specificationSha256, sourceApproval) {
   const { routine, demonstrationSource: source, authorship } = specification;
+  const sourceOnlyProjection = specification.curatorSpecVersion === 3;
   return {
     schemaVersion: 3,
     id: specification.routineId,
@@ -327,23 +368,38 @@ function mapCuratorRoutine(specification, specificationSha256, sourceApproval) {
       name: block.name,
       phase: block.phase,
       format: block.format,
-      repeatCount: block.sets,
+      repeatCount: sourceOnlyProjection ? null : block.sets,
       durationSeconds: null,
-      restBetweenRoundsSeconds: block.restBetweenSetsSeconds,
-      formatConfig: { kind: "straight_sets", sets: block.sets },
+      restBetweenRoundsSeconds: sourceOnlyProjection ? null : block.restBetweenSetsSeconds,
+      formatConfig: sourceOnlyProjection
+        ? {
+            kind: "other",
+            description: "Exercises appear in the observed video sequence; no set, round, or interval structure is prescribed."
+          }
+        : { kind: "straight_sets", sets: block.sets },
       exercises: block.exercises.map((exercise) => ({
         order: exercise.order,
         name: exercise.name,
         aliases: [],
-        prescription: {
-          mode: "reps",
-          value: exercise.repetitions,
-          unit: "reps",
-          sets: exercise.sets,
-          perSide: exercise.perSide
-        },
-        restAfterSeconds: exercise.restAfterSeconds,
-        notes: `${exercise.sourceMovementCue} Curator note: ${exercise.curatorNote}`,
+        prescription: sourceOnlyProjection
+          ? {
+              mode: "source_only",
+              value: null,
+              unit: null,
+              sets: null,
+              perSide: exercise.perSide
+            }
+          : {
+              mode: "reps",
+              value: exercise.repetitions,
+              unit: "reps",
+              sets: exercise.sets,
+              perSide: exercise.perSide
+            },
+        restAfterSeconds: sourceOnlyProjection ? null : exercise.restAfterSeconds,
+        notes: sourceOnlyProjection
+          ? exercise.sourceMovementCue
+          : `${exercise.sourceMovementCue} Curator note: ${exercise.curatorNote}`,
         evidence: structuredClone(exercise.demonstrationEvidence)
       }))
     })),
@@ -368,10 +424,14 @@ function mapCuratorRoutine(specification, specificationSha256, sourceApproval) {
     provenance: {
       inputType: "curator_spec",
       inputSha256: specificationSha256,
-      extractorVersion: "curator-import-v1",
+      extractorVersion: `curator-import-v${specification.curatorSpecVersion}`,
       extractedAt: authorship.authoredAt,
       warnings: [
-        "Sets, repetitions, rests, structure, duration, and goal are curator-authored and are not claims about the demonstration source."
+        sourceOnlyProjection
+          ? "The video does not prescribe sets, repetitions, rests, routine structure, duration, or a training goal; those values remain blank."
+          : "Sets, repetitions, rests, structure, duration, and goal are curator-authored and are not claims about the demonstration source.",
+        `Intended audience: ${specification.intendedAudience.population} This routine is not personalized and is not a complete weekly program.`,
+        `Safety disclosure: ${routine.safetyDisclosure}`
       ]
     },
     review: null
@@ -394,8 +454,11 @@ export async function importCuratorDraft({
     parseJsonDocument(specificationBytes, "CURATOR_SPEC_INVALID")
   );
   const source = specification.demonstrationSource;
-  if (basename(confinedSpecification) !== `${source.videoId}--curator-arm-routine-spec.json`) {
-    throw new Error(`CURATOR_SPEC_PATH_INVALID: expected private-inputs/${source.videoId}--curator-arm-routine-spec.json`);
+  const expectedSpecificationName = specification.curatorSpecVersion === 1
+    ? `${source.videoId}--curator-arm-routine-spec.json`
+    : `${source.videoId}--curator-routine-spec.json`;
+  if (basename(confinedSpecification) !== expectedSpecificationName) {
+    throw new Error(`CURATOR_SPEC_PATH_INVALID: expected private-inputs/${expectedSpecificationName}`);
   }
   const observationPath = await confinedExistingPath(
     rootDir,
@@ -497,7 +560,8 @@ export async function acceptCuratorReview({
   specificationPath,
   draftPath,
   wrapperText,
-  reviewedAt = new Date().toISOString()
+  reviewedAt = new Date().toISOString(),
+  replace = false
 }) {
   const confinedSpecification = await confinedExistingPath(
     rootDir, "private-inputs", specificationPath, "CURATOR_SPEC_PATH_INVALID"
@@ -574,10 +638,12 @@ export async function acceptCuratorReview({
   const reviewDirectory = await confinedOutputDirectory(rootDir, join("data", "reviews"));
   const reviewRelativePath = `data/reviews/${reviewed.source.videoId}--${reviewed.id}.json`;
   const reviewPath = join(reviewDirectory, `${reviewed.source.videoId}--${reviewed.id}.json`);
-  if (await pathExists(reviewPath)) throw new Error(`CURATOR_REVIEW_EXISTS: ${reviewRelativePath}`);
+  const reviewExists = await pathExists(reviewPath);
+  if (reviewExists && !replace) throw new Error(`CURATOR_REVIEW_EXISTS: ${reviewRelativePath}`);
+  const previousReviewBytes = reviewExists ? await readFile(reviewPath) : null;
 
   const reviewBytes = stableJsonStringify(reviewRecord);
-  await writeFile(reviewPath, reviewBytes, { flag: "wx" });
+  await writeFile(reviewPath, reviewBytes, { flag: replace ? "w" : "wx" });
   try {
     await writeFile(confinedDraft, reviewedBytes, { flag: "w" });
     if (await readFile(confinedDraft, "utf8") !== reviewedBytes ||
@@ -585,7 +651,11 @@ export async function acceptCuratorReview({
       throw new Error("CURATOR_REVIEW_WRITE_FAILED: review readback mismatch");
     }
   } catch (error) {
-    await rm(reviewPath, { force: true });
+    if (previousReviewBytes) {
+      await writeFile(reviewPath, previousReviewBytes, { flag: "w" });
+    } else {
+      await rm(reviewPath, { force: true });
+    }
     await writeFile(confinedDraft, candidateBytes, { flag: "w" });
     throw error;
   }
@@ -593,6 +663,7 @@ export async function acceptCuratorReview({
     draftRelativePath: draftTarget,
     reviewRelativePath,
     reviewedDraftSha256: sha256(reviewedBytes),
-    reviewSha256: sha256(reviewBytes)
+    reviewSha256: sha256(reviewBytes),
+    replacedReview: reviewExists
   };
 }

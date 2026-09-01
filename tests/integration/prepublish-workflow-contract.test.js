@@ -10,9 +10,9 @@ describe("pre-publication preview workflow contract", () => {
     ]);
 
     expect(index).toContain(
-      "| [0019](0019-require-production-faithful-preview-before-promotion.md) | proposed |"
+      "| [0019](0019-require-production-faithful-preview-before-promotion.md) | accepted |"
     );
-    expect(previewDecision).toContain("status: proposed");
+    expect(previewDecision).toContain("status: accepted");
     expect(previewDecision).toContain("consulted: Qwen Code through cc-suite; cto");
     expect(previewDecision).toContain("AWAITING_HUI_PREVIEW_APPROVAL");
     expect(previewDecision).toContain("approvalMode: direct_hui");
@@ -57,5 +57,24 @@ describe("pre-publication preview workflow contract", () => {
     expect(workflow).toContain("one designated Hui checkpoint");
     expect(workflow).toContain("AWAITING_HUI_PREVIEW_APPROVAL");
     expect(workflow).toContain("npm run media:replace-supplied");
+  });
+
+  it("recovers exactly once from an isolated Ego Browser capture failure", async () => {
+    const [agents, skill, workflow] = await Promise.all([
+      readFile("AGENTS.md", "utf8"),
+      readFile(".agents/skills/publish-routine/SKILL.md", "utf8"),
+      readFile("docs/content-workflow.md", "utf8")
+    ]);
+
+    for (const contract of [agents, skill, workflow]) {
+      expect(contract).toContain("capture-only failure");
+      expect(contract).toContain("one fresh replacement task space");
+      expect(contract).toContain("same Ego Browser");
+      expect(contract).toContain("same preview URL");
+      expect(contract).toContain("desktop and 390 CSS-pixel QA from the beginning");
+      expect(contract).toContain("second capture-only failure");
+      expect(contract).toContain("return `BLOCKED`");
+      expect(contract).toContain("no other browser fallback");
+    }
   });
 });

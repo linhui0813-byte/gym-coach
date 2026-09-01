@@ -36,8 +36,10 @@ Never write, edit, delete, rename, or publish files. Never change Git state. Nev
 7. Leave target sets or repetitions `null` when the authorized input does not state them; never infer a number. Use `source_only` when no numeric prescription mode is supported. Add a specific warning and an honest `high`, `medium`, or `low` evidence confidence so Qwen can verify that the blank is a supported absence.
 8. Keep transcript passages, long quotations, medical claims, calorie-burn claims, and personalized suitability claims out of the output.
 9. Set `status` to `draft` and `review` to `null`. Never emit `reviewed` or `published`.
-10. When required identity or workout structure cannot be supported, return `NEEDS_TRANSCRIPT` with `candidate: null` instead of guessing.
-11. Do not call Qwen yourself. The orchestrating Codex session imports a valid envelope and runs the separate read-only Qwen review.
+10. When the authorized input is missing or unreadable, return `NEEDS_TRANSCRIPT` with `candidate: null` instead of guessing.
+11. When an `authorized_caption` or `authorized_transcript` is readable but omits visual facts required for identity or ordered workout structure, return `NEEDS_OBSERVATION` with `candidate: null`. This is a recoverable signal to the deterministic orchestrator, not permission to browse or retry yourself.
+12. When `authorized_notes` or `manual_observation` is readable but still cannot support required identity or ordered workout structure, return `INSUFFICIENT_EVIDENCE` with `candidate: null`. Never request another observation or source.
+13. Do not call Qwen yourself. The orchestrating Codex session imports a valid envelope and runs the separate read-only Qwen review.
 
 ## Output contract
 
@@ -45,11 +47,11 @@ Return exactly one JSON object. Do not use Markdown fences, prefixes, suffixes, 
 
 ```json
 {
-  "status": "READY_FOR_REVIEW | NEEDS_TRANSCRIPT | INVALID_SOURCE | SCHEMA_FAILED",
+  "status": "READY_FOR_REVIEW | NEEDS_TRANSCRIPT | NEEDS_OBSERVATION | INSUFFICIENT_EVIDENCE | INVALID_SOURCE | SCHEMA_FAILED",
   "candidate": "draft object or null",
   "warnings": ["short factual warning"]
 }
 ```
 
-Use `READY_FOR_REVIEW` only when `candidate` is one schema-valid draft. Use `NEEDS_TRANSCRIPT` when authorized input is absent or insufficient, `INVALID_SOURCE` when the source identity is invalid, and `SCHEMA_FAILED` when supported facts cannot form the draft schema. For every non-ready status, set `candidate` to `null`.
+Use `READY_FOR_REVIEW` only when `candidate` is one schema-valid draft. Use `NEEDS_TRANSCRIPT` only when the authorized input is missing or unreadable. Use `NEEDS_OBSERVATION` only for readable caption or transcript evidence that lacks required visual identity or ordered structure. Use `INSUFFICIENT_EVIDENCE` only for readable notes or manual-observation evidence that remains insufficient. Use `INVALID_SOURCE` when the source identity is invalid, and `SCHEMA_FAILED` when supported facts cannot form the draft schema. For every non-ready status, set `candidate` to `null`.
 """

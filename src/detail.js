@@ -219,7 +219,9 @@ function renderBlock(block, videoId, baseUrl, onEnlargeImage) {
   section.append(element("h3", { text: block.name }));
   const format = element("p", {
     className: "routine-block__format",
-    text: formatLabels[block.format]
+    text: block.format === "other" && block.formatConfig?.description
+      ? block.formatConfig.description
+      : formatLabels[block.format]
   });
   format.dataset.blockFormat = block.format;
   section.append(format);

@@ -2,7 +2,7 @@
 
 Published routines pass four separate boundaries: authorized source input, deterministic validation, Qwen evidence review, and deterministic promotion. None substitutes for another. The extractor and Qwen never write files or hold publication authority.
 
-For one exact YouTube workout, `$publish-routine <one exact YouTube URL>` is the recommended orchestrator. Hui's explicit request authorizes one complete local publication run with one designated production-preview checkpoint for Hui. The manual commands remain the recovery and audit interface, and the skill does not replace them.
+For one exact YouTube workout, `$publish-routine <one exact YouTube URL>` is the recommended orchestrator. Hui's explicit request authorizes one complete local publication run with one designated production-preview checkpoint for Hui. That preview is the only planned Hui checkpoint; every other safe in-scope recovery continues automatically. The manual commands remain the recovery and audit interface, and the skill does not replace them.
 
 ## 1. Register source authorization
 Hui's explicit instruction to publish one exact source is sufficient for this registry decision. Record the canonical identity, `status: approved`, Hui, the date, and an opaque evidence reference. No `approvalBasis` field is required. Extraction or Qwen review alone does not supply this instruction.
@@ -31,7 +31,7 @@ The command uses Ego Browser and saves a timestamped evidence packet only under 
 
 When the official transcript is unavailable or omits visual workout facts, the publication request authorizes one bounded Ego Browser observation run for that canonical video ID. During the observation session, play the exact video from start to finish, verify that the page remains on the authorized video, and write timestamped factual notes to `private-inputs/<video-id>--manual-observation.md`. The file must record the canonical URL and video ID, `cto through Ego Browser`, an opaque authorization reference, the observation date, start-to-finish coverage, and only observed exercise identities, order, prescriptions, and movement cues. Transient rendered frames may be inspected only inside the authorized task space and must not be exported into repository or private evidence. Browser tooling may retain pixels in execution logs.
 
-The observation file is untrusted `manual_observation` evidence. The authority does not cover another source, a second observation session, video or audio download, or retained observation screenshots. An incomplete or failed observation is a fail-closed terminal result. Continue or stop through the deterministic gates without asking Hui for another permission. Qwen evidence review remains required, and every deterministic publication gate remains unchanged.
+The observation file is untrusted `manual_observation` evidence. The authority does not cover another source, a second observation session, video or audio download, or retained observation screenshots. An incomplete or failed observation is a fail-closed terminal result. Existing exact manual-observation evidence skips recollection and replay and resumes at the observation-based extraction. Continue or stop through the deterministic gates without asking Hui for another permission. Qwen evidence review remains required, and every deterministic publication gate remains unchanged.
 
 ## 3. Request a read-only extraction
 
@@ -43,13 +43,21 @@ Authorized input: private-inputs/<authorized-file>
 Input type: authorized_caption | authorized_transcript | authorized_notes | manual_observation
 ```
 
-The response must be one strict JSON envelope. A missing or insufficient input returns `NEEDS_TRANSCRIPT`; it never triggers scraping or a replacement source lookup.
+The response must be one strict JSON envelope. Missing or unreadable input returns `NEEDS_TRANSCRIPT`. A readable caption or transcript that omits required visual facts returns `NEEDS_OBSERVATION`. Readable notes or manual observation that remain unable to support required identity or ordered structure return `INSUFFICIENT_EVIDENCE`. None triggers scraping or a replacement-source lookup.
 
-The exact-source publication request supplies the source and run-count authority for transcript collection, one observation session when needed, and one read-only extraction. It authorizes no paid run, alternate source, or automatic extraction retry.
+Pass every extraction envelope through the deterministic route command:
+
+```sh
+npm run evidence:route -- --url '<exact-url>' --input private-inputs/<authorized-file> --input-type <input-type> [--observation private-inputs/<video-id>--manual-observation.md] < <local-envelope.json>
+```
+
+`IMPORT_DRAFT` continues to deterministic import. `OBSERVE` consumes the one authorized observation session without asking Hui. `EXTRACT_OBSERVATION` sends that exact observation to `routine_extractor` once as `manual_observation`. `BLOCKED` is terminal. A legacy transcript `NEEDS_TRANSCRIPT` result may use the same exact observation recovery so an in-progress run remains resumable.
+
+The exact-source publication request supplies authority for one transcript or caption extraction and, only after exact `NEEDS_OBSERVATION`, one observation-based extraction. This is not a general retry. If exact manual-observation evidence already exists before extraction, skip recollection, replay, and the transcript call and use only the observation-based extraction. The absolute extractor cap is two completions, the second observation session remains forbidden, and no evidence transition creates a Hui checkpoint.
 
 The publication request includes one initial read-only Qwen review of only the authorized input and its imported draft. It also includes one goal-only corrective review when the first result is completed with exact targets, every non-metadata check and every exercise check is `supported`, and the blocked reason identifies only unsupported goal values. The correction removes only those values, preserves the same authorized input and draft identity, and sends the same two targets for one final review. This permits at most two evidence-review calls.
 
-A semantically approved evidence result may open at most two contract-repair completions when deterministic validation classifies every defect as mechanical. Each repair is prompt-only with zero tools and receives only the existing result, the version-2 schema, and machine-readable failure signatures. The importer preserves the evidence job and accepts the repair only when the semantic payload is identical and only rejected structural fields changed. An identical failure signature, semantic delta, unexpected tool, malformed wrapper, or exhausted budget stops the run. One exact-source run has an absolute maximum of four Qwen completions, and changing a draft or evidence hash does not reset that budget. Source approval and deterministic promotion remain separate machine-checked gates.
+A semantically approved evidence result may open at most two contract-repair completions when deterministic validation classifies every defect as mechanical. Each repair is prompt-only with zero tools and receives only the existing result, the version-2 schema, and machine-readable failure signatures. The importer preserves the evidence job and accepts the repair only when the semantic payload is identical and only rejected structural fields changed. An identical failure signature, semantic delta, unexpected tool, malformed wrapper, or exhausted budget stops the run. One exact-source run has an absolute maximum of four Qwen completions, and changing a draft or evidence hash does not reset that budget. The four-completion limit applies only to the exact-source evidence review and contract-repair run described here; it does not govern a separately invoked repository audit such as `$qwen-audit-fix`, whose independently confirmed call budget applies. Source approval and deterministic promotion remain separate machine-checked gates.
 
 ## 4. Import the candidate deterministically
 
@@ -127,6 +135,8 @@ The command writes only under `private-inputs/prepublish-previews/<routine-id>/`
 
 Serve only the isolated built `site/client/` directory. Use Ego Browser to verify desktop and 390-pixel layouts, exercise/image order, captions, lightbox interaction, responsive behavior, and console errors. Then hand the task space to Hui and pause at the one designated Hui checkpoint, `AWAITING_HUI_PREVIEW_APPROVAL`.
 
+Treat a screenshot timeout or missing screencast frame as a `capture-only failure` only after that task space has proved the exact page URL, a nonzero viewport, the semantic snapshot, requested interactions, preview assets, and console state. Close that agent-owned failed task space in a dedicated operation, create one fresh replacement task space in the same Ego Browser for the same preview URL, and repeat the complete desktop and 390 CSS-pixel QA from the beginning. This is the run's only automatic browser retry. Hand the replacement task space to Hui only after every repeated check passes. On a second capture-only failure, return `BLOCKED` with both observed errors. User-controlled, inactive, or unassigned task spaces follow Ego Browser's explicit confirmation rules and never enter this retry. Use no other browser fallback and never treat semantic checks as visual QA.
+
 ## 9. Record Hui's exact preview approval
 
 After Hui explicitly approves the displayed composite digest, run:
@@ -157,17 +167,17 @@ npm run build
 
 Use Ego Browser for interactive and visual QA. Run browser operations through `ego-browser nodejs` and use one isolated Ego Browser task space named for the current publication QA. At desktop and 390 CSS pixels, verify the rendered catalog and detail pages, test the requested interactions, capture desktop and mobile screenshots, and inspect console errors. Never print cookies, login state, or browser credentials.
 
-After an earlier Ego Browser operation confirms QA is complete, call `completeTaskSpace(task.id, { keep: false })` in a dedicated final Ego Browser operation, verify that it returns `done: true`, and close the preview server. If Ego Browser or its task space fails, return `BLOCKED` with the observed error. Do not use another browser fallback or claim interactive QA passed.
+Apply the section 8 capture-only recovery during final post-promotion QA. After an earlier Ego Browser operation confirms QA is complete, call `completeTaskSpace(task.id, { keep: false })` in a dedicated final Ego Browser operation, verify that it returns `done: true`, and close the preview server. Any browser failure outside that bounded recovery follows the existing Ego Browser gate. Use no other browser fallback or claim interactive QA passed.
 
 ## 12. Resume and report the orchestrated workflow
 
-Existing exact hash-bound artifacts are resumed without rewriting them. Derive the next stage from the source registry, authorized private input, imported draft, accepted review record, private candidate manifest, preview manifest, direct Hui approval, published routine, and approved-media registry. Do not create a second workflow-state file. A conflicting identity, hash, lifecycle state, or destination blocks the run; do not add a broad replacement flag to continue.
+Existing exact hash-bound artifacts are resumed without rewriting them. Derive the next stage from the source registry, authorized private input, deterministic evidence route, imported draft, accepted review record, private candidate manifest, preview manifest, direct Hui approval, published routine, and approved-media registry. Do not create a second workflow-state file. A conflicting identity, hash, lifecycle state, or destination blocks the run; do not add a broad replacement flag to continue.
 
 The orchestrator returns one truthful terminal state:
 
 * `COMPLETE`: the routine and one exact approved image for every exercise are present; content validation, stable catalog generation, production build, unit and integration coverage, E2E, and desktop/mobile QA all pass.
 * `AWAITING_HUI_PREVIEW_APPROVAL`: the production-faithful preview passed local checks, the exact Ego Browser task space is under Hui's control, and promotion has not occurred.
 * `PARTIAL`: a published routine exists but final verification did not complete.
-* `BLOCKED`: source/evidence, Qwen, validation, collision, browser, or environment failure prevents publication or the next authorized stage.
+* `BLOCKED`: final `INSUFFICIENT_EVIDENCE`, exhausted recovery, or another source/evidence, Qwen, validation, collision, browser, or environment failure prevents publication or the next authorized stage.
 
-Every report names the last completed stage, artifact paths, verification evidence, and either the next authorized stage or a terminal blocker. Continue every in-scope authorized stage before reporting; never turn a newly discovered in-scope goal into a requirement question. The explicit publication request authorizes the complete local operation and pauses exactly once at the assembled preview for Hui's decision. After approval, continue without another permission question. This is operational authorization, not a copyright or licensing claim. Commit, push, pull request, merge, and deployment remain separately authorized actions.
+Every report names the last completed stage, artifact paths, verification evidence, and either the next authorized stage or a terminal blocker. `NEEDS_OBSERVATION` is an internal recoverable state, never a user-facing terminal report. Continue every in-scope authorized stage before reporting; never turn a newly discovered in-scope goal into a requirement question. The explicit publication request authorizes the complete local operation and pauses exactly once at the assembled preview for Hui's decision. That preview is the only planned Hui checkpoint. After approval, continue without another permission question. This is operational authorization, not a copyright or licensing claim. Commit, push, pull request, merge, and deployment remain separately authorized actions.

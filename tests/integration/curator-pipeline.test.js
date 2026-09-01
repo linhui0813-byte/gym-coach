@@ -7,6 +7,7 @@ import {
   acceptCuratorReview,
   importCuratorDraft
 } from "../../scripts/lib/curator-pipeline.mjs";
+import { acceptQwenReview } from "../../scripts/lib/content-pipeline.mjs";
 
 const VIDEO_ID = "8lcDvhPTc8Q";
 const ROUTINE_ID = "curator-arm-session-8lcdvhptc8q";
@@ -20,20 +21,125 @@ const REVIEW_CHECKS = [
   "safety",
   "disclosure"
 ];
+const ALLOWED_SOURCE_CLAIMS = [
+  "exercise identity",
+  "exercise order",
+  "demonstration timestamp",
+  "directly observed movement cue"
+];
+const EXCLUDED_SOURCE_CLAIMS = [
+  "creator-prescribed sets",
+  "creator-prescribed repetitions",
+  "creator-prescribed rest",
+  "creator-prescribed routine structure",
+  "creator-prescribed duration",
+  "creator-prescribed training goal"
+];
 
 function sha256(bytes) {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
+function specificationFixture(published, observationSha256) {
+  let sourceSequence = 0;
+  const blocks = published.blocks.map((block) => ({
+    order: block.order,
+    name: block.name,
+    phase: block.phase,
+    format: block.format,
+    sets: block.formatConfig.sets,
+    restBetweenSetsSeconds: block.restBetweenRoundsSeconds,
+    curatorIntent: `Fixture programming intent for ${block.name}.`,
+    exercises: block.exercises.map((exercise) => {
+      const [sourceMovementCue, curatorNote] = exercise.notes.split(" Curator note: ");
+      sourceSequence += 1;
+      return {
+        order: exercise.order,
+        sourceSequence,
+        name: exercise.name,
+        sets: exercise.prescription.sets,
+        repetitions: exercise.prescription.value,
+        restAfterSeconds: exercise.restAfterSeconds,
+        perSide: exercise.prescription.perSide,
+        curatorNote,
+        sourceMovementCue,
+        demonstrationEvidence: structuredClone(exercise.evidence)
+      };
+    })
+  }));
+  const totalSets = blocks.reduce(
+    (total, block) => total + block.exercises.reduce(
+      (blockTotal, exercise) => blockTotal + exercise.sets,
+      0
+    ),
+    0
+  );
+
+  return {
+    curatorSpecVersion: 1,
+    status: "proposed",
+    routineId: ROUTINE_ID,
+    authorship: {
+      mode: "curator_authored",
+      authoredBy: "cto",
+      authoredAt: published.contentAuthority.authoredAt,
+      requestedBy: "Hui",
+      requestRef: "curator-pipeline-test",
+      approvalStatus: "pending_hui_approval"
+    },
+    intendedAudience: {
+      population: "Adults familiar with resistance training.",
+      notPersonalized: true,
+      notACompleteWeeklyProgram: true
+    },
+    publicDisclosure: published.contentAuthority.disclosure,
+    programmingBasis: [{
+      title: "Synthetic curator test basis",
+      url: "https://example.com/curator-test-basis",
+      usedFor: "Test-only authored sets, repetitions, rest, duration, and structure."
+    }],
+    demonstrationSource: {
+      platform: "youtube",
+      videoId: VIDEO_ID,
+      url: `https://www.youtube.com/watch?v=${VIDEO_ID}`,
+      videoTitle: published.source.videoTitle,
+      channelName: published.source.channelName,
+      authorizedObservationPath: `private-inputs/${VIDEO_ID}--manual-observation.md`,
+      authorizedObservationSha256: observationSha256,
+      allowedClaims: ALLOWED_SOURCE_CLAIMS,
+      excludedClaims: EXCLUDED_SOURCE_CLAIMS
+    },
+    routine: {
+      title: published.title,
+      summary: published.summary,
+      durationMinutes: published.durationMinutes,
+      durationBasis: "Curator-authored test duration; not a source-video claim.",
+      difficulty: structuredClone(published.difficulty),
+      workoutType: published.workoutType,
+      goals: [...published.goals],
+      muscleGroups: [...published.muscleGroups],
+      equipment: [...published.equipment],
+      sessionVolume: {
+        totalSets,
+        directBicepsSets: totalSets / 2,
+        directTricepsSets: totalSets / 2
+      },
+      blocks,
+      safetyDisclosure: "General fitness programming only; not personalized medical advice."
+    }
+  };
+}
+
 async function workspace() {
   const rootDir = await mkdtemp(join(tmpdir(), "gym-coach-curator-"));
-  const specification = JSON.parse(
-    await readFile("private-inputs/8lcDvhPTc8Q--curator-arm-routine-spec.json", "utf8")
+  const published = JSON.parse(
+    await readFile("data/routines/curator-arm-session-8lcdvhptc8q.json", "utf8")
   );
-  const observationBytes = await readFile(
-    "private-inputs/8lcDvhPTc8Q--manual-observation.md"
+  const observationBytes = Buffer.from(
+    "Synthetic curator pipeline observation fixture.\n",
+    "utf8"
   );
-  specification.demonstrationSource.authorizedObservationSha256 = sha256(observationBytes);
+  const specification = specificationFixture(published, sha256(observationBytes));
 
   await mkdir(join(rootDir, "content"), { recursive: true });
   await mkdir(join(rootDir, "private-inputs"), { recursive: true });
@@ -60,7 +166,7 @@ async function workspace() {
       vocabularyVersion: 1,
       workoutTypes: ["upper-body"],
       goals: ["hypertrophy"],
-      muscleGroups: ["biceps", "triceps"],
+      muscleGroups: ["back", "biceps", "triceps"],
       equipment: ["barbell", "bench", "cable-machine"]
     })
   );
@@ -72,6 +178,63 @@ async function workspace() {
     rootDir,
     "private-inputs",
     `${VIDEO_ID}--curator-arm-routine-spec.json`
+  );
+  await writeFile(specificationPath, `${JSON.stringify(specification, null, 2)}\n`);
+  return { rootDir, specificationPath, specification };
+}
+
+async function versionTwoWorkspace({ totalSetsOffset = 0 } = {}) {
+  const { rootDir, specification } = await workspace();
+  specification.curatorSpecVersion = 2;
+  specification.routine.muscleGroups = ["back", "biceps"];
+  const totalSets = specification.routine.blocks.reduce(
+    (total, block) => total + block.exercises.reduce(
+      (blockTotal, exercise) => blockTotal + exercise.sets,
+      0
+    ),
+    0
+  );
+  specification.routine.sessionVolume = { totalSets: totalSets + totalSetsOffset };
+  const specificationPath = join(
+    rootDir,
+    "private-inputs",
+    `${VIDEO_ID}--curator-routine-spec.json`
+  );
+  await writeFile(specificationPath, `${JSON.stringify(specification, null, 2)}\n`);
+  return { rootDir, specificationPath, specification };
+}
+
+async function sourceOnlyVersionThreeWorkspace() {
+  const { rootDir, specification } = await workspace();
+  const exercises = specification.routine.blocks.flatMap((block) => block.exercises)
+    .map((exercise, index) => ({
+      ...exercise,
+      order: index + 1,
+      sets: null,
+      repetitions: null,
+      restAfterSeconds: null,
+      curatorNote: null
+    }));
+  specification.curatorSpecVersion = 3;
+  specification.programmingBasis = [];
+  specification.routine.durationMinutes = null;
+  specification.routine.durationBasis = null;
+  specification.routine.goals = [];
+  specification.routine.sessionVolume = { totalSets: null };
+  specification.routine.blocks = [{
+    order: 1,
+    name: "Video demonstration sequence",
+    phase: "main",
+    format: "other",
+    sets: null,
+    restBetweenSetsSeconds: null,
+    curatorIntent: null,
+    exercises
+  }];
+  const specificationPath = join(
+    rootDir,
+    "private-inputs",
+    `${VIDEO_ID}--curator-routine-spec.json`
   );
   await writeFile(specificationPath, `${JSON.stringify(specification, null, 2)}\n`);
   return { rootDir, specificationPath, specification };
@@ -135,7 +298,15 @@ describe("curator-authored routine pipeline", () => {
         approvalRef: null,
         previewDigest: null
       },
-      provenance: { inputType: "curator_spec" },
+      provenance: {
+        inputType: "curator_spec",
+        extractorVersion: "curator-import-v1",
+        warnings: [
+          "Sets, repetitions, rests, structure, duration, and goal are curator-authored and are not claims about the demonstration source.",
+          "Intended audience: Adults familiar with resistance training. This routine is not personalized and is not a complete weekly program.",
+          "Safety disclosure: General fitness programming only; not personalized medical advice."
+        ]
+      },
       review: null
     });
     expect(draft.blocks.flatMap(({ exercises }) => exercises)).toHaveLength(6);
@@ -154,7 +325,73 @@ describe("curator-authored routine pipeline", () => {
       .resolves.toMatchObject({ replaced: true, draftSha256: imported.draftSha256 });
   });
 
-  it("rejects invalid source identity or observation bytes before writing a draft", async () => {
+  it("imports a version-2 general curator specification without arm-only volume fields", async () => {
+    const { rootDir, specificationPath } = await versionTwoWorkspace();
+
+    const imported = await importCuratorDraft({ rootDir, specificationPath });
+    const draft = JSON.parse(
+      await readFile(join(rootDir, imported.draftRelativePath), "utf8")
+    );
+
+    expect(imported).toMatchObject({ exerciseCount: 6, replaced: false });
+    expect(draft).toMatchObject({
+      muscleGroups: ["back", "biceps"],
+      contentAuthority: { mode: "curator_authored" },
+      provenance: { inputType: "curator_spec", extractorVersion: "curator-import-v2" }
+    });
+  });
+
+  it("imports a version-3 demonstration sequence without non-video prescriptions", async () => {
+    const { rootDir, specificationPath } = await sourceOnlyVersionThreeWorkspace();
+
+    const imported = await importCuratorDraft({ rootDir, specificationPath });
+    const draft = JSON.parse(
+      await readFile(join(rootDir, imported.draftRelativePath), "utf8")
+    );
+
+    expect(imported).toMatchObject({ exerciseCount: 6, replaced: false });
+    expect(draft).toMatchObject({
+      durationMinutes: null,
+      goals: [],
+      blocks: [{
+        format: "other",
+        repeatCount: null,
+        restBetweenRoundsSeconds: null,
+        formatConfig: {
+          kind: "other",
+          description: "Exercises appear in the observed video sequence; no set, round, or interval structure is prescribed."
+        }
+      }],
+      contentAuthority: { mode: "curator_authored" },
+      provenance: { inputType: "curator_spec", extractorVersion: "curator-import-v3" }
+    });
+    for (const exercise of draft.blocks[0].exercises) {
+      expect(exercise).toMatchObject({
+        prescription: {
+          mode: "source_only",
+          value: null,
+          unit: null,
+          sets: null
+        },
+        restAfterSeconds: null
+      });
+      expect(exercise.notes).not.toContain("Curator note:");
+    }
+    expect(draft.provenance.warnings[0]).toBe(
+      "The video does not prescribe sets, repetitions, rests, routine structure, duration, or a training goal; those values remain blank."
+    );
+  });
+
+  it("rejects a mismatched version-2 total before writing a draft", async () => {
+    const { rootDir, specificationPath } = await versionTwoWorkspace({ totalSetsOffset: -1 });
+
+    await expect(importCuratorDraft({ rootDir, specificationPath })).rejects.toThrow(
+      "CURATOR_SPEC_INVALID: sessionVolume does not match authored exercise sets"
+    );
+    expect(await readdir(join(rootDir, "data", "drafts"))).toEqual([]);
+  });
+
+  it("rejects changed observation bytes before writing a draft", async () => {
     const { rootDir, specificationPath, specification } = await workspace();
     specification.demonstrationSource.authorizedObservationSha256 = "0".repeat(64);
     await writeFile(specificationPath, `${JSON.stringify(specification, null, 2)}\n`);
@@ -163,6 +400,46 @@ describe("curator-authored routine pipeline", () => {
       "CURATOR_OBSERVATION_HASH_MISMATCH"
     );
     expect(await readdir(join(rootDir, "data", "drafts"))).toEqual([]);
+  });
+
+  it("rejects a demonstration source without Hui approval before writing a draft", async () => {
+    const { rootDir, specificationPath } = await workspace();
+    const registryPath = join(rootDir, "content", "sources.json");
+    const registry = JSON.parse(await readFile(registryPath, "utf8"));
+    registry.sources[0].status = "proposed";
+    await writeFile(registryPath, JSON.stringify(registry));
+
+    await expect(importCuratorDraft({ rootDir, specificationPath })).rejects.toThrow(
+      `CURATOR_SOURCE_NOT_APPROVED: ${VIDEO_ID}`
+    );
+    expect(await readdir(join(rootDir, "data", "drafts"))).toEqual([]);
+  });
+
+  it("rejects source-evidenced authority at the curator import boundary", async () => {
+    const { rootDir, specificationPath, specification } = await workspace();
+    specification.authorship.mode = "source_evidenced";
+    await writeFile(specificationPath, `${JSON.stringify(specification, null, 2)}\n`);
+
+    await expect(importCuratorDraft({ rootDir, specificationPath })).rejects.toThrow(
+      "CURATOR_SPEC_INVALID"
+    );
+    expect(await readdir(join(rootDir, "data", "drafts"))).toEqual([]);
+  });
+
+  it("rejects a curator-authored draft at the source-evidence review boundary", async () => {
+    const { rootDir, specificationPath } = await workspace();
+    const imported = await importCuratorDraft({ rootDir, specificationPath });
+    const draftPath = join(rootDir, imported.draftRelativePath);
+    const draftBefore = await readFile(draftPath, "utf8");
+
+    await expect(acceptQwenReview({
+      rootDir,
+      draftPath,
+      inputPath: specificationPath,
+      wrapperText: "{}"
+    })).rejects.toThrow("QWEN_REVIEW_BLOCKED: routine must use source_evidenced authority");
+    expect(await readFile(draftPath, "utf8")).toBe(draftBefore);
+    await expect(readdir(join(rootDir, "data", "reviews"))).rejects.toMatchObject({ code: "ENOENT" });
   });
 
   it("accepts only an exact completed curator consistency review", async () => {
@@ -195,6 +472,50 @@ describe("curator-authored routine pipeline", () => {
       specificationSha256: reviewed.contentAuthority.specificationSha256,
       reviewedDraftSha256: accepted.reviewedDraftSha256
     });
+  });
+
+  it("replaces a stale curator review only when the revised draft explicitly requests it", async () => {
+    const { rootDir, specificationPath, specification } = await workspace();
+    const firstImport = await importCuratorDraft({ rootDir, specificationPath });
+    const draftPath = join(rootDir, firstImport.draftRelativePath);
+    const firstDraft = JSON.parse(await readFile(draftPath, "utf8"));
+    await acceptCuratorReview({
+      rootDir,
+      specificationPath,
+      draftPath,
+      wrapperText: JSON.stringify(reviewWrapper(firstDraft))
+    });
+
+    specification.authorship.authoredAt = "2026-09-01T22:42:47+08:00";
+    await writeFile(specificationPath, `${JSON.stringify(specification, null, 2)}\n`);
+    await importCuratorDraft({ rootDir, specificationPath, replace: true });
+    const revisedDraft = JSON.parse(await readFile(draftPath, "utf8"));
+    const revisedWrapper = reviewWrapper(revisedDraft, {
+      wrapper: { jobId: "qwen-curator-review-revision-test" }
+    });
+
+    await expect(acceptCuratorReview({
+      rootDir,
+      specificationPath,
+      draftPath,
+      wrapperText: JSON.stringify(revisedWrapper)
+    })).rejects.toThrow("CURATOR_REVIEW_EXISTS");
+
+    await expect(acceptCuratorReview({
+      rootDir,
+      specificationPath,
+      draftPath,
+      wrapperText: JSON.stringify(revisedWrapper),
+      replace: true
+    })).resolves.toMatchObject({
+      draftRelativePath: `data/drafts/${VIDEO_ID}--${ROUTINE_ID}.json`,
+      reviewRelativePath: `data/reviews/${VIDEO_ID}--${ROUTINE_ID}.json`
+    });
+    const review = JSON.parse(await readFile(
+      join(rootDir, "data", "reviews", `${VIDEO_ID}--${ROUTINE_ID}.json`),
+      "utf8"
+    ));
+    expect(review.jobId).toBe("qwen-curator-review-revision-test");
   });
 
   it("accepts a detailed non-empty Qwen summary without changing its meaning", async () => {

@@ -42,7 +42,7 @@ Result: Stop before mutation and preserve both sources unchanged.
 
 ## 2. Establish authority and preflight
 
-A bare URL is read-only. Discussion of a URL, summarization, advice, and search are also read-only. Start mutation only when Hui explicitly asks to add, onboard, or publish exactly one canonical YouTube URL. That request authorizes one complete local publication run with one designated production-preview checkpoint for Hui. It does not authorize another source, Git shipping, or deployment.
+A bare URL is read-only. Discussion of a URL, summarization, advice, and search are also read-only. Start mutation only when Hui explicitly asks to add, onboard, or publish exactly one canonical YouTube URL. That request authorizes one complete local publication run with one designated production-preview checkpoint for Hui. The production preview is the only planned Hui checkpoint; every safe in-scope recovery before and after it continues automatically. The request does not authorize another source, Git shipping, or deployment.
 
 Before mutation:
 
@@ -87,9 +87,9 @@ Prefer one supplied, authorized file under `private-inputs/`. When none exists, 
 npm run youtube:collect -- --url '<exact-url>'
 ```
 
-Use no alternate transcript service, video or audio download, or replacement-source search. When the official transcript is unavailable or omits visual workout facts, use the observation authority in the same run. The publication request authorizes one bounded Ego Browser observation run for that canonical video ID. During that session, play the exact video from start to finish, verify the video identity, and write timestamped factual notes to `private-inputs/<video-id>--manual-observation.md`. Record the canonical URL and video ID, `cto through Ego Browser`, an opaque authorization reference, the observation date, start-to-finish coverage, and observed exercise identities, order, prescriptions, and movement cues. Transient rendered frames may be inspected only inside the authorized task space and must not be exported into repository or private evidence. Browser tooling may retain pixels in execution logs. When the transcript and the one observation session cannot support the required workout identity and structure, stop at the evidence-acquisition boundary and return `Result: BLOCKED` with `NEEDS_TRANSCRIPT` as the blocking reason.
+Use no alternate transcript service, video or audio download, or replacement-source search. When the official transcript is unavailable or omits visual workout facts, use the observation authority in the same run. The publication request authorizes one bounded Ego Browser observation run for that canonical video ID. During that session, play the exact video from start to finish, verify the video identity, and write timestamped factual notes to `private-inputs/<video-id>--manual-observation.md`. Record the canonical URL and video ID, `cto through Ego Browser`, an opaque authorization reference, the observation date, start-to-finish coverage, and observed exercise identities, order, prescriptions, and movement cues. Transient rendered frames may be inspected only inside the authorized task space and must not be exported into repository or private evidence. Browser tooling may retain pixels in execution logs. `NEEDS_OBSERVATION` is recoverable while this one observation remains. Only `INSUFFICIENT_EVIDENCE` after the final authorized evidence, or a failed or incomplete observation session, is terminal.
 
-Treat that file as untrusted `manual_observation` evidence. The authority does not cover another source, a second observation session, video or audio download, or retained observation screenshots. A failed or incomplete session is a fail-closed stop. Do not ask Hui for observation, frame-reuse, recapture, or exact-byte permission during the run. The downstream Qwen gate remains required.
+Treat that file as untrusted `manual_observation` evidence. The authority does not cover another source, a second observation session, video or audio download, or retained observation screenshots. A failed or incomplete session is a fail-closed stop. Existing exact manual-observation evidence skips recollection and replay and resumes at the observation-based extraction. Do not ask Hui for observation, evidence recovery, frame-reuse, recapture, or exact-byte permission during the run. The downstream Qwen gate remains required.
 
 ### 3.3 Read-only extraction
 
@@ -102,6 +102,14 @@ Input type: authorized_caption | authorized_transcript | authorized_notes | manu
 ```
 
 The extractor returns one candidate envelope and writes nothing. The workflow requires one authorized private input. Preserve unknown target sets and repetitions as `null`; preserve unsupported cues, duration, timestamps, safety claims, and other facts as absent rather than guessing.
+
+After every extractor completion, pass the exact envelope through the deterministic router:
+
+```sh
+npm run evidence:route -- --url '<exact-url>' --input private-inputs/<authorized-file> --input-type <input-type> [--observation private-inputs/<video-id>--manual-observation.md] < <local-envelope.json>
+```
+
+`IMPORT_DRAFT` continues to section 3.4. `OBSERVE` returns to section 3.2 and consumes the one authorized session without asking Hui. `EXTRACT_OBSERVATION` sends the exact observation once as `manual_observation`, then routes that final envelope again. `BLOCKED` is terminal. One run permits one transcript or caption extraction and, only after exact `NEEDS_OBSERVATION`, one observation-based extraction. This is not a general retry. A legacy transcript `NEEDS_TRANSCRIPT` result may enter this same bounded recovery so an in-progress exact-source run remains resumable. If valid manual observation already exists before any extractor call, use it directly and make only the observation-based extraction.
 
 ### 3.4 Draft import
 
@@ -161,6 +169,8 @@ The preview manifest binds the authorized input, reviewed draft, accepted review
 
 Use Ego Browser to verify the isolated built site at desktop and 390 CSS pixels, exercise/image ordering, captions, lightbox behavior, responsive layout, and console errors. Retain no rendered screenshots. Then hand the exact task space to Hui and report `AWAITING_HUI_PREVIEW_APPROVAL`; do not promote while Hui is reviewing it.
 
+Treat a screenshot timeout or missing screencast frame as a `capture-only failure` only after that task space has proved the exact page URL, a nonzero viewport, the semantic snapshot, requested interactions, preview assets, and console state. Close that agent-owned failed task space in a dedicated operation, create one fresh replacement task space in the same Ego Browser for the same preview URL, and repeat the complete desktop and 390 CSS-pixel QA from the beginning. This is the run's only automatic browser retry. Hand the replacement task space to Hui only after every repeated check passes. On a second capture-only failure, return `BLOCKED` with both observed errors. User-controlled, inactive, or unassigned task spaces follow Ego Browser's explicit confirmation rules and never enter this retry. Use no other browser fallback and never claim interactive QA passed from semantic checks alone.
+
 ### 3.9 Hui preview approval checkpoint
 
 Hui may approve the exact composite digest, request one or more named browser recaptures within the capture cap, or directly supply finished PNG files mapped to exact exercise targets. For a direct supplied-byte batch, run:
@@ -209,7 +219,7 @@ Confirm byte-identical catalog output across two unchanged builds. For local vis
 3. Confirm one approved still per exercise in declared order, existing timestamped demonstration links, and no routine-duration UI.
 4. Use Ego Browser for interactive and visual QA. Run browser operations through `ego-browser nodejs` and use one isolated Ego Browser task space named for the current publication QA.
 5. At both viewports, verify rendered state, test the requested interactions, capture desktop and mobile screenshots, and inspect console errors. Never print cookies, login state, or browser credentials.
-6. After final post-promotion QA is complete, call `completeTaskSpace(task.id, { keep: false })` in a dedicated final Ego Browser operation, verify `done: true`, and close the preview server. If Ego Browser or its task space fails, return `BLOCKED`; use no other browser fallback and do not claim interactive QA passed.
+6. Apply the section 3.8 capture-only recovery during final post-promotion QA. After QA is complete, call `completeTaskSpace(task.id, { keep: false })` in a dedicated final Ego Browser operation, verify `done: true`, and close the preview server. Any browser failure outside that bounded recovery follows the existing Ego Browser gate; use no other browser fallback and do not claim interactive QA passed.
 
 ## 4. Resume and collision rules
 
@@ -219,7 +229,9 @@ Use this artifact-derived routing:
 |---|---|
 | Exact source approval only | Evidence acquisition |
 | Authorized evidence | Read-only extraction |
-| Transcript omits visual facts | One Ego Browser observation run under the publication request |
+| Transcript or caption returns `NEEDS_OBSERVATION` and no observation exists | One Ego Browser observation run under the publication request |
+| Transcript result plus exact existing observation | One observation-based extraction through `npm run evidence:route` |
+| Manual observation returns `INSUFFICIENT_EVIDENCE` | Terminal `BLOCKED` after authorized recovery is exhausted |
 | Imported unreviewed draft | Initial Qwen evidence review |
 | Verified goal-only first rejection | Remove only unsupported goals, re-import the exact pair, and run the final Qwen review |
 | Semantically approved contract-only result | Run at most two prompt-only repairs and deterministically accept the preserved evidence wrapper plus repair envelope |
@@ -234,7 +246,7 @@ Conflicting bytes, identities, or lifecycle states block. Preserve every exact e
 
 ## 5. Permission boundaries
 
-The explicit publication request authorizes local source registration, one official-transcript collection attempt, one observation session when visual facts are needed, read-only extraction, one initial exact-target Qwen review, one goal-only corrective review when the section 3.5 predicate passes, at most two eligible prompt-only contract repairs, deterministic review acceptance, one initial media-capture run, at most two named recapture passes, private production preview preparation, local promotion after approval, and the verification required for that publication. The Qwen boundary is at most two evidence-review calls, at most two contract-repair completions, and an absolute maximum of four Qwen completions. Run through preview preparation without asking Hui for another permission or requirement, pause exactly once for Hui's displayed-preview decision, then continue the remaining approved stages without another requirement question.
+The explicit publication request authorizes local source registration, one official-transcript collection attempt, one transcript or caption extraction, one observation session when visual facts are needed, one observation-based extraction after exact `NEEDS_OBSERVATION`, one initial exact-target Qwen review, one goal-only corrective review when the section 3.5 predicate passes, at most two eligible prompt-only contract repairs, deterministic review acceptance, one initial media-capture run, at most two named recapture passes, private production preview preparation, local promotion after approval, and the verification required for that publication. The second extraction is not a general retry, and the extractor cap is two completions. The Qwen boundary is at most two evidence-review calls, at most two contract-repair completions, and an absolute maximum of four Qwen completions. Run through preview preparation without asking Hui for another permission or requirement, pause exactly once for Hui's displayed-preview decision, then continue the remaining approved stages without another requirement question. This is the only planned Hui checkpoint.
 
 This is operational authorization, not a copyright or licensing claim. It does not authorize another source, a second observation session, a fourth media-capture invocation, video or audio download, retained observation screenshots, commit, push, pull request, merge, or deployment. Keep private inputs, drafts, reviews, generated catalog/media, coverage, test reports, screenshots, and local audit state out of Git staging.
 
@@ -260,4 +272,4 @@ Use `AWAITING_HUI_PREVIEW_APPROVAL` only when the deterministic production previ
 
 Use `PARTIAL` for a valid published routine whose final verification stage did not complete. Name the failed gate.
 
-Use `BLOCKED` for `NEEDS_TRANSCRIPT`, source/evidence, Qwen, validation, collision, permission, browser, or environment failures. Name the last valid boundary and terminal blocker. Continue every in-scope authorized stage before returning this state; never turn a newly discovered in-scope goal into a requirement question. Never label unavailable or unverified work complete.
+Use `BLOCKED` for final `INSUFFICIENT_EVIDENCE`, an unrecoverable missing-input `NEEDS_TRANSCRIPT`, exhausted recovery, or another source/evidence, Qwen, validation, collision, permission, browser, or environment failure. Never expose `NEEDS_OBSERVATION` as terminal while the authorized observation route remains. Name the last valid boundary and terminal blocker. Continue every in-scope authorized stage before returning this state; never turn a newly discovered in-scope goal into a requirement question. Never label unavailable or unverified work complete.

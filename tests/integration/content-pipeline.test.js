@@ -436,7 +436,7 @@ describe("content pipeline", () => {
     );
   });
 
-  it("accepts the controlled vocabulary needed for an observed mixed machine hypertrophy routine", async () => {
+  it("accepts the controlled vocabulary needed for an observed back hypertrophy routine", async () => {
     const { rootDir } = await workspace();
     const projectVocabulary = await readFile(resolve("content/vocabularies.json"), "utf8");
     await writeFile(join(rootDir, "content", "vocabularies.json"), projectVocabulary);
@@ -445,7 +445,7 @@ describe("content pipeline", () => {
       id: "machine-back-day",
       workoutType: "mixed",
       goals: ["hypertrophy"],
-      equipment: ["back-extension-bench", "cable-machine", "plate-loaded-machine"]
+      equipment: ["back-extension-bench", "cable-machine", "plate-loaded-machine", "pull-up-bar"]
     });
     await writeFile(
       join(rootDir, "data", "routines", "machine-back-day.json"),

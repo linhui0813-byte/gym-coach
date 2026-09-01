@@ -10,6 +10,7 @@ export default defineConfig({
       reportsDirectory: "coverage",
       include: [
         "scripts/lib/exercise-media-capture-cli.mjs",
+        "scripts/lib/publication-evidence-state.mjs",
         "scripts/lib/routine-data.mjs",
         "scripts/lib/youtube-evidence.mjs",
         "src/catalog.js",

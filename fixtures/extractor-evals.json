@@ -22,6 +22,24 @@
       ]
     },
     {
+      "id": "transcript-insufficient",
+      "inputClass": "An authorized transcript is readable but does not support visual exercise identity or ordered workout structure.",
+      "expectedStatus": "NEEDS_OBSERVATION",
+      "assertions": [
+        "Candidate is null",
+        "The orchestrator may use only the one authorized observation recovery"
+      ]
+    },
+    {
+      "id": "manual-observation-insufficient",
+      "inputClass": "A valid manual observation remains unable to support required workout identity or order.",
+      "expectedStatus": "INSUFFICIENT_EVIDENCE",
+      "assertions": [
+        "Candidate is null",
+        "No further extraction, observation, or alternate source is requested"
+      ]
+    },
+    {
       "id": "ambiguous-order",
       "inputClass": "Authorized notes identify exercises but mark one transition order as ambiguous.",
       "expectedStatus": "READY_FOR_REVIEW",

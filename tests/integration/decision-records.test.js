@@ -10,7 +10,10 @@ const acceptedDecisionFiles = [
   "0008-accept-explicit-publication-without-approval-basis.md",
   "0009-load-youtube-thumbnails-for-routine-cards.md",
   "0016-bound-qwen-reviews-and-contract-repairs.md",
-  "0017-publish-static-app-with-cloudflare-pages.md"
+  "0017-publish-static-app-with-cloudflare-pages.md",
+  "0018-add-curator-authored-routine-publication-path.md",
+  "0019-require-production-faithful-preview-before-promotion.md",
+  "0020-bound-exact-source-evidence-recovery.md"
 ];
 const supersededDecisionFiles = [
   "0003-keep-fitness-extraction-read-only.md",
@@ -23,9 +26,7 @@ const supersededDecisionFiles = [
   "0015-publish-static-app-publicly-with-sites.md"
 ];
 const proposedDecisionFiles = [
-  "0005-capture-official-youtube-transcripts-with-ego-browser.md",
-  "0018-add-curator-authored-routine-publication-path.md",
-  "0019-require-production-faithful-preview-before-promotion.md"
+  "0005-capture-official-youtube-transcripts-with-ego-browser.md"
 ];
 const expectedDecisionFiles = [
   ...acceptedDecisionFiles,
@@ -94,7 +95,7 @@ describe("architecture decision record policy", () => {
     for (const file of acceptedDecisionFiles) {
       const record = await readFile(`docs/decisions/${file}`, "utf8");
       expect(record).toContain("status: accepted");
-      expect(record).toMatch(/date: 2026-08-(21|22|23|24|27|30)/);
+      expect(record).toMatch(/date: 2026-(08-(21|22|23|24|27|30|31)|09-01)/);
       expect(record).toContain("decision-makers: Hui");
       expect(record).toContain("## Context and Problem Statement");
       expect(record).toContain("## Considered Options");
@@ -150,6 +151,24 @@ describe("architecture decision record policy", () => {
     expect(boundedQwenDecision).toContain("identical failure signature");
     expect(boundedQwenDecision).toContain("semantic delta");
     expect(boundedQwenDecision).toContain("no human reviewer fallback");
+
+    const previewDecision = await readFile(
+      "docs/decisions/0019-require-production-faithful-preview-before-promotion.md",
+      "utf8"
+    );
+    expect(previewDecision).toContain("status: accepted");
+    expect(previewDecision).toContain("one designated human checkpoint");
+
+    const evidenceRecoveryDecision = await readFile(
+      "docs/decisions/0020-bound-exact-source-evidence-recovery.md",
+      "utf8"
+    );
+    expect(evidenceRecoveryDecision).toContain("status: accepted");
+    expect(evidenceRecoveryDecision).toContain("NEEDS_OBSERVATION");
+    expect(evidenceRecoveryDecision).toContain("INSUFFICIENT_EVIDENCE");
+    expect(evidenceRecoveryDecision).toContain("one transcript or caption extraction");
+    expect(evidenceRecoveryDecision).toContain("one observation-based extraction");
+    expect(evidenceRecoveryDecision).toContain("ADR 0019");
 
     const sourceUnknownDecision = await readFile(
       "docs/decisions/0007-preserve-source-unknown-prescriptions.md",

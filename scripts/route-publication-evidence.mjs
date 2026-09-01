@@ -1,0 +1,212 @@
+#!/usr/bin/env node
+
+import { readFile, realpath } from "node:fs/promises";
+import { isAbsolute, relative, resolve, sep } from "node:path";
+import { resolveEvidenceTransition } from "./lib/publication-evidence-state.mjs";
+import { parseExtractionEnvelope } from "./lib/routine-data.mjs";
+import { parseYouTubeUrl } from "./lib/youtube-evidence.mjs";
+
+const INPUT_TYPES = new Set([
+  "authorized_caption",
+  "authorized_transcript",
+  "authorized_notes",
+  "manual_observation"
+]);
+const USAGE = "EVIDENCE_ROUTE_USAGE: require --url, --input, --input-type, and optional --observation";
+
+function parseArguments(argv) {
+  if (argv.length % 2 !== 0) throw new Error(USAGE);
+  const allowed = new Set(["--url", "--input", "--input-type", "--observation"]);
+  const values = new Map();
+  for (let index = 0; index < argv.length; index += 2) {
+    const flag = argv[index];
+    const value = argv[index + 1];
+    if (!allowed.has(flag) || values.has(flag) || !value || value.startsWith("--")) {
+      throw new Error(USAGE);
+    }
+    values.set(flag, value);
+  }
+  if (!["--url", "--input", "--input-type"].every((flag) => values.has(flag))) {
+    throw new Error(USAGE);
+  }
+  if (!INPUT_TYPES.has(values.get("--input-type"))) {
+    throw new Error("EVIDENCE_ROUTE_INPUT_TYPE_INVALID: unsupported input type");
+  }
+  return {
+    url: values.get("--url"),
+    inputPath: values.get("--input"),
+    inputType: values.get("--input-type"),
+    observationPath: values.get("--observation") ?? null
+  };
+}
+
+async function readStandardInput() {
+  let input = "";
+  process.stdin.setEncoding("utf8");
+  for await (const chunk of process.stdin) input += chunk;
+  return input;
+}
+
+function isWithin(parent, child) {
+  const path = relative(parent, child);
+  return path !== "" && path !== ".." && !path.startsWith(`..${sep}`) && !isAbsolute(path);
+}
+
+function privateInputTarget(rootDir, relativePath, code) {
+  if (
+    typeof relativePath !== "string" ||
+    relativePath.length === 0 ||
+    isAbsolute(relativePath)
+  ) {
+    throw new Error(`${code}: path must be repository-relative under private-inputs/`);
+  }
+  const root = resolve(rootDir);
+  const privateRoot = resolve(root, "private-inputs");
+  const target = resolve(root, relativePath);
+  if (!isWithin(privateRoot, target)) {
+    throw new Error(`${code}: path must remain under private-inputs/`);
+  }
+  return { root, privateRoot, target };
+}
+
+async function readPrivateInput(rootDir, relativePath, code) {
+  const { root, privateRoot, target } = privateInputTarget(
+    rootDir,
+    relativePath,
+    code
+  );
+
+  let resolvedPrivateRoot;
+  let resolvedTarget;
+  try {
+    [resolvedPrivateRoot, resolvedTarget] = await Promise.all([
+      realpath(privateRoot),
+      realpath(target)
+    ]);
+  } catch {
+    throw new Error(`${code}: evidence file is missing or unreadable`);
+  }
+  if (!isWithin(resolvedPrivateRoot, resolvedTarget)) {
+    throw new Error(`${code}: resolved path escaped private-inputs/`);
+  }
+  return {
+    relativePath: relative(root, resolvedTarget).split(sep).join("/"),
+    text: await readFile(resolvedTarget, "utf8")
+  };
+}
+
+function validateTranscript(text, source) {
+  let packet;
+  try {
+    packet = JSON.parse(text);
+  } catch {
+    throw new Error("EVIDENCE_ROUTE_INPUT_INVALID: transcript must be one JSON packet");
+  }
+  if (
+    packet?.source?.videoId !== source.videoId ||
+    packet?.source?.url !== source.canonicalUrl
+  ) {
+    throw new Error("EVIDENCE_ROUTE_INPUT_INVALID: transcript source identity mismatch");
+  }
+}
+
+function validateManualObservation(text, source) {
+  const required = [
+    `- Canonical URL: ${source.canonicalUrl}`,
+    `- Video ID: ${source.videoId}`,
+    "- Observer: cto through Ego Browser"
+  ];
+  const lines = text.split(/\r?\n/);
+  const timestampedObservation = lines
+    .some((line) => !line.startsWith("- Coverage:") && /\b\d{2}:\d{2}\b/.test(line));
+  if (
+    required.some((marker) => !lines.includes(marker)) ||
+    !/^- Authorization reference:[ \t]*\S.+$/m.test(text) ||
+    !/^- Observation date:[ \t]*\d{4}-\d{2}-\d{2}[ \t]*$/m.test(text) ||
+    !/^- Coverage:[ \t]*.*Start-to-finish.*\b\d{2}:\d{2}\b.*$/im.test(text) ||
+    !timestampedObservation
+  ) {
+    throw new Error(
+      "EVIDENCE_ROUTE_OBSERVATION_INVALID: exact identity, authorization, coverage, and timestamp markers are required"
+    );
+  }
+}
+
+export async function routePublicationEvidence({
+  rootDir,
+  url,
+  inputPath,
+  inputType,
+  observationPath,
+  envelopeText
+}) {
+  const source = parseYouTubeUrl(url);
+  const envelope = parseExtractionEnvelope(envelopeText);
+  privateInputTarget(rootDir, inputPath, "EVIDENCE_ROUTE_PATH_INVALID");
+
+  let observation = null;
+  if (observationPath) {
+    observation = await readPrivateInput(
+      rootDir,
+      observationPath,
+      "EVIDENCE_ROUTE_OBSERVATION_INVALID"
+    );
+    validateManualObservation(observation.text, source);
+  }
+
+  const transition = resolveEvidenceTransition({
+    inputType,
+    extractionStatus: envelope.status,
+    observationPath: observation?.relativePath ?? null
+  });
+  const inputMayBeMissing = envelope.status === "NEEDS_TRANSCRIPT" &&
+    ["OBSERVE", "EXTRACT_OBSERVATION", "BLOCKED"].includes(transition.action);
+  const input = inputMayBeMissing
+    ? null
+    : await readPrivateInput(rootDir, inputPath, "EVIDENCE_ROUTE_PATH_INVALID");
+  if (inputType === "authorized_transcript" && input) validateTranscript(input.text, source);
+  if (inputType === "manual_observation" && input) validateManualObservation(input.text, source);
+
+  if (
+    transition.action === "IMPORT_DRAFT" &&
+    (
+      envelope.candidate.source.videoId !== source.videoId ||
+      envelope.candidate.source.url !== source.canonicalUrl
+    )
+  ) {
+    throw new Error("EVIDENCE_ROUTE_INPUT_INVALID: candidate source identity mismatch");
+  }
+
+  const nextInputType = transition.action === "EXTRACT_OBSERVATION"
+    ? "manual_observation"
+    : inputType;
+  const authorizedInput = transition.action === "IMPORT_DRAFT"
+    ? input.relativePath
+    : transition.authorizedInput;
+
+  return {
+    routeVersion: 1,
+    videoId: source.videoId,
+    canonicalUrl: source.canonicalUrl,
+    action: transition.action,
+    authorizedInput,
+    inputType: nextInputType,
+    reason: transition.reason,
+    terminal: transition.terminal
+  };
+}
+
+async function main() {
+  const args = parseArguments(process.argv.slice(2));
+  const result = await routePublicationEvidence({
+    rootDir: process.cwd(),
+    ...args,
+    envelopeText: await readStandardInput()
+  });
+  process.stdout.write(`${JSON.stringify(result)}\n`);
+}
+
+main().catch((error) => {
+  process.stderr.write(`${error.message}\n`);
+  process.exitCode = 1;
+});

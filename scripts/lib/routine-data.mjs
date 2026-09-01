@@ -14,6 +14,8 @@ const ENVELOPE_KEYS = ["candidate", "status", "warnings"];
 const RESPONSE_STATUSES = new Set([
   "READY_FOR_REVIEW",
   "NEEDS_TRANSCRIPT",
+  "NEEDS_OBSERVATION",
+  "INSUFFICIENT_EVIDENCE",
   "INVALID_SOURCE",
   "SCHEMA_FAILED"
 ]);

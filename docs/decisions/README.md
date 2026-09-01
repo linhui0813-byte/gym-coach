@@ -59,8 +59,9 @@ Keep at most three proposed ADRs awaiting review. Do not store transcripts, cred
 | [0015](0015-publish-static-app-publicly-with-sites.md) | superseded | Publish the static app publicly with Sites and a custom domain |
 | [0016](0016-bound-qwen-reviews-and-contract-repairs.md) | accepted | Bound Qwen evidence reviews and contract-only repairs |
 | [0017](0017-publish-static-app-with-cloudflare-pages.md) | accepted | Publish the static app with Cloudflare Pages Git integration |
-| [0018](0018-add-curator-authored-routine-publication-path.md) | proposed | Add a separately disclosed curator-authored routine publication path |
-| [0019](0019-require-production-faithful-preview-before-promotion.md) | proposed | Require a production-faithful preview before local routine promotion |
+| [0018](0018-add-curator-authored-routine-publication-path.md) | accepted | Add a separately disclosed curator-authored routine publication path |
+| [0019](0019-require-production-faithful-preview-before-promotion.md) | accepted | Require a production-faithful preview before local routine promotion |
+| [0020](0020-bound-exact-source-evidence-recovery.md) | accepted | Bound exact-source evidence recovery without another Hui checkpoint |
 
 ## Future decision triggers
 
