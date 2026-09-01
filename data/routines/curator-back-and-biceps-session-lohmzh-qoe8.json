@@ -1,0 +1,156 @@
+{
+  "blocks": [
+    {
+      "durationSeconds": null,
+      "exercises": [
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 81,
+            "startSeconds": 75
+          },
+          "name": "Pull-up",
+          "notes": "Hang from a multi-grip pull-up bar with arms extended, then pull the torso upward until the upper chest is near the handles.",
+          "order": 1,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 242,
+            "startSeconds": 186
+          },
+          "name": "Chest-supported plate-loaded row",
+          "notes": "Sit against the chest pad with both arms extended on the machine handles, then pull both handles toward the torso.",
+          "order": 2,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 475,
+            "startSeconds": 468
+          },
+          "name": "EZ-bar preacher curl",
+          "notes": "Curl an EZ bar while both upper arms remain supported on an angled preacher pad.",
+          "order": 3,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 629,
+            "startSeconds": 623
+          },
+          "name": "Incline dumbbell curl",
+          "notes": "Sit against an inclined backrest and curl one dumbbell in each hand.",
+          "order": 4,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        }
+      ],
+      "format": "other",
+      "formatConfig": {
+        "description": "Exercises appear in the observed video sequence; no set, round, or interval structure is prescribed.",
+        "kind": "other"
+      },
+      "name": "Video demonstration sequence",
+      "order": 1,
+      "phase": "main",
+      "repeatCount": null,
+      "restBetweenRoundsSeconds": null
+    }
+  ],
+  "contentAuthority": {
+    "approvalRef": "hui-chat-20260901-preview-e19bdfa-commit-push-deploy",
+    "author": "cto",
+    "authoredAt": "2026-09-01T22:42:47+08:00",
+    "disclosure": "Curator-assembled demonstration sequence by cto. The linked YouTube video supports exercise identity, order, timestamps, and directly observed movement cues only. No sets, repetitions, rest periods, routine duration, training goal, or programming notes are provided.",
+    "mode": "curator_authored",
+    "previewDigest": "e19bdfa0aa0ecf8606f47869b52bf2aac1bf57879682881319989a8071a98776",
+    "specificationSha256": "71f544413fb2548a91c7cf3eeec5d03451f665253fead31b95138bf38fc3976d"
+  },
+  "difficulty": {
+    "basis": "curator_rubric",
+    "level": "intermediate",
+    "notes": "Curator classification based on the observed pull-up, free-weight, and plate-loaded equipment complexity; the video does not state a difficulty level."
+  },
+  "durationMinutes": null,
+  "equipment": [
+    "pull-up-bar",
+    "plate-loaded-machine",
+    "barbell",
+    "bench",
+    "dumbbell"
+  ],
+  "goals": [],
+  "id": "curator-back-and-biceps-session-lohmzh-qoe8",
+  "muscleGroups": [
+    "back",
+    "biceps"
+  ],
+  "provenance": {
+    "extractedAt": "2026-09-01T22:42:47+08:00",
+    "extractorVersion": "curator-import-v3",
+    "inputSha256": "71f544413fb2548a91c7cf3eeec5d03451f665253fead31b95138bf38fc3976d",
+    "inputType": "curator_spec",
+    "warnings": [
+      "The video does not prescribe sets, repetitions, rests, routine structure, duration, or a training goal; those values remain blank.",
+      "Intended audience: People reviewing the exercise demonstrations shown in the source video. This routine is not personalized and is not a complete weekly program.",
+      "Safety disclosure: This page documents observed exercise demonstrations and does not provide individualized training or medical advice."
+    ]
+  },
+  "review": {
+    "availabilityWarningAcknowledged": false,
+    "notes": "Qwen curator consistency review qwen-review-mtis6aaj-hjpv9r approved this authored draft.",
+    "reviewKind": "curator_consistency",
+    "reviewedAt": "2026-09-01T14:49:09.031Z",
+    "reviewedBy": "Qwen through cc-suite",
+    "sourceMatch": "demonstration_only"
+  },
+  "schemaVersion": 3,
+  "source": {
+    "availability": "available",
+    "channelName": "Chris Bumstead",
+    "checkedAt": "2026-08-31",
+    "platform": "youtube",
+    "url": "https://www.youtube.com/watch?v=LoHmZh_qOE8",
+    "videoId": "LoHmZh_qOE8",
+    "videoTitle": "The ULTIMATE Guide to Aesthetics"
+  },
+  "status": "published",
+  "summary": "Four back and biceps movements shown in the linked video, listed in observed order with timestamps and directly observed movement cues.",
+  "title": "Four Back and Biceps Movement Demonstrations",
+  "workoutType": "upper-body"
+}

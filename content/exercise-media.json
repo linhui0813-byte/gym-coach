@@ -73,6 +73,54 @@
       "videoId": "8lcDvhPTc8Q"
     },
     {
+      "approvedAt": "2026-09-01",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/curator-back-and-biceps-session-lohmzh-qoe8/1-1.png",
+      "blockOrder": 1,
+      "evidenceRef": "hui-chat-20260901-preview-e19bdfa-commit-push-deploy",
+      "exerciseOrder": 1,
+      "routineId": "curator-back-and-biceps-session-lohmzh-qoe8",
+      "sha256": "2ff0e130c64d2a565bc907b500a06f113a1481b8f17aa4ed64b09245c2638eb0",
+      "status": "approved",
+      "videoId": "LoHmZh_qOE8"
+    },
+    {
+      "approvedAt": "2026-09-01",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/curator-back-and-biceps-session-lohmzh-qoe8/1-2.png",
+      "blockOrder": 1,
+      "evidenceRef": "hui-chat-20260901-preview-e19bdfa-commit-push-deploy",
+      "exerciseOrder": 2,
+      "routineId": "curator-back-and-biceps-session-lohmzh-qoe8",
+      "sha256": "f4fe3109e216fb0db231a2f4546e32cf9f2ec415afc542b30f91aa4476beec5c",
+      "status": "approved",
+      "videoId": "LoHmZh_qOE8"
+    },
+    {
+      "approvedAt": "2026-09-01",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/curator-back-and-biceps-session-lohmzh-qoe8/1-3.png",
+      "blockOrder": 1,
+      "evidenceRef": "hui-chat-20260901-preview-e19bdfa-commit-push-deploy",
+      "exerciseOrder": 3,
+      "routineId": "curator-back-and-biceps-session-lohmzh-qoe8",
+      "sha256": "f0b704a6b798cd8e40cba6b65d2f99428b35657446e0d297063426f30159b073",
+      "status": "approved",
+      "videoId": "LoHmZh_qOE8"
+    },
+    {
+      "approvedAt": "2026-09-01",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/curator-back-and-biceps-session-lohmzh-qoe8/1-4.png",
+      "blockOrder": 1,
+      "evidenceRef": "hui-chat-20260901-preview-e19bdfa-commit-push-deploy",
+      "exerciseOrder": 4,
+      "routineId": "curator-back-and-biceps-session-lohmzh-qoe8",
+      "sha256": "e61484e9098f26b61fba25bbe35d98c08ac1146513f91e20af9696b910578676",
+      "status": "approved",
+      "videoId": "LoHmZh_qOE8"
+    },
+    {
       "approvedAt": "2026-08-27",
       "approvedBy": "cto under Hui publication delegation",
       "assetPath": "content/exercise-media-assets/first-arm-day-in-a-long-time-road-to-4-nzqqs6nxrwa/1-1.png",
