@@ -62,6 +62,9 @@ Keep at most three proposed ADRs awaiting review. Do not store transcripts, cred
 | [0018](0018-add-curator-authored-routine-publication-path.md) | accepted | Add a separately disclosed curator-authored routine publication path |
 | [0019](0019-require-production-faithful-preview-before-promotion.md) | accepted | Require a production-faithful preview before local routine promotion |
 | [0020](0020-bound-exact-source-evidence-recovery.md) | accepted | Bound exact-source evidence recovery without another Hui checkpoint |
+| [0021](0021-correct-one-captured-frame-semantic-mismatch.md) | accepted | Correct one captured-frame semantic mismatch without expanding general retries |
+| [0022](0022-repair-one-unaccepted-semantic-correction.md) | accepted | Repair one unaccepted semantic correction without erasing its rejected review |
+| [0023](0023-amend-one-rejected-preview-after-bounded-reobservation.md) | accepted | Amend one rejected preview after bounded re-observation |
 
 ## Future decision triggers
 

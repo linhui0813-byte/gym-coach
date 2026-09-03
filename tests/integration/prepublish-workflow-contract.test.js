@@ -77,4 +77,22 @@ describe("pre-publication preview workflow contract", () => {
       expect(contract).toContain("no other browser fallback");
     }
   });
+
+  it("documents the accepted rejected-preview amendment without reopening general retries", async () => {
+    const [agents, skill, workflow, decision] = await Promise.all([
+      readFile("AGENTS.md", "utf8"),
+      readFile(".agents/skills/publish-routine/SKILL.md", "utf8"),
+      readFile("docs/content-workflow.md", "utf8"),
+      readFile("docs/decisions/0023-amend-one-rejected-preview-after-bounded-reobservation.md", "utf8")
+    ]);
+    for (const contract of [agents, skill, workflow]) {
+      expect(contract).toContain("rejected_preview_evidence_amendment");
+      expect(contract).toContain("one fourth and final evidence review");
+      expect(contract).toContain("one target-only fifth capture");
+      expect(contract).toContain("no third observation");
+      expect(contract).toContain("transient screenshots");
+    }
+    expect(decision).toContain("status: accepted");
+    expect(decision).toContain("Standing bent-over low-cable rope row");
+  });
 });

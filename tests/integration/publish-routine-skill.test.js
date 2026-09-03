@@ -122,6 +122,9 @@ describe("publish-routine skill contract", () => {
       "cc-suite",
       "npm run review:accept",
       "npm run media:capture",
+      "npm run semantic-correction:repair",
+      "npm run preview-amendment:prepare",
+      "npm run preview-amendment:rebind",
       "npm run media:replace-supplied",
       "npm run prepublish:prepare",
       "npm run prepublish:approve",
@@ -152,6 +155,8 @@ describe("publish-routine skill contract", () => {
     expect(skill).toContain("at most two evidence-review calls");
     expect(skill).toContain("at most two contract-repair completions");
     expect(skill).toContain("absolute maximum of four Qwen completions");
+    expect(skill).toContain("one third and final evidence-review call");
+    expect(skill).toContain("rejected cc-suite wrapper");
     expect(skill).toContain("prompt-only");
     expect(skill).toContain("identical failure signature");
     expect(skill).toContain("semantic delta");
@@ -162,6 +167,14 @@ describe("publish-routine skill contract", () => {
     expect(skill).toContain("Continue the workflow without asking Hui for another requirement");
     expect(skill).toContain("one complete local publication run with one designated production-preview checkpoint");
     expect(skill).toContain("one initial media-capture run and at most two named recapture passes");
+    expect(skill).toContain("captured_frame_semantic_correction");
+    expect(skill).toContain("npm run semantic-correction:prepare");
+    expect(skill).toContain("npm run semantic-correction:rebind");
+    expect(skill).toContain("one conditional target-only fourth invocation");
+    expect(skill).toContain("does not authorize five general recaptures");
+    expect(skill).toContain("rejected_preview_evidence_amendment");
+    expect(skill).toContain("one fourth and final evidence review");
+    expect(skill).toContain("one target-only fifth capture");
     expect(skill).toContain('approvalMode: "direct_hui"');
     expect(skill).toContain("direct_hui_supplied");
     expect(skill).toContain("operational authorization, not a copyright or licensing claim");

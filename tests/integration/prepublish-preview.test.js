@@ -5,12 +5,14 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  realpath,
+  readdir,
   rename,
   writeFile
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { basename, dirname, join } from "node:path";
+import { describe, expect, it, vi } from "vitest";
 import {
   approvePrepublishPreview,
   preparePrepublishPreview
@@ -22,6 +24,47 @@ import {
   sourceRegistry,
   VIDEO_ID
 } from "../helpers/routine-fixtures.js";
+
+const replacementWriteFailure = vi.hoisted(() => ({ routineId: null }));
+const promotionRegistryReadFailure = vi.hoisted(() => ({
+  path: null,
+  lockPath: null
+}));
+
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    readFile: async (...args) => {
+      if (promotionRegistryReadFailure.path === String(args[0])) {
+        try {
+          await actual.access(promotionRegistryReadFailure.lockPath);
+          promotionRegistryReadFailure.path = null;
+          throw Object.assign(new Error("simulated media registry read failure"), {
+            code: "EIO"
+          });
+        } catch (error) {
+          if (error.code !== "ENOENT") {
+            throw error;
+          }
+        }
+      }
+      return actual.readFile(...args);
+    },
+    writeFile: async (...args) => {
+      const path = String(args[0]);
+      if (
+        replacementWriteFailure.routineId &&
+        path.includes(`/.${replacementWriteFailure.routineId}-replacement-`) &&
+        path.endsWith("/manifest.json")
+      ) {
+        replacementWriteFailure.routineId = null;
+        return actual.writeFile(args[0], "{\"corrupted\":true}\n", args[2]);
+      }
+      return actual.writeFile(...args);
+    }
+  };
+});
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
@@ -154,6 +197,67 @@ async function previewWorkspace({ routineOverrides = {}, sourceOverrides = {} } 
   };
   await writeFile(candidateManifestPath, stableJsonStringify(candidateManifest));
   return { rootDir, inputPath, draftPath, reviewPath, candidateManifestPath, routine };
+}
+
+async function markCompletedSemanticCorrection(workspace, { pending = false } = {}) {
+  const correctionDirectory = join(
+    workspace.rootDir,
+    "private-inputs",
+    "captured-frame-semantic-corrections",
+    workspace.routine.id
+  );
+  await mkdir(correctionDirectory, { recursive: true });
+  const auditPath = `private-inputs/captured-frame-semantic-corrections/${workspace.routine.id}/correction.json`;
+  const originalCandidateBytes = pngWithDimensions(1920, 1080, "old");
+  const auditBytes = Buffer.from(stableJsonStringify({
+    correctionSchemaVersion: 1,
+    correctionKind: "captured_frame_semantic_correction",
+    routineId: workspace.routine.id,
+    videoId: VIDEO_ID,
+    target: "1-1",
+    frame: {
+      manifestSha256: "a".repeat(64),
+      sha256: sha256(originalCandidateBytes)
+    },
+    original: {
+      reviewJobId: "qwen-original-review"
+    }
+  }));
+  await writeFile(join(workspace.rootDir, auditPath), auditBytes);
+  await writeFile(join(correctionDirectory, "original-candidate.png"), originalCandidateBytes);
+
+  const review = JSON.parse(await readFile(workspace.reviewPath, "utf8"));
+  review.semanticCorrection = {
+    schemaVersion: 1,
+    kind: "captured_frame_semantic_correction",
+    auditPath,
+    auditSha256: sha256(auditBytes),
+    target: "1-1",
+    originalReviewJobId: "qwen-original-review",
+    totalQwenCompletions: 2
+  };
+  const reviewBytes = Buffer.from(stableJsonStringify(review));
+  await writeFile(workspace.reviewPath, reviewBytes);
+
+  const manifest = JSON.parse(await readFile(workspace.candidateManifestPath, "utf8"));
+  manifest.captureManifestVersion = 4;
+  manifest.invocationCount = pending ? 3 : 4;
+  manifest.reviewSha256 = sha256(reviewBytes);
+  manifest.semanticCorrection = {
+    schemaVersion: 1,
+    kind: "captured_frame_semantic_correction",
+    target: "1-1",
+    auditPath,
+    auditSha256: sha256(auditBytes),
+    originalManifestSha256: "a".repeat(64),
+    originalCandidateArchivePath:
+      `private-inputs/captured-frame-semantic-corrections/${workspace.routine.id}/original-candidate.png`,
+    reboundAt: "2026-09-02T08:31:00.000Z",
+    captureRemaining: pending,
+    captureStatus: pending ? "pending" : "completed",
+    captureInvocation: pending ? null : 4
+  };
+  await writeFile(workspace.candidateManifestPath, stableJsonStringify(manifest));
 }
 
 async function prepareAndApprove(workspace, approvalRef) {
@@ -488,6 +592,46 @@ describe("production-faithful prepublication preview", () => {
     }
   }, 30_000);
 
+  it("releases the media approval lock when the registry read fails", async () => {
+    const workspace = await previewWorkspace({
+      routineOverrides: { id: "registry-read-failure" }
+    });
+    const approved = await prepareAndApprove(
+      workspace,
+      "preview-approval:registry-read-failure"
+    );
+    const mediaRegistryPath = join(workspace.rootDir, "content", "exercise-media.json");
+    const registryBefore = await readFile(mediaRegistryPath);
+    const lockPath = join(
+      workspace.rootDir,
+      "content",
+      ".exercise-media-approval.lock"
+    );
+    promotionRegistryReadFailure.path = await realpath(mediaRegistryPath);
+    promotionRegistryReadFailure.lockPath = join(
+      await realpath(join(workspace.rootDir, "content")),
+      ".exercise-media-approval.lock"
+    );
+
+    try {
+      await expect(promoteApprovedPreview({
+        rootDir: workspace.rootDir,
+        projectRoot: process.cwd(),
+        inputPath: workspace.inputPath,
+        draftPath: workspace.draftPath,
+        reviewPath: workspace.reviewPath,
+        manifestPath: approved.manifestPath,
+        approvalPath: approved.approvalPath
+      })).rejects.toThrow("simulated media registry read failure");
+    } finally {
+      promotionRegistryReadFailure.path = null;
+      promotionRegistryReadFailure.lockPath = null;
+    }
+
+    await expect(access(lockPath)).rejects.toMatchObject({ code: "ENOENT" });
+    await expectNoPublication(workspace, registryBefore);
+  }, 30_000);
+
   it("rejects a pre-existing media directory before writes", async () => {
     const workspace = await previewWorkspace();
     const approved = await prepareAndApprove(workspace, "preview-approval:existing-media-dir");
@@ -619,6 +763,227 @@ describe("production-faithful prepublication preview", () => {
       }
     });
   }, 30_000);
+
+  it("accepts completed semantic-correction media for preview and Hui-supplied replacement", async () => {
+    const pending = await previewWorkspace({ routineOverrides: { id: "pending-correction" } });
+    await markCompletedSemanticCorrection(pending, { pending: true });
+    await expect(preparePrepublishPreview({ ...pending, projectRoot: process.cwd() }))
+      .rejects.toThrow("PREPUBLISH_CANDIDATES_INVALID");
+
+    const corrupted = await previewWorkspace({
+      routineOverrides: { id: "corrupted-correction-archive" }
+    });
+    await markCompletedSemanticCorrection(corrupted);
+    await writeFile(join(
+      corrupted.rootDir,
+      "private-inputs",
+      "captured-frame-semantic-corrections",
+      corrupted.routine.id,
+      "original-candidate.png"
+    ), pngWithDimensions(1920, 1080, "changed-after-rebind"));
+    await expect(preparePrepublishPreview({ ...corrupted, projectRoot: process.cwd() }))
+      .rejects.toThrow("PREPUBLISH_CANDIDATES_INVALID");
+
+    const workspace = await previewWorkspace({ routineOverrides: { id: "completed-correction" } });
+    await markCompletedSemanticCorrection(workspace);
+    const prepared = await preparePrepublishPreview({ ...workspace, projectRoot: process.cwd() });
+    expect(prepared).toMatchObject({
+      manifestRelativePath:
+        "private-inputs/prepublish-previews/completed-correction/manifest.json",
+      imageCount: 2
+    });
+
+    const suppliedDirectory = join(workspace.rootDir, "hui-supplied");
+    const suppliedPath = join(suppliedDirectory, "replacement.png");
+    const suppliedBytes = pngWithDimensions(1200, 800, "semantic-correction-hui-replacement");
+    await mkdir(suppliedDirectory, { recursive: true });
+    await writeFile(suppliedPath, suppliedBytes);
+    const { replaceHuiSuppliedCandidates } = await import(
+      "../../scripts/lib/hui-media-replacement.mjs"
+    );
+    await replaceHuiSuppliedCandidates({
+      rootDir: workspace.rootDir,
+      manifestPath: workspace.candidateManifestPath,
+      replacements: [{ target: "1-1", sourcePath: suppliedPath }],
+      authorizationRef: "hui-preview-replacement:semantic-correction",
+      suppliedAt: "2026-09-02T08:40:00.000Z"
+    });
+    const replacedManifest = JSON.parse(await readFile(workspace.candidateManifestPath, "utf8"));
+    expect(replacedManifest.captureManifestVersion).toBe(4);
+    expect(replacedManifest.semanticCorrection.captureStatus).toBe("completed");
+    expect(replacedManifest.entries[0].sha256).toBe(sha256(suppliedBytes));
+  }, 30_000);
+
+  it("rejects pending semantic-correction media at the Hui replacement boundary", async () => {
+    const workspace = await previewWorkspace({
+      routineOverrides: { id: "pending-correction-replacement" }
+    });
+    await markCompletedSemanticCorrection(workspace, { pending: true });
+    const manifestBefore = await readFile(workspace.candidateManifestPath);
+    const parsed = JSON.parse(manifestBefore);
+    const candidateBytesBefore = await Promise.all(
+      parsed.entries.map((entry) => readFile(join(workspace.rootDir, entry.candidatePath)))
+    );
+    const suppliedDirectory = join(workspace.rootDir, "hui-supplied");
+    const suppliedPath = join(suppliedDirectory, "pending.png");
+    await mkdir(suppliedDirectory, { recursive: true });
+    await writeFile(suppliedPath, pngWithDimensions(1200, 800, "pending-replacement"));
+    const { replaceHuiSuppliedCandidates } = await import(
+      "../../scripts/lib/hui-media-replacement.mjs"
+    );
+
+    await expect(replaceHuiSuppliedCandidates({
+      rootDir: workspace.rootDir,
+      manifestPath: workspace.candidateManifestPath,
+      replacements: [{ target: "1-1", sourcePath: suppliedPath }],
+      authorizationRef: "hui-preview-replacement:pending-correction",
+      suppliedAt: "2026-09-02T08:40:00.000Z"
+    })).rejects.toThrow("HUI_MEDIA_REPLACEMENT_MANIFEST_INVALID");
+
+    expect(await readFile(workspace.candidateManifestPath)).toEqual(manifestBefore);
+    for (const [index, entry] of parsed.entries.entries()) {
+      expect(await readFile(join(workspace.rootDir, entry.candidatePath)))
+        .toEqual(candidateBytesBefore[index]);
+    }
+  });
+
+  it.each(["audit", "review", "archive"])(
+    "rejects a completed semantic correction with a changed %s binding before replacement",
+    async (changedBinding) => {
+      const workspace = await previewWorkspace({
+        routineOverrides: { id: `changed-correction-${changedBinding}` }
+      });
+      await markCompletedSemanticCorrection(workspace);
+      const manifest = JSON.parse(await readFile(workspace.candidateManifestPath, "utf8"));
+      if (changedBinding === "audit") {
+        const auditPath = join(workspace.rootDir, manifest.semanticCorrection.auditPath);
+        const audit = JSON.parse(await readFile(auditPath, "utf8"));
+        audit.target = "1-2";
+        await writeFile(auditPath, stableJsonStringify(audit));
+      } else if (changedBinding === "review") {
+        const review = JSON.parse(await readFile(workspace.reviewPath, "utf8"));
+        review.semanticCorrection.originalReviewJobId = "changed-original-review";
+        const reviewBytes = Buffer.from(stableJsonStringify(review));
+        await writeFile(workspace.reviewPath, reviewBytes);
+        manifest.reviewSha256 = sha256(reviewBytes);
+        await writeFile(workspace.candidateManifestPath, stableJsonStringify(manifest));
+      } else {
+        await writeFile(
+          join(
+            workspace.rootDir,
+            manifest.semanticCorrection.originalCandidateArchivePath
+          ),
+          pngWithDimensions(1920, 1080, "changed-original-candidate")
+        );
+      }
+      const manifestBefore = await readFile(workspace.candidateManifestPath);
+      const parsed = JSON.parse(manifestBefore);
+      const candidateBytesBefore = await Promise.all(
+        parsed.entries.map((entry) => readFile(join(workspace.rootDir, entry.candidatePath)))
+      );
+      const suppliedDirectory = join(workspace.rootDir, "hui-supplied");
+      const suppliedPath = join(suppliedDirectory, `${changedBinding}.png`);
+      await mkdir(suppliedDirectory, { recursive: true });
+      await writeFile(suppliedPath, pngWithDimensions(1200, 800, changedBinding));
+      const { replaceHuiSuppliedCandidates } = await import(
+        "../../scripts/lib/hui-media-replacement.mjs"
+      );
+
+      await expect(replaceHuiSuppliedCandidates({
+        rootDir: workspace.rootDir,
+        manifestPath: workspace.candidateManifestPath,
+        replacements: [{ target: "1-1", sourcePath: suppliedPath }],
+        authorizationRef: `hui-preview-replacement:changed-${changedBinding}`,
+        suppliedAt: "2026-09-02T08:40:00.000Z"
+      })).rejects.toThrow("HUI_MEDIA_REPLACEMENT_SEMANTIC_CORRECTION_INVALID");
+
+      expect(await readFile(workspace.candidateManifestPath)).toEqual(manifestBefore);
+      for (const [index, entry] of parsed.entries.entries()) {
+        expect(await readFile(join(workspace.rootDir, entry.candidatePath)))
+          .toEqual(candidateBytesBefore[index]);
+      }
+    }
+  );
+
+  it("removes replacement staging bytes when the atomic swap fails", async () => {
+    const workspace = await previewWorkspace({ routineOverrides: { id: "failed-swap-cleanup" } });
+    const manifestBefore = await readFile(workspace.candidateManifestPath);
+    const parsed = JSON.parse(manifestBefore);
+    const candidateBytesBefore = await Promise.all(
+      parsed.entries.map((entry) => readFile(join(workspace.rootDir, entry.candidatePath)))
+    );
+    const candidateDirectory = dirname(workspace.candidateManifestPath);
+    const rollbackDirectory =
+      `${candidateDirectory}.before-hui-replacement-${sha256(manifestBefore).slice(0, 12)}`;
+    await mkdir(rollbackDirectory, { recursive: true });
+    await writeFile(join(rollbackDirectory, "collision"), "preserve");
+    const suppliedDirectory = join(workspace.rootDir, "hui-supplied");
+    const suppliedPath = join(suppliedDirectory, "failed-swap.png");
+    await mkdir(suppliedDirectory, { recursive: true });
+    await writeFile(suppliedPath, pngWithDimensions(1200, 800, "failed-swap"));
+    const { replaceHuiSuppliedCandidates } = await import(
+      "../../scripts/lib/hui-media-replacement.mjs"
+    );
+
+    await expect(replaceHuiSuppliedCandidates({
+      rootDir: workspace.rootDir,
+      manifestPath: workspace.candidateManifestPath,
+      replacements: [{ target: "1-1", sourcePath: suppliedPath }],
+      authorizationRef: "hui-preview-replacement:failed-swap",
+      suppliedAt: "2026-09-02T08:40:00.000Z"
+    })).rejects.toThrow("HUI_MEDIA_REPLACEMENT_SWAP_FAILED");
+
+    const stagingPrefix = `.${basename(candidateDirectory)}-replacement-`;
+    const siblingNames = await readdir(dirname(candidateDirectory));
+    expect(siblingNames.filter((name) => name.startsWith(stagingPrefix))).toEqual([]);
+    expect(await readFile(workspace.candidateManifestPath)).toEqual(manifestBefore);
+    for (const [index, entry] of parsed.entries.entries()) {
+      expect(await readFile(join(workspace.rootDir, entry.candidatePath)))
+        .toEqual(candidateBytesBefore[index]);
+    }
+  });
+
+  it("rejects and cleans up a staged replacement manifest that fails reread verification", async () => {
+    const workspace = await previewWorkspace({
+      routineOverrides: { id: "manifest-write-divergence" }
+    });
+    const manifestBefore = await readFile(workspace.candidateManifestPath);
+    const parsed = JSON.parse(manifestBefore);
+    const candidateBytesBefore = await Promise.all(
+      parsed.entries.map((entry) => readFile(join(workspace.rootDir, entry.candidatePath)))
+    );
+    const suppliedDirectory = join(workspace.rootDir, "hui-supplied");
+    const suppliedPath = join(suppliedDirectory, "manifest-write-divergence.png");
+    await mkdir(suppliedDirectory, { recursive: true });
+    await writeFile(suppliedPath, pngWithDimensions(1200, 800, "manifest-write-divergence"));
+    const { replaceHuiSuppliedCandidates } = await import(
+      "../../scripts/lib/hui-media-replacement.mjs"
+    );
+
+    replacementWriteFailure.routineId = workspace.routine.id;
+    try {
+      await expect(replaceHuiSuppliedCandidates({
+        rootDir: workspace.rootDir,
+        manifestPath: workspace.candidateManifestPath,
+        replacements: [{ target: "1-1", sourcePath: suppliedPath }],
+        authorizationRef: "hui-preview-replacement:manifest-write-divergence",
+        suppliedAt: "2026-09-02T08:40:00.000Z"
+      })).rejects.toThrow("HUI_MEDIA_REPLACEMENT_WRITE_VERIFY_FAILED: manifest.json");
+    } finally {
+      replacementWriteFailure.routineId = null;
+    }
+
+    const candidateDirectory = dirname(workspace.candidateManifestPath);
+    const stagingPrefix = `.${basename(candidateDirectory)}-replacement-`;
+    expect((await readdir(dirname(candidateDirectory))).filter(
+      (name) => name.startsWith(stagingPrefix)
+    )).toEqual([]);
+    expect(await readFile(workspace.candidateManifestPath)).toEqual(manifestBefore);
+    for (const [index, entry] of parsed.entries.entries()) {
+      expect(await readFile(join(workspace.rootDir, entry.candidatePath)))
+        .toEqual(candidateBytesBefore[index]);
+    }
+  });
 
   it("rejects an invalid Hui-supplied replacement batch before changing any candidate", async () => {
     const workspace = await previewWorkspace();

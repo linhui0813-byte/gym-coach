@@ -9,9 +9,13 @@ export default defineConfig({
       reporter: ["text", "json-summary", "lcov"],
       reportsDirectory: "coverage-integration",
       include: [
+        "scripts/lib/captured-frame-semantic-correction.mjs",
         "scripts/lib/content-pipeline.mjs",
         "scripts/lib/exercise-media-capture.mjs",
         "scripts/lib/exercise-media-player.mjs",
+        "scripts/lib/hui-media-replacement.mjs",
+        "scripts/lib/prepublish-preview.mjs",
+        "scripts/lib/rejected-preview-evidence-amendment.mjs",
         "scripts/lib/youtube-collector.mjs"
       ]
     }

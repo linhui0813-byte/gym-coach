@@ -113,6 +113,8 @@ describe("routine extractor agent contract", () => {
       expect(contract).toContain("at most two evidence-review calls");
       expect(contract).toContain("at most two contract-repair completions");
       expect(contract).toContain("absolute maximum of four Qwen completions");
+      expect(contract).toContain("one third and final evidence-review call");
+      expect(contract).toContain("rejected cc-suite wrapper");
       expect(contract).toContain("prompt-only");
       expect(contract).toContain("identical failure signature");
       expect(contract).toContain("semantic delta");
@@ -154,6 +156,7 @@ describe("routine extractor agent contract", () => {
     expect(plan).not.toContain('"reviewedBy": "Hui"');
     expect(plan).toContain('"reviewedBy": "Qwen through cc-suite"');
     expect(packageJson).toContain('"review:accept"');
+    expect(packageJson).toContain('"semantic-correction:repair"');
 
     expect(extractor).toContain(
       "Leave target sets or repetitions `null` when the authorized input does not state them"
@@ -217,6 +220,12 @@ describe("routine extractor agent contract", () => {
       expect(contract).toContain(
         "one initial media-capture run and at most two named recapture passes"
       );
+      expect(contract).toContain("captured_frame_semantic_correction");
+      expect(contract).toContain("one conditional target-only fourth invocation");
+      expect(contract).toContain("does not authorize five general recaptures");
+      expect(contract).toContain("rejected_preview_evidence_amendment");
+      expect(contract).toContain("one fourth and final evidence review");
+      expect(contract).toContain("one target-only fifth capture");
       expect(contract).toContain('approvalMode: "direct_hui"');
       expect(contract).toContain("AWAITING_HUI_PREVIEW_APPROVAL");
       expect(contract).toContain("operational authorization, not a copyright or licensing claim");
@@ -277,6 +286,8 @@ describe("routine extractor agent contract", () => {
       "evidence:route",
       "draft:import",
       "review:accept",
+      "preview-amendment:prepare",
+      "preview-amendment:rebind",
       "routine:promote",
       "media:capture",
       "media:approve",
@@ -287,6 +298,7 @@ describe("routine extractor agent contract", () => {
     }
     expect(decisions).toContain("| [0005](0005-capture-official-youtube-transcripts-with-ego-browser.md) | proposed |");
     expect(decisions).toContain("| [0016](0016-bound-qwen-reviews-and-contract-repairs.md) | accepted |");
+    expect(decisions).toContain("| [0023](0023-amend-one-rejected-preview-after-bounded-reobservation.md) | accepted |");
     for (const accepted of ["0001", "0002", "0004", "0007", "0008", "0009", "0016"]) {
       expect(decisions).toMatch(new RegExp(`\\| \\[${accepted}\\].*\\| accepted \\|`));
     }

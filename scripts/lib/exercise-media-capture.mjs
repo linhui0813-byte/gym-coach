@@ -35,6 +35,13 @@ function portablePath(path) {
   return path.split(sep).join("/");
 }
 
+function exactKeys(value, keys) {
+  return Boolean(value) &&
+    !Array.isArray(value) &&
+    typeof value === "object" &&
+    JSON.stringify(Object.keys(value).sort()) === JSON.stringify([...keys].sort());
+}
+
 function validateAuthorization({ permissionConfirmed, authorizationRef }) {
   if (permissionConfirmed !== true) {
     throw new Error("EXERCISE_MEDIA_CAPTURE_PERMISSION_REQUIRED");
@@ -228,6 +235,7 @@ async function readReviewedCaptureContext(rootDir, { inputPath, draftPath, revie
   }
   return {
     routine,
+    reviewRecord: review,
     binding: {
       inputPath: inputRelativePath,
       inputSha256: sha256(inputBytes),
@@ -239,7 +247,14 @@ async function readReviewedCaptureContext(rootDir, { inputPath, draftPath, revie
   };
 }
 
-async function readExistingManifest(manifestPath, routineId, videoId, binding = null) {
+async function readExistingManifest(
+  manifestPath,
+  routineId,
+  videoId,
+  binding = null,
+  reviewedCorrection = null,
+  reviewedAmendment = null
+) {
   if (!(await pathExists(manifestPath))) return null;
   let manifest;
   try {
@@ -248,7 +263,7 @@ async function readExistingManifest(manifestPath, routineId, videoId, binding = 
     throw new Error("EXERCISE_MEDIA_CAPTURE_MANIFEST_INVALID");
   }
   if (
-    ![1, 2].includes(manifest?.captureManifestVersion) ||
+    ![1, 2, 4, 5].includes(manifest?.captureManifestVersion) ||
     manifest.routineId !== routineId ||
     manifest.videoId !== videoId ||
     !Array.isArray(manifest.entries)
@@ -256,11 +271,105 @@ async function readExistingManifest(manifestPath, routineId, videoId, binding = 
     throw new Error("EXERCISE_MEDIA_CAPTURE_MANIFEST_INVALID");
   }
   if (binding) {
+    const correction = manifest.semanticCorrection;
+    const correctionManifestValid = manifest.captureManifestVersion !== 4 || (
+      exactKeys(correction, [
+        "schemaVersion",
+        "kind",
+        "target",
+        "auditPath",
+        "auditSha256",
+        "originalManifestSha256",
+        "originalCandidateArchivePath",
+        "reboundAt",
+        "captureRemaining",
+        "captureStatus",
+        "captureInvocation"
+      ]) &&
+      correction.schemaVersion === 1 &&
+      correction.kind === "captured_frame_semantic_correction" &&
+      TARGET_ID.test(String(correction.target)) &&
+      typeof correction.auditPath === "string" &&
+      /^[a-f0-9]{64}$/.test(String(correction.auditSha256)) &&
+      /^[a-f0-9]{64}$/.test(String(correction.originalManifestSha256)) &&
+      typeof correction.originalCandidateArchivePath === "string" &&
+      typeof correction.reboundAt === "string" &&
+      Number.isFinite(Date.parse(correction.reboundAt)) &&
+      reviewedCorrection?.schemaVersion === 1 &&
+      reviewedCorrection.kind === correction.kind &&
+      reviewedCorrection.target === correction.target &&
+      reviewedCorrection.auditPath === correction.auditPath &&
+      reviewedCorrection.auditSha256 === correction.auditSha256 &&
+      (
+        (manifest.invocationCount === 3 &&
+          correction.captureRemaining === true &&
+          correction.captureStatus === "pending" &&
+          correction.captureInvocation === null) ||
+        (manifest.invocationCount === 4 &&
+          correction.captureRemaining === false &&
+          ["completed", "failed"].includes(correction.captureStatus) &&
+          correction.captureInvocation === 4)
+      )
+    );
+    const amendment = manifest.previewAmendment;
+    const amendmentManifestValid = manifest.captureManifestVersion !== 5 || (
+      exactKeys(amendment, [
+        "schemaVersion",
+        "kind",
+        "auditPath",
+        "auditSha256",
+        "rejectedPreviewDigest",
+        "originalManifestSha256",
+        "originalTargetFourArchivePath",
+        "originalTargetFourSha256",
+        "reboundAt",
+        "suppliedTarget",
+        "captureTarget",
+        "pendingTargets",
+        "captureRemaining",
+        "captureStatus",
+        "captureInvocation"
+      ]) &&
+      amendment.schemaVersion === 1 &&
+      amendment.kind === "rejected_preview_evidence_amendment" &&
+      amendment.suppliedTarget === "1-4" &&
+      amendment.captureTarget === "1-5" &&
+      /^[a-f0-9]{64}$/.test(String(amendment.auditSha256)) &&
+      /^[a-f0-9]{64}$/.test(String(amendment.rejectedPreviewDigest)) &&
+      /^[a-f0-9]{64}$/.test(String(amendment.originalManifestSha256)) &&
+      /^[a-f0-9]{64}$/.test(String(amendment.originalTargetFourSha256)) &&
+      typeof amendment.auditPath === "string" &&
+      typeof amendment.originalTargetFourArchivePath === "string" &&
+      typeof amendment.reboundAt === "string" &&
+      Number.isFinite(Date.parse(amendment.reboundAt)) &&
+      Array.isArray(amendment.pendingTargets) &&
+      amendment.pendingTargets.every(({ target }) => TARGET_ID.test(String(target))) &&
+      reviewedAmendment?.schemaVersion === 1 &&
+      reviewedAmendment.kind === amendment.kind &&
+      reviewedAmendment.auditPath === amendment.auditPath &&
+      reviewedAmendment.auditSha256 === amendment.auditSha256 &&
+      reviewedAmendment.rejectedPreviewDigest === amendment.rejectedPreviewDigest &&
+      reviewedAmendment.targetFour === amendment.suppliedTarget &&
+      reviewedAmendment.targetFive === amendment.captureTarget &&
+      reviewedAmendment.totalQwenCompletions === 4 &&
+      (
+        (manifest.invocationCount === 4 &&
+          amendment.captureRemaining === true &&
+          amendment.captureStatus === "pending" &&
+          amendment.captureInvocation === null) ||
+        (manifest.invocationCount === 5 &&
+          amendment.captureRemaining === false &&
+          ["completed", "failed"].includes(amendment.captureStatus) &&
+          amendment.captureInvocation === 5)
+      )
+    );
     if (
-      manifest.captureManifestVersion !== 2 ||
+      ![2, 4, 5].includes(manifest.captureManifestVersion) ||
       !Number.isInteger(manifest.invocationCount) ||
       manifest.invocationCount < 1 ||
-      manifest.invocationCount > 3 ||
+      manifest.invocationCount > 5 ||
+      !correctionManifestValid ||
+      !amendmentManifestValid ||
       Object.entries(binding).some(([key, value]) => manifest[key] !== value)
     ) {
       throw new Error("EXERCISE_MEDIA_CAPTURE_MANIFEST_BINDING_MISMATCH");
@@ -322,7 +431,11 @@ export async function captureExerciseMediaCandidates({
   const reviewedMode = Boolean(inputPath || draftPath || reviewPath);
   const context = reviewedMode
     ? await readReviewedCaptureContext(resolvedRoot, { inputPath, draftPath, reviewPath })
-    : { routine: await readPublishedRoutine(resolvedRoot, routineId), binding: null };
+    : {
+        routine: await readPublishedRoutine(resolvedRoot, routineId),
+        reviewRecord: null,
+        binding: null
+      };
   const { routine, binding } = context;
   const targets = deriveCaptureTargets(routine, overrides);
   const replacements = normalizedReplaceTargets(replaceTargets, targets);
@@ -353,10 +466,46 @@ export async function captureExerciseMediaCandidates({
     manifestPath,
     routine.id,
     routine.source.videoId,
-    binding
+    binding,
+    context.reviewRecord?.semanticCorrection ?? null
+    ,
+    context.reviewRecord?.previewAmendment ?? null
   );
+  const pendingCorrection = existingManifest?.captureManifestVersion === 4 &&
+    existingManifest.semanticCorrection.captureRemaining === true;
+  const pendingAmendment = existingManifest?.captureManifestVersion === 5 &&
+    existingManifest.previewAmendment.captureRemaining === true;
+  if (pendingAmendment) {
+    const amendment = existingManifest.previewAmendment;
+    const suppliedExists = existingManifest.entries.some(
+      ({ target, origin }) => target === amendment.suppliedTarget &&
+        origin?.mode === "direct_hui_supplied"
+    );
+    if (!suppliedExists || amendment.pendingTargets.some(
+      ({ target }) => target === amendment.suppliedTarget
+    )) {
+      throw new Error("EXERCISE_MEDIA_CAPTURE_AMENDMENT_SUPPLIED_TARGET_REQUIRED");
+    }
+    if (
+      replacements.size !== 1 ||
+      !replacements.has(amendment.captureTarget) ||
+      !amendment.pendingTargets.some(({ target }) => target === amendment.captureTarget)
+    ) {
+      throw new Error("EXERCISE_MEDIA_CAPTURE_AMENDMENT_TARGET_REQUIRED");
+    }
+  }
   if (binding && existingManifest?.invocationCount >= 3) {
-    throw new Error("EXERCISE_MEDIA_CAPTURE_LIMIT_REACHED");
+    if (!pendingCorrection && !pendingAmendment) {
+      throw new Error("EXERCISE_MEDIA_CAPTURE_LIMIT_REACHED");
+    }
+    if (pendingCorrection) {
+      if (
+        replacements.size !== 1 ||
+        !replacements.has(existingManifest.semanticCorrection.target)
+      ) {
+        throw new Error("EXERCISE_MEDIA_CAPTURE_CORRECTION_TARGET_REQUIRED");
+      }
+    }
   }
   const existingEntries = new Map(
     (existingManifest?.entries ?? []).map((entry) => [entry.target, entry])
@@ -373,7 +522,16 @@ export async function captureExerciseMediaCandidates({
   }
   for (const replacement of replacements) {
     const outputPath = join(confinedCandidateDirectory, `${replacement}.png`);
-    if (!existingEntries.has(replacement) && !(await pathExists(outputPath))) {
+    const pendingMissingTarget = pendingCorrection &&
+      replacement === existingManifest.semanticCorrection.target;
+    const pendingAmendmentTarget = pendingAmendment &&
+      replacement === existingManifest.previewAmendment.captureTarget;
+    if (
+      !pendingMissingTarget &&
+      !pendingAmendmentTarget &&
+      !existingEntries.has(replacement) &&
+      !(await pathExists(outputPath))
+    ) {
       throw new Error(`EXERCISE_MEDIA_CAPTURE_REPLACE_NOT_FOUND: ${replacement}`);
     }
   }
@@ -434,7 +592,9 @@ export async function captureExerciseMediaCandidates({
     left.blockOrder - right.blockOrder || left.exerciseOrder - right.exerciseOrder
   );
   const manifest = {
-    captureManifestVersion: binding ? 2 : 1,
+    captureManifestVersion: binding
+      ? (existingManifest?.captureManifestVersion ?? 2)
+      : 1,
     captureVersion: CAPTURE_VERSION,
     routineId: routine.id,
     videoId: routine.source.videoId,
@@ -443,6 +603,25 @@ export async function captureExerciseMediaCandidates({
     ...(binding ? {
       ...binding,
       invocationCount: (existingManifest?.invocationCount ?? 0) + 1
+    } : {}),
+    ...(pendingCorrection ? {
+      semanticCorrection: {
+        ...existingManifest.semanticCorrection,
+        captureRemaining: false,
+        captureStatus: failures.length === 0 ? "completed" : "failed",
+        captureInvocation: (existingManifest?.invocationCount ?? 0) + 1
+      }
+    } : {}),
+    ...(pendingAmendment ? {
+      previewAmendment: {
+        ...existingManifest.previewAmendment,
+        pendingTargets: existingManifest.previewAmendment.pendingTargets.filter(
+          ({ target }) => !successes.some(({ target: captured }) => captured.target === target)
+        ),
+        captureRemaining: false,
+        captureStatus: failures.length === 0 ? "completed" : "failed",
+        captureInvocation: (existingManifest?.invocationCount ?? 0) + 1
+      }
     } : {}),
     entries
   };

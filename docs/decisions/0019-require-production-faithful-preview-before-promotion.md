@@ -4,6 +4,7 @@ date: 2026-09-01
 decision-makers: Hui
 consulted: Qwen Code through cc-suite; cto
 informed: Project contributors and coding agents
+partially-superseded-by: 0021-correct-one-captured-frame-semantic-mismatch.md, 0023-amend-one-rejected-preview-after-bounded-reobservation.md
 ---
 
 # Require a production-faithful preview before local routine promotion

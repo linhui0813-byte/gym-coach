@@ -125,9 +125,9 @@ Use the derived `data/drafts/<video-id>--<routine-id>.json` path. Treat a confli
 
 Send exactly the authorized input and imported draft to `cc-suite` for one initial read-only Qwen review using `docs/qwen-routine-review-prompt.md`. The review has exactly two read targets. Accept no other file reads or writes.
 
-A completed first result permits one goal-only corrective review when every non-metadata check and every exercise check is `supported`, the blocked reason identifies only unsupported goal values, and target and hash verification prove the same authorized input and draft identity. Remove only the unsupported goal values, preserve all other candidate fields, re-import the exact draft pair with explicit replacement, and send the same two targets for one final read-only review. Source-unknown goals remain `[]` only when the evidence states no training goal and Qwen supports that absence.
+A completed first result permits one goal-only corrective review when every non-metadata check and every exercise check is `supported`, the blocked reason identifies only unsupported goal values, and target and hash verification prove the same authorized input and draft identity. Preserve the completed first cc-suite wrapper. Remove only the unsupported goal values, preserve all other candidate fields, re-import the exact draft pair with explicit replacement, and send the same two targets for one final read-only review. Source-unknown goals remain `[]` only when the evidence states no training goal and Qwen supports that absence.
 
-The goal-only correction is part of the current authorized run, not a new requirement. Continue the workflow without asking Hui for another requirement. The run permits at most two evidence-review calls. A broader first rejection or a rejected, escalated, malformed, incomplete, unavailable, wrong-target, wrong-hash, or unsupported final evidence result leaves the routine as `draft`.
+The goal-only correction is part of the current authorized run, not a new requirement. Continue the workflow without asking Hui for another requirement. The run permits at most two evidence-review calls except for the one ADR 0022 repair described in section 3.7. A broader first rejection or a rejected, escalated, malformed, incomplete, unavailable, wrong-target, wrong-hash, or unsupported final evidence result leaves the routine as `draft` unless it meets that exact repair predicate.
 
 A semantically approved evidence result may open at most two contract-repair completions only when deterministic validation classifies every defect as mechanical. Use `docs/qwen-routine-contract-repair-prompt.md`; each repair is prompt-only with zero tools and receives only the existing evidence result, the version-2 schema, and machine-readable failure signatures. Preserve the original evidence wrapper and place one or two completed repair wrappers in the version-1 contract-repair envelope. The deterministic importer must prove semantic equality and allow only rejected structural changes. Stop immediately on an identical failure signature, any semantic delta, unexpected tool, malformed wrapper, integrity failure, or exhausted budget.
 
@@ -143,6 +143,8 @@ Pass the completed evidence wrapper, or the version-1 contract-repair envelope t
 npm run review:accept -- --input private-inputs/<authorized-file> data/drafts/<video-id>--<routine-id>.json < <cc-suite-wrapper-or-repair-envelope.json>
 ```
 
+For a final goal-only corrective approval, also pass the preserved first wrapper with `--goal-correction <initial-cc-suite-wrapper.json>`. The importer verifies its exact targets and goal-only rejection predicate, records its job and wrapper hash, counts both evidence reviews, and mechanically closes the captured-frame semantic-correction route.
+
 The command owns the review record and lifecycle change. Preserve both generated files without hand editing.
 
 ### 3.7 Bounded media capture from the reviewed draft
@@ -154,6 +156,32 @@ npm run media:capture -- --input private-inputs/<authorized-file> --review data/
 ```
 
 Candidates and their manifest stay under `private-inputs/`. The manifest binds the reviewed draft and accepted review hashes and records the invocation count. Capture writes no public, approved, or published content. A recapture pass supplies one or more exact `--replace <block-exercise>` targets, captures only those targets, preserves every unnamed candidate and manifest entry unchanged, and consumes one of the two recapture passes. Stop after the second named recapture pass if a candidate still fails deterministic or visual QA.
+
+When one exact manifest-bound frame proves that a `manual_observation` exercise identity, posture cue, or `perSide` value is wrong, the run may enter one `captured_frame_semantic_correction`. This route changes exactly one observation statement and one exercise's `name`, `notes`, and `prescription.perSide`; it preserves order, timestamps, all other prescriptions and exercises, goals, duration, source, and routine metadata. Prepare and archive the original triple with:
+
+```sh
+npm run semantic-correction:prepare -- --input private-inputs/<video-id>--manual-observation.md --review data/reviews/<video-id>--<routine-id>.json --manifest private-inputs/exercise-media-candidates/<routine-id>/manifest.json data/drafts/<video-id>--<routine-id>.json < <strict-correction.json>
+```
+
+Send exactly the returned `corrected-input.md` and corrected draft to Qwen for the second and normally final evidence review. This route is unavailable after a goal-only corrective review, and the absolute maximum of four Qwen completions does not reset. Accept the correction only with `npm run review:accept -- --semantic-correction <correction.json>`.
+
+If the completed exact-target result rejects only because the correction left the same observation's exercise heading inconsistent with its corrected posture sentence, and Hui explicitly directs the intended fact, preserve that rejected cc-suite wrapper and run:
+
+```sh
+npm run semantic-correction:repair -- --correction private-inputs/captured-frame-semantic-corrections/<routine-id>/correction.json --manifest private-inputs/exercise-media-candidates/<routine-id>/manifest.json --rejected-review /path/to/rejected-cc-suite-wrapper.json data/drafts/<video-id>--<routine-id>.json < <strict-repair.json>
+```
+
+The deterministic repair keeps the same target, frame, reported timestamp, exercise fields, evidence window, and version-2 invocation-3 manifest. It archives the initial correction, corrected input/draft, and rejected cc-suite wrapper. It may change only the original observation block by applying the already-authorized posture sentence and matching heading. Send exactly the repaired input and draft for one third and final evidence-review call. Count the rejected job inside the unchanged four-completion ceiling. A broader rejection, another target, a changed exercise field, stale bytes, job reuse, second repair, or third rejection is terminal.
+
+After an accepted correction or repaired correction, run:
+
+```sh
+npm run semantic-correction:rebind -- --correction private-inputs/captured-frame-semantic-corrections/<routine-id>/correction.json --input private-inputs/captured-frame-semantic-corrections/<routine-id>/corrected-input.md --review data/reviews/<video-id>--<routine-id>.json --manifest private-inputs/exercise-media-candidates/<routine-id>/manifest.json data/drafts/<video-id>--<routine-id>.json
+```
+
+Rebinding preserves every unaffected candidate and invalidates only the corrected target. Exactly that target may consume one conditional target-only fourth invocation with `--replace`; the invocation closes the route on success or failure. Another target, another correction, a wider change, a fifth invocation, or any Qwen/hash/identity failure is terminal. This does not authorize five general recaptures.
+
+If Hui rejects the handed-off preview after the completed correction-and-repair chain and explicitly authorizes a second bounded observation of the same source suffix through the exact end, accepted ADR 0023 permits one `rejected_preview_evidence_amendment`. All transient screenshots from that observation remain unpersisted, and there is no third observation. Archive and prepare the exact seated target 1-4 plus the one newly observed target 1-5 with `npm run preview-amendment:prepare`. Send exactly that amended input and draft for one fourth and final evidence review, accept only with `npm run review:accept -- --preview-amendment`, and allow no repair. Run `npm run preview-amendment:rebind`; preserve targets 1-1 through 1-3, use `direct_hui_supplied` for target 1-4 without consuming capture budget, and use one target-only fifth capture for target 1-5. That fifth capture closes the route even on failure and does not authorize a general retry.
 
 ### 3.8 Production-faithful private preview
 
@@ -236,6 +264,9 @@ Use this artifact-derived routing:
 | Verified goal-only first rejection | Remove only unsupported goals, re-import the exact pair, and run the final Qwen review |
 | Semantically approved contract-only result | Run at most two prompt-only repairs and deterministically accept the preserved evidence wrapper plus repair envelope |
 | Accepted review plus reviewed draft | Bounded media capture |
+| Manifest-bound frame proves one reviewed exercise semantic is wrong | One `captured_frame_semantic_correction`, final evidence review, and deterministic rebind |
+| Exact-target correction review rejects only its own heading/description inconsistency and Hui directs the standing fact | One audited ADR 0022 repair and one third, final evidence review |
+| Accepted semantic correction plus rebound manifest | One conditional target-only fourth invocation |
 | Complete private candidate manifest | Production-faithful preview preparation |
 | Deterministic preview manifest | Ego Browser verification and Hui handoff |
 | Hui controls the exact preview | `AWAITING_HUI_PREVIEW_APPROVAL`; wait |
@@ -246,9 +277,9 @@ Conflicting bytes, identities, or lifecycle states block. Preserve every exact e
 
 ## 5. Permission boundaries
 
-The explicit publication request authorizes local source registration, one official-transcript collection attempt, one transcript or caption extraction, one observation session when visual facts are needed, one observation-based extraction after exact `NEEDS_OBSERVATION`, one initial exact-target Qwen review, one goal-only corrective review when the section 3.5 predicate passes, at most two eligible prompt-only contract repairs, deterministic review acceptance, one initial media-capture run, at most two named recapture passes, private production preview preparation, local promotion after approval, and the verification required for that publication. The second extraction is not a general retry, and the extractor cap is two completions. The Qwen boundary is at most two evidence-review calls, at most two contract-repair completions, and an absolute maximum of four Qwen completions. Run through preview preparation without asking Hui for another permission or requirement, pause exactly once for Hui's displayed-preview decision, then continue the remaining approved stages without another requirement question. This is the only planned Hui checkpoint.
+The explicit publication request authorizes local source registration, one official-transcript collection attempt, one transcript or caption extraction, one observation session when visual facts are needed, one observation-based extraction after exact `NEEDS_OBSERVATION`, one initial exact-target Qwen review, either one eligible goal-only corrective review or one eligible captured-frame semantic-correction review, the one ADR 0022 audited repair and third evidence review when its exact predicate is met, at most two eligible prompt-only contract repairs inside the remaining absolute budget, deterministic review acceptance, one initial media-capture run, at most two named recapture passes, one eligible semantic-correction rebind and conditional target-only fourth invocation, private production preview preparation, local promotion after approval, and the verification required for that publication. The second extraction is not a general retry, and the extractor cap is two completions. The ordinary Qwen boundary is at most two evidence-review calls; only the ADR 0022 route permits one third and final evidence review. Contract repair remains capped at two completions, and the absolute maximum stays four Qwen completions. Run through preview preparation without asking Hui for another permission or requirement, pause exactly once for Hui's displayed-preview decision, then continue the remaining approved stages without another requirement question. This is the only planned Hui checkpoint.
 
-This is operational authorization, not a copyright or licensing claim. It does not authorize another source, a second observation session, a fourth media-capture invocation, video or audio download, retained observation screenshots, commit, push, pull request, merge, or deployment. Keep private inputs, drafts, reviews, generated catalog/media, coverage, test reports, screenshots, and local audit state out of Git staging.
+This is operational authorization, not a copyright or licensing claim. It does not authorize another source, a second observation session, a fourth media-capture invocation outside the exact semantic-correction target, five general recaptures, video or audio download, retained observation screenshots, commit, push, pull request, merge, or deployment. Keep private inputs, drafts, reviews, generated catalog/media, coverage, test reports, screenshots, and local audit state out of Git staging.
 
 ## 6. Terminal report
 

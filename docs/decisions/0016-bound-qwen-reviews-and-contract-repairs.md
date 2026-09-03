@@ -5,6 +5,7 @@ decision-makers: Hui
 consulted: Qwen Code through cc-suite; cto
 informed: Project contributors and coding agents
 supersedes: 0006-use-qwen-evidence-review-for-routines.md, 0014-complete-publish-routine-under-standing-delegation.md
+partially-superseded-by: 0021-correct-one-captured-frame-semantic-mismatch.md, 0022-repair-one-unaccepted-semantic-correction.md, 0023-amend-one-rejected-preview-after-bounded-reobservation.md
 ---
 
 # Bound Qwen evidence reviews and contract-only repairs

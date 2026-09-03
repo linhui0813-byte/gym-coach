@@ -13,7 +13,10 @@ const acceptedDecisionFiles = [
   "0017-publish-static-app-with-cloudflare-pages.md",
   "0018-add-curator-authored-routine-publication-path.md",
   "0019-require-production-faithful-preview-before-promotion.md",
-  "0020-bound-exact-source-evidence-recovery.md"
+  "0020-bound-exact-source-evidence-recovery.md",
+  "0021-correct-one-captured-frame-semantic-mismatch.md",
+  "0022-repair-one-unaccepted-semantic-correction.md",
+  "0023-amend-one-rejected-preview-after-bounded-reobservation.md"
 ];
 const supersededDecisionFiles = [
   "0003-keep-fitness-extraction-read-only.md",
@@ -95,7 +98,7 @@ describe("architecture decision record policy", () => {
     for (const file of acceptedDecisionFiles) {
       const record = await readFile(`docs/decisions/${file}`, "utf8");
       expect(record).toContain("status: accepted");
-      expect(record).toMatch(/date: 2026-(08-(21|22|23|24|27|30|31)|09-01)/);
+      expect(record).toMatch(/date: 2026-(08-(21|22|23|24|27|30|31)|09-(01|02))/);
       expect(record).toContain("decision-makers: Hui");
       expect(record).toContain("## Context and Problem Statement");
       expect(record).toContain("## Considered Options");
@@ -170,6 +173,43 @@ describe("architecture decision record policy", () => {
     expect(evidenceRecoveryDecision).toContain("one observation-based extraction");
     expect(evidenceRecoveryDecision).toContain("ADR 0019");
 
+    const semanticCorrectionDecision = await readFile(
+      "docs/decisions/0021-correct-one-captured-frame-semantic-mismatch.md",
+      "utf8"
+    );
+    expect(semanticCorrectionDecision).toContain("status: accepted");
+    expect(semanticCorrectionDecision).toContain("consulted: Qwen Code through cc-suite; cto");
+    expect(semanticCorrectionDecision).toContain(
+      "partially-supersedes: 0016-bound-qwen-reviews-and-contract-repairs.md, 0019-require-production-faithful-preview-before-promotion.md"
+    );
+    expect(semanticCorrectionDecision).toContain("captured_frame_semantic_correction");
+    expect(semanticCorrectionDecision).toContain(
+      "one initial media-capture run and at most two named recapture passes"
+    );
+    expect(semanticCorrectionDecision).toContain("one conditional target-only fourth invocation");
+    expect(semanticCorrectionDecision).toContain("absolute maximum of four Qwen completions");
+    expect(semanticCorrectionDecision).toContain("does not authorize five general recaptures");
+    expect(boundedQwenDecision).toContain(
+      "partially-superseded-by: 0021-correct-one-captured-frame-semantic-mismatch.md"
+    );
+    expect(previewDecision).toContain(
+      "partially-superseded-by: 0021-correct-one-captured-frame-semantic-mismatch.md"
+    );
+    const semanticCorrectionRepairDecision = await readFile(
+      "docs/decisions/0022-repair-one-unaccepted-semantic-correction.md",
+      "utf8"
+    );
+    expect(semanticCorrectionRepairDecision).toContain("status: accepted");
+    expect(semanticCorrectionRepairDecision).toContain(
+      "partially-supersedes: 0016-bound-qwen-reviews-and-contract-repairs.md, 0021-correct-one-captured-frame-semantic-mismatch.md"
+    );
+    expect(boundedQwenDecision).toContain(
+      "0022-repair-one-unaccepted-semantic-correction.md"
+    );
+    expect(semanticCorrectionDecision).toContain(
+      "partially-superseded-by: 0022-repair-one-unaccepted-semantic-correction.md"
+    );
+
     const sourceUnknownDecision = await readFile(
       "docs/decisions/0007-preserve-source-unknown-prescriptions.md",
       "utf8"
@@ -199,6 +239,41 @@ describe("architecture decision record policy", () => {
       "utf8"
     );
     expect(transcriptProposal).toContain("Ego Browser");
+
+    expect(semanticCorrectionRepairDecision).toContain(
+      "one audited repair of the same unaccepted correction"
+    );
+    expect(semanticCorrectionRepairDecision).toContain(
+      "one third and final evidence-review call"
+    );
+    expect(semanticCorrectionRepairDecision).toContain(
+      "absolute four-completion ceiling"
+    );
+
+    const previewAmendmentDecision = await readFile(
+      "docs/decisions/0023-amend-one-rejected-preview-after-bounded-reobservation.md",
+      "utf8"
+    );
+    expect(previewAmendmentDecision).toContain("status: accepted");
+    expect(previewAmendmentDecision).toContain("rejected_preview_evidence_amendment");
+    expect(previewAmendmentDecision).toContain("one fourth and final evidence-review call");
+    expect(previewAmendmentDecision).toContain("one target-only fifth browser-capture invocation");
+    expect(previewAmendmentDecision).toContain("transient screenshots");
+    expect(previewAmendmentDecision).toContain(
+      "partially-supersedes: 0016-bound-qwen-reviews-and-contract-repairs.md, 0019-require-production-faithful-preview-before-promotion.md, 0021-correct-one-captured-frame-semantic-mismatch.md, 0022-repair-one-unaccepted-semantic-correction.md"
+    );
+    expect(boundedQwenDecision).toContain(
+      "0023-amend-one-rejected-preview-after-bounded-reobservation.md"
+    );
+    expect(previewDecision).toContain(
+      "0023-amend-one-rejected-preview-after-bounded-reobservation.md"
+    );
+    expect(semanticCorrectionDecision).toContain(
+      "0023-amend-one-rejected-preview-after-bounded-reobservation.md"
+    );
+    expect(semanticCorrectionRepairDecision).toContain(
+      "partially-superseded-by: 0023-amend-one-rejected-preview-after-bounded-reobservation.md"
+    );
 
     const exerciseStillProposal = await readFile(
       "docs/decisions/0010-publish-approved-local-exercise-stills.md",

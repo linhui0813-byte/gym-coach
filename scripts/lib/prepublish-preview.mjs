@@ -148,6 +148,7 @@ async function readReviewedTriple(rootDir, { inputPath, draftPath, reviewPath })
   }
   return {
     routine,
+    reviewRecord,
     inputBytes,
     draftBytes,
     reviewBytes,
@@ -169,8 +170,156 @@ async function readCandidateSet(rootDir, candidateManifestPath, triple) {
   const exercises = triple.routine.blocks.flatMap((block) =>
     block.exercises.map((exercise) => ({ block, exercise }))
   );
+  let completedCorrectionValid = true;
+  if (manifest.captureManifestVersion === 4) {
+    const correction = manifest.semanticCorrection;
+    const reviewedCorrection = triple.reviewRecord.semanticCorrection;
+    completedCorrectionValid = Boolean(
+      exactKeys(correction, [
+        "schemaVersion",
+        "kind",
+        "target",
+        "auditPath",
+        "auditSha256",
+        "originalManifestSha256",
+        "originalCandidateArchivePath",
+        "reboundAt",
+        "captureRemaining",
+        "captureStatus",
+        "captureInvocation"
+      ]) &&
+      correction.schemaVersion === 1 &&
+      correction.kind === "captured_frame_semantic_correction" &&
+      /^[1-9]\d*-[1-9]\d*$/.test(String(correction.target)) &&
+      SHA256.test(String(correction.auditSha256)) &&
+      SHA256.test(String(correction.originalManifestSha256)) &&
+      manifest.invocationCount === 4 &&
+      correction.captureRemaining === false &&
+      correction.captureStatus === "completed" &&
+      correction.captureInvocation === 4 &&
+      reviewedCorrection?.schemaVersion === 1 &&
+      reviewedCorrection.kind === correction.kind &&
+      reviewedCorrection.target === correction.target &&
+      reviewedCorrection.auditPath === correction.auditPath &&
+      reviewedCorrection.auditSha256 === correction.auditSha256 &&
+      triple.routine.contentAuthority.mode === "source_evidenced"
+    );
+    if (completedCorrectionValid) {
+      try {
+        const [auditPath, archivePath] = await Promise.all([
+          confinedExistingPath(
+            rootDir,
+            join("private-inputs", "captured-frame-semantic-corrections"),
+            join(rootDir, ...correction.auditPath.split("/")),
+            "PREPUBLISH_CANDIDATES_INVALID"
+          ),
+          confinedExistingPath(
+            rootDir,
+            join("private-inputs", "captured-frame-semantic-corrections"),
+            join(rootDir, ...correction.originalCandidateArchivePath.split("/")),
+            "PREPUBLISH_CANDIDATES_INVALID"
+          )
+        ]);
+        const auditBytes = await readFile(auditPath);
+        const audit = parseJson(auditBytes, "PREPUBLISH_CANDIDATES_INVALID");
+        const archiveBytes = await readFile(archivePath);
+        completedCorrectionValid =
+          sha256(auditBytes) === correction.auditSha256 &&
+          audit.correctionSchemaVersion === 1 &&
+          audit.correctionKind === correction.kind &&
+          audit.routineId === triple.routine.id &&
+          audit.videoId === triple.routine.source.videoId &&
+          audit.target === correction.target &&
+          audit.frame?.manifestSha256 === correction.originalManifestSha256 &&
+          audit.frame?.sha256 === sha256(archiveBytes) &&
+          audit.original?.reviewJobId === reviewedCorrection.originalReviewJobId;
+      } catch {
+        completedCorrectionValid = false;
+      }
+    }
+  }
+  let completedAmendmentValid = true;
+  if (manifest.captureManifestVersion === 5) {
+    const amendment = manifest.previewAmendment;
+    const reviewedAmendment = triple.reviewRecord.previewAmendment;
+    completedAmendmentValid = Boolean(
+      exactKeys(amendment, [
+        "schemaVersion",
+        "kind",
+        "auditPath",
+        "auditSha256",
+        "rejectedPreviewDigest",
+        "originalManifestSha256",
+        "originalTargetFourArchivePath",
+        "originalTargetFourSha256",
+        "reboundAt",
+        "suppliedTarget",
+        "captureTarget",
+        "pendingTargets",
+        "captureRemaining",
+        "captureStatus",
+        "captureInvocation"
+      ]) &&
+      amendment.schemaVersion === 1 &&
+      amendment.kind === "rejected_preview_evidence_amendment" &&
+      amendment.suppliedTarget === "1-4" &&
+      amendment.captureTarget === "1-5" &&
+      SHA256.test(String(amendment.auditSha256)) &&
+      SHA256.test(String(amendment.rejectedPreviewDigest)) &&
+      SHA256.test(String(amendment.originalManifestSha256)) &&
+      SHA256.test(String(amendment.originalTargetFourSha256)) &&
+      manifest.invocationCount === 5 &&
+      amendment.captureRemaining === false &&
+      amendment.captureStatus === "completed" &&
+      amendment.captureInvocation === 5 &&
+      Array.isArray(amendment.pendingTargets) &&
+      amendment.pendingTargets.length === 0 &&
+      reviewedAmendment?.schemaVersion === 1 &&
+      reviewedAmendment.kind === amendment.kind &&
+      reviewedAmendment.auditPath === amendment.auditPath &&
+      reviewedAmendment.auditSha256 === amendment.auditSha256 &&
+      reviewedAmendment.rejectedPreviewDigest === amendment.rejectedPreviewDigest &&
+      reviewedAmendment.targetFour === amendment.suppliedTarget &&
+      reviewedAmendment.targetFive === amendment.captureTarget &&
+      reviewedAmendment.totalQwenCompletions === 4 &&
+      triple.routine.contentAuthority.mode === "source_evidenced"
+    );
+    if (completedAmendmentValid) {
+      try {
+        const [auditPath, archivedTargetPath] = await Promise.all([
+          confinedExistingPath(
+            rootDir,
+            join("private-inputs", "rejected-preview-evidence-amendments"),
+            join(rootDir, ...amendment.auditPath.split("/")),
+            "PREPUBLISH_CANDIDATES_INVALID"
+          ),
+          confinedExistingPath(
+            rootDir,
+            join("private-inputs", "rejected-preview-evidence-amendments"),
+            join(rootDir, ...amendment.originalTargetFourArchivePath.split("/")),
+            "PREPUBLISH_CANDIDATES_INVALID"
+          )
+        ]);
+        const auditBytes = await readFile(auditPath);
+        const audit = parseJson(auditBytes, "PREPUBLISH_CANDIDATES_INVALID");
+        completedAmendmentValid =
+          sha256(auditBytes) === amendment.auditSha256 &&
+          sha256(await readFile(archivedTargetPath)) === amendment.originalTargetFourSha256 &&
+          audit.amendmentSchemaVersion === 1 &&
+          audit.amendmentKind === amendment.kind &&
+          audit.routineId === triple.routine.id &&
+          audit.videoId === triple.routine.source.videoId &&
+          audit.original?.mediaManifestSha256 === amendment.originalManifestSha256 &&
+          audit.original?.rejectedPreviewDigest === amendment.rejectedPreviewDigest;
+      } catch {
+        completedAmendmentValid = false;
+      }
+    }
+  }
   if (
-    ![2, 3].includes(manifest.captureManifestVersion) ||
+    ![2, 3, 4, 5].includes(manifest.captureManifestVersion) ||
+    !completedCorrectionValid ||
+    !completedAmendmentValid ||
     manifest.routineId !== triple.routine.id ||
     manifest.videoId !== triple.routine.source.videoId ||
     manifest.inputPath !== triple.inputRelativePath ||
@@ -181,7 +330,10 @@ async function readCandidateSet(rootDir, candidateManifestPath, triple) {
     manifest.reviewSha256 !== sha256(triple.reviewBytes) ||
     !Number.isInteger(manifest.invocationCount) ||
     manifest.invocationCount < 1 ||
-    manifest.invocationCount > 3 ||
+    manifest.invocationCount > (
+      manifest.captureManifestVersion === 5 ? 5 :
+        manifest.captureManifestVersion === 4 ? 4 : 3
+    ) ||
     !Array.isArray(manifest.entries) ||
     manifest.entries.length !== exercises.length
   ) {
@@ -205,6 +357,12 @@ async function readCandidateSet(rootDir, candidateManifestPath, triple) {
       entry.height > 8192
     ) {
       throw new Error(`PREPUBLISH_CANDIDATES_INVALID: ordered entry mismatch for ${target}`);
+    }
+    if (
+      manifest.captureManifestVersion === 5 &&
+      !["captured", "direct_hui_supplied"].includes(entry.origin?.mode ?? "captured")
+    ) {
+      throw new Error(`PREPUBLISH_CANDIDATES_INVALID: origin mismatch for ${target}`);
     }
     const candidatePath = await confinedExistingPath(
       rootDir,

@@ -33,6 +33,16 @@
     },
     {
       "allowMultipleRoutines": false,
+      "approvedAt": "2026-09-02",
+      "approvedBy": "Hui",
+      "canonicalUrl": "https://www.youtube.com/watch?v=BIl4pHX-Lq4",
+      "evidenceRef": "publish-routine-20260902-BIl4pHX-Lq4",
+      "platform": "youtube",
+      "status": "approved",
+      "videoId": "BIl4pHX-Lq4"
+    },
+    {
+      "allowMultipleRoutines": false,
       "approvedAt": "2026-08-31",
       "approvedBy": "Hui",
       "canonicalUrl": "https://www.youtube.com/watch?v=LoHmZh_qOE8",

@@ -1,0 +1,168 @@
+{
+  "blocks": [
+    {
+      "durationSeconds": null,
+      "exercises": [
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 459,
+            "startSeconds": 379
+          },
+          "name": "Standing rope straight-arm cable pulldown",
+          "notes": "Face a high cable with a rope attachment, hinge slightly with arms nearly straight, and pull the rope from overhead-forward down toward the thighs before returning upward.",
+          "order": 1,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 699,
+            "startSeconds": 479
+          },
+          "name": "Seated wide-grip lat pulldown",
+          "notes": "Sit under the thigh pads with a wide overhand grip on the straight bar; pull the bar toward the upper chest, then return the arms overhead.",
+          "order": 2,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 1079,
+            "startSeconds": 739
+          },
+          "name": "Chest-supported plate-loaded row",
+          "notes": "Brace the chest against the angled pad and pull the plate-loaded machine handles toward the torso before reaching forward again.",
+          "order": 3,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 1199,
+            "startSeconds": 1099
+          },
+          "name": "Seated single-arm high-cable pulldown",
+          "notes": "Sit sideways against an incline bench facing the high cable, brace with the free hand, and pull one handle from overhead toward the side of the torso before reaching upward again.",
+          "order": 4,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": true,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 1508,
+            "startSeconds": 1309
+          },
+          "name": "Standing bent-over low-cable rope row",
+          "notes": "Stand facing a low cable with a rope attachment, hinge forward, and row the rope toward the torso before reaching forward again.",
+          "order": 5,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        }
+      ],
+      "format": "other",
+      "formatConfig": {
+        "description": "Five exercises appear sequentially in the observed order; no shared set, round, interval, or rest structure is stated.",
+        "kind": "other"
+      },
+      "name": "Observed back workout",
+      "order": 1,
+      "phase": "main",
+      "repeatCount": null,
+      "restBetweenRoundsSeconds": null
+    }
+  ],
+  "contentAuthority": {
+    "mode": "source_evidenced"
+  },
+  "difficulty": {
+    "basis": "reviewer_rubric",
+    "level": "intermediate",
+    "notes": "Four cable and plate-loaded back movements use multiple body positions and equipment setups; the source does not state a difficulty level."
+  },
+  "durationMinutes": 36,
+  "equipment": [
+    "cable-machine",
+    "plate-loaded-machine"
+  ],
+  "goals": [],
+  "id": "intense-back-workout-with-fousey-bil4phx-lq4",
+  "muscleGroups": [
+    "back"
+  ],
+  "provenance": {
+    "extractedAt": "2026-09-02T00:49:53Z",
+    "extractorVersion": "routine-extractor-v1",
+    "inputSha256": "7a0d8fa583dab455a18e04243a8d6938435da220f743cc974856658dc0f4a2b8",
+    "inputType": "manual_observation",
+    "warnings": [
+      "Target sets and repetitions are not stated or displayed for all five exercises; every prescription remains source_only with high-confidence timestamp evidence for the supported absence.",
+      "No rest durations, shared rounds, or repeat count are stated; those fields remain null.",
+      "No workout goal is stated or displayed; goals remain empty.",
+      "Difficulty is classified as intermediate by reviewer rubric because the source does not state a level.",
+      "Workout type is classified as upper-body from the back-workout title and the five observed back exercises.",
+      "The resistance-band warm-up and paired-dumbbell setup are excluded because the observation does not establish precise exercise identities."
+    ]
+  },
+  "review": {
+    "availabilityWarningAcknowledged": false,
+    "notes": "Qwen evidence review qwen-review-mtk93pfl-9a9or4 approved this draft against the authorized input.",
+    "reviewKind": "source_evidence",
+    "reviewedAt": "2026-09-02T15:30:16.124Z",
+    "reviewedBy": "Qwen through cc-suite",
+    "sourceMatch": "verified"
+  },
+  "schemaVersion": 3,
+  "source": {
+    "availability": "available",
+    "channelName": "Jeremy Buendia",
+    "checkedAt": "2026-09-02",
+    "platform": "youtube",
+    "url": "https://www.youtube.com/watch?v=BIl4pHX-Lq4",
+    "videoId": "BIl4pHX-Lq4",
+    "videoTitle": "INTENSE Back Workout with Fousey"
+  },
+  "status": "published",
+  "summary": "A source-observed five-exercise back workout using rope pulldowns, wide-grip lat pulldowns, a chest-supported row, a single-arm high-cable pulldown, and a bent-over low-cable rope row.",
+  "title": "INTENSE Back Workout with Fousey",
+  "workoutType": "upper-body"
+}

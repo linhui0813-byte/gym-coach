@@ -325,6 +325,66 @@
       "videoId": "2uLY1TJ1W7k"
     },
     {
+      "approvedAt": "2026-09-02",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/intense-back-workout-with-fousey-bil4phx-lq4/1-1.png",
+      "blockOrder": 1,
+      "evidenceRef": "publish-routine-20260902-BIl4pHX-Lq4-hui-direct-preview-approval",
+      "exerciseOrder": 1,
+      "routineId": "intense-back-workout-with-fousey-bil4phx-lq4",
+      "sha256": "584f55aab90641219a03f212e154a75ce0ec9d3343ebbafde39ca6d05083514c",
+      "status": "approved",
+      "videoId": "BIl4pHX-Lq4"
+    },
+    {
+      "approvedAt": "2026-09-02",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/intense-back-workout-with-fousey-bil4phx-lq4/1-2.png",
+      "blockOrder": 1,
+      "evidenceRef": "publish-routine-20260902-BIl4pHX-Lq4-hui-direct-preview-approval",
+      "exerciseOrder": 2,
+      "routineId": "intense-back-workout-with-fousey-bil4phx-lq4",
+      "sha256": "9f8f2cf69856fca317121a44b3b978bc50923b39733e4c6b534e7f7221f8a3ef",
+      "status": "approved",
+      "videoId": "BIl4pHX-Lq4"
+    },
+    {
+      "approvedAt": "2026-09-02",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/intense-back-workout-with-fousey-bil4phx-lq4/1-3.png",
+      "blockOrder": 1,
+      "evidenceRef": "publish-routine-20260902-BIl4pHX-Lq4-hui-direct-preview-approval",
+      "exerciseOrder": 3,
+      "routineId": "intense-back-workout-with-fousey-bil4phx-lq4",
+      "sha256": "1e0bc02e1aa8fec44174faae1e9a50439ba983dade499a94511d09952d8cda2d",
+      "status": "approved",
+      "videoId": "BIl4pHX-Lq4"
+    },
+    {
+      "approvedAt": "2026-09-02",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/intense-back-workout-with-fousey-bil4phx-lq4/1-4.png",
+      "blockOrder": 1,
+      "evidenceRef": "publish-routine-20260902-BIl4pHX-Lq4-hui-direct-preview-approval",
+      "exerciseOrder": 4,
+      "routineId": "intense-back-workout-with-fousey-bil4phx-lq4",
+      "sha256": "61e998d0324a474179d62b96e401275902626d3f74032f23b5aa6eebdc990a49",
+      "status": "approved",
+      "videoId": "BIl4pHX-Lq4"
+    },
+    {
+      "approvedAt": "2026-09-02",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/intense-back-workout-with-fousey-bil4phx-lq4/1-5.png",
+      "blockOrder": 1,
+      "evidenceRef": "publish-routine-20260902-BIl4pHX-Lq4-hui-direct-preview-approval",
+      "exerciseOrder": 5,
+      "routineId": "intense-back-workout-with-fousey-bil4phx-lq4",
+      "sha256": "e3894566760bd7156d44e96222fe5c128ecc165011623dc74c474cc308b9413a",
+      "status": "approved",
+      "videoId": "BIl4pHX-Lq4"
+    },
+    {
       "approvedAt": "2026-08-23",
       "approvedBy": "Hui",
       "assetPath": "content/exercise-media-assets/my-biggest-battle-big-back-day/1-1.png",

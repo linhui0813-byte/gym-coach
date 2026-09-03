@@ -55,7 +55,7 @@ npm run evidence:route -- --url '<exact-url>' --input private-inputs/<authorized
 
 The exact-source publication request supplies authority for one transcript or caption extraction and, only after exact `NEEDS_OBSERVATION`, one observation-based extraction. This is not a general retry. If exact manual-observation evidence already exists before extraction, skip recollection, replay, and the transcript call and use only the observation-based extraction. The absolute extractor cap is two completions, the second observation session remains forbidden, and no evidence transition creates a Hui checkpoint.
 
-The publication request includes one initial read-only Qwen review of only the authorized input and its imported draft. It also includes one goal-only corrective review when the first result is completed with exact targets, every non-metadata check and every exercise check is `supported`, and the blocked reason identifies only unsupported goal values. The correction removes only those values, preserves the same authorized input and draft identity, and sends the same two targets for one final review. This permits at most two evidence-review calls.
+The publication request includes one initial read-only Qwen review of only the authorized input and its imported draft. It also includes one goal-only corrective review when the first result is completed with exact targets, every non-metadata check and every exercise check is `supported`, and the blocked reason identifies only unsupported goal values. The correction removes only those values, preserves the same authorized input and draft identity, and sends the same two targets for one final review. This ordinary path permits at most two evidence-review calls. ADR 0022 adds only the separately audited third-review exception described under captured-frame semantic correction below.
 
 A semantically approved evidence result may open at most two contract-repair completions when deterministic validation classifies every defect as mechanical. Each repair is prompt-only with zero tools and receives only the existing result, the version-2 schema, and machine-readable failure signatures. The importer preserves the evidence job and accepts the repair only when the semantic payload is identical and only rejected structural fields changed. An identical failure signature, semantic delta, unexpected tool, malformed wrapper, or exhausted budget stops the run. One exact-source run has an absolute maximum of four Qwen completions, and changing a draft or evidence hash does not reset that budget. The four-completion limit applies only to the exact-source evidence review and contract-repair run described here; it does not govern a separately invoked repository audit such as `$qwen-audit-fix`, whose independently confirmed call budget applies. Source approval and deterministic promotion remain separate machine-checked gates.
 
@@ -79,7 +79,7 @@ Qwen compares source identity, routine metadata, exercise order and identity, pr
 
 Unknown target sets or repetitions remain `null` when the authorized input does not state them. Qwen may mark that blank as supported only when the evidence establishes the exercise and confirms the target was not supplied; it must never invent a number. Source-unknown goals remain `[]` when the evidence establishes the workout but states no training goal. Qwen may support that absence; it must not invent or infer a goal.
 
-One completed first review may open one goal-only corrective review only when its verified result satisfies the predicate above. A goal-only correction is part of the current authorized run, not a new requirement. Continue the workflow without asking Hui for another requirement. If the first result fails that predicate, or the final evidence review rejects, escalates, is unavailable, reads another target, or cannot support every claimed fact or supported absence, the routine stays `draft`.
+One completed first review may open one goal-only corrective review only when its verified result satisfies the predicate above. Preserve that first cc-suite wrapper. A goal-only correction is part of the current authorized run, not a new requirement. Continue the workflow without asking Hui for another requirement. If the first result fails that predicate, or the final evidence review rejects, escalates, is unavailable, reads another target, or cannot support every claimed fact or supported absence, the routine stays `draft`.
 
 When an approved evidence result fails only its output contract, use [the Qwen routine contract-repair prompt](qwen-routine-contract-repair-prompt.md) with no file targets. Pass the original evidence wrapper plus one or two completed prompt-only repair wrappers as the version-1 contract-repair envelope to `npm run review:accept`. Target or hash mismatch, unexpected access, malformed evidence, broader semantic rejection, and integrity failures never qualify. Budget exhaustion returns `BLOCKED`; there is no human reviewer fallback.
 
@@ -92,6 +92,14 @@ npm run review:accept -- --input private-inputs/<authorized-file> data/drafts/<v
 ```
 
 The command verifies the completed job, exact two read targets, strict output shape, full support for every check and exercise, and the authorized input and draft hashes.
+
+For the final approval after an eligible goal-only correction, pass the preserved first wrapper separately:
+
+```sh
+npm run review:accept -- --input private-inputs/<authorized-file> --goal-correction /path/to/initial-cc-suite-wrapper.json data/drafts/<video-id>--<routine-id>.json < /path/to/final-cc-suite-wrapper.json
+```
+
+The importer verifies that the first completed result rejected only unsupported goals while every non-metadata and exercise check remained supported. It stores the first job and wrapper hash in the accepted review, counts both evidence reviews, and makes the later captured-frame semantic-correction route unavailable.
 
 On success, it writes `data/reviews/<video-id>--<routine-id>.json` and changes the draft to `reviewed`. Both directories are ignored and excluded from production. Do not edit the review record or lifecycle fields manually.
 
@@ -112,6 +120,42 @@ npm run media:capture -- --input private-inputs/<authorized-file> --review data/
 ```
 
 When one or more exact `--replace <block-exercise>` arguments are present, the command captures only those named targets and preserves every other candidate and manifest entry unchanged. Each named target must already exist. Successful candidates remain inspectable when another exercise fails, but the command exits non-zero and the failed exercise has no manifest entry. A capture run never approves or publishes a candidate. Stop after the second named recapture pass when a candidate still fails deterministic or visual QA; do not ask Hui to expand the run.
+
+### Correct one semantic mismatch proved by a captured frame
+
+Keep one initial media-capture run and at most two named recapture passes as the ordinary limit. When an exact manifest-bound candidate shows that one `manual_observation` exercise identity, posture cue, or `perSide` value is wrong, the same exact-source run may enter one `captured_frame_semantic_correction`. This does not authorize five general recaptures.
+
+Create one strict correction request containing `correctionSchemaVersion: 1`, one authorization reference, one block-exercise target, the manifest entry's exact candidate SHA-256 and reported timestamp, one exact before/after observation-text replacement, and the corrected exercise `name`, `notes`, and `perSide`. Prepare it with:
+
+```sh
+npm run semantic-correction:prepare -- --input private-inputs/<video-id>--manual-observation.md --review data/reviews/<video-id>--<routine-id>.json --manifest private-inputs/exercise-media-candidates/<routine-id>/manifest.json data/drafts/<video-id>--<routine-id>.json < /path/to/correction.json
+```
+
+The command verifies the exact reviewed triple, accepted review, candidate manifest, candidate bytes, and unchanged evidence window before writing. It creates an immutable bundle under `private-inputs/captured-frame-semantic-corrections/<routine-id>/`, preserves the original input, reviewed draft, accepted review, and hashes, writes `corrected-input.md`, and returns the active draft to the unreviewed `draft` lifecycle. It changes only one observation statement and that exercise's `name`, `notes`, and `prescription.perSide`, plus the required review lifecycle and provenance input hash. It cannot change order, timestamps, set or repetition values, blocks, goals, duration, source identity, routine metadata, or another exercise.
+
+Send exactly `corrected-input.md` and the corrected draft to Qwen using the normal evidence prompt. This is the second and normally final evidence-review call; it is unavailable after a goal-only corrective review. The absolute maximum of four Qwen completions does not reset. Accept the completed exact-target result only with:
+
+```sh
+npm run review:accept -- --input private-inputs/captured-frame-semantic-corrections/<routine-id>/corrected-input.md --semantic-correction private-inputs/captured-frame-semantic-corrections/<routine-id>/correction.json data/drafts/<video-id>--<routine-id>.json < /path/to/cc-suite-wrapper.json
+```
+
+When that completed result rejects only because the correction left the same observation's exercise heading inconsistent with its corrected posture sentence, Hui may explicitly direct the intended fact. Preserve the initial correction and rejected cc-suite wrapper, then run one deterministic repair:
+
+```sh
+npm run semantic-correction:repair -- --correction private-inputs/captured-frame-semantic-corrections/<routine-id>/correction.json --manifest private-inputs/exercise-media-candidates/<routine-id>/manifest.json --rejected-review /path/to/rejected-cc-suite-wrapper.json data/drafts/<video-id>--<routine-id>.json < /path/to/repair.json
+```
+
+The repair must keep the same target, frame hash, reported timestamp, final exercise fields, evidence window, and unchanged version-2 invocation-3 manifest. It archives the initial correction, initial corrected input and draft, and rejected cc-suite wrapper byte-for-byte. It may replace only the original observation block with the exact result of applying the already-authorized posture sentence and matching exercise heading. Send exactly the repaired `corrected-input.md` and draft to Qwen for one third and final evidence-review call. A broader rejection, a second repair, another target, a changed exercise field, job reuse, a stale hash, or a third rejection is terminal. The rejected job remains counted inside the absolute four-completion ceiling.
+
+After acceptance, rebind the old manifest to the corrected reviewed triple:
+
+```sh
+npm run semantic-correction:rebind -- --correction private-inputs/captured-frame-semantic-corrections/<routine-id>/correction.json --input private-inputs/captured-frame-semantic-corrections/<routine-id>/corrected-input.md --review data/reviews/<video-id>--<routine-id>.json --manifest private-inputs/exercise-media-candidates/<routine-id>/manifest.json data/drafts/<video-id>--<routine-id>.json
+```
+
+Rebinding preserves every unaffected candidate byte and manifest entry, archives the contradictory target, and opens one conditional target-only fourth invocation. Call `npm run media:capture` with the corrected triple and exactly one `--replace <same-target>`. The invocation closes the correction route whether it succeeds or fails; a fifth invocation, another target, another correction, Qwen rejection, unavailable Qwen, a wider semantic change, or any stale identity/hash returns `BLOCKED`.
+
+If Hui rejects the handed-off preview after the completed correction-and-repair chain and explicitly authorizes a second bounded observation of the same source suffix through the exact end, accepted ADR 0023 permits one `rejected_preview_evidence_amendment`. The second observation keeps all transient screenshots unpersisted and permits no third observation. Run `npm run preview-amendment:prepare` to verify and archive the prior chain, revise only target 1-4 to seated, append the observed target 1-5, and make required aggregate/lifecycle changes. Send exactly the amended input and draft for one fourth and final evidence review; accept only with `npm run review:accept -- --preview-amendment`, with no repair remaining. Run `npm run preview-amendment:rebind`, preserve targets 1-1 through 1-3, copy Hui's exact PNG to target 1-4 through `direct_hui_supplied` without capture use, and spend one target-only fifth capture on target 1-5. That fifth capture closes the route on success or failure and is not a general retry.
 
 ### Exact images supplied by Hui
 
@@ -145,7 +189,7 @@ After Hui explicitly approves the displayed composite digest, run:
 npm run prepublish:approve -- --manifest private-inputs/prepublish-previews/<routine-id>/manifest.json --digest '<manifest-composite-sha256>' --approval-ref '<opaque-reference>'
 ```
 
-The deterministic command rereads the manifest and bound files and writes one ignored `approval.json` with `approvalMode: "direct_hui"`. Delegated cto approval cannot satisfy this gate. Any changed routine, review, image byte, crop, order, renderer input, or built file invalidates the approval and requires a rebuilt preview and a new Hui inspection. Named browser recaptures remain inside the one-initial-plus-two-recapture cap; explicitly Hui-supplied finished bytes use the separate deterministic replacement branch above.
+The deterministic command rereads the manifest and bound files and writes one ignored `approval.json` with `approvalMode: "direct_hui"`. Delegated cto approval cannot satisfy this gate. Any changed routine, review, image byte, crop, order, renderer input, or built file invalidates the approval and requires a rebuilt preview and a new Hui inspection. Named browser recaptures remain inside the one-initial-plus-two-recapture cap. A completed version-4 semantic-correction manifest may still use the separate explicit Hui-supplied finished-byte branch above; those supplied bytes do not consume a browser-capture invocation.
 
 ## 10. Promote the approved routine and images together
 

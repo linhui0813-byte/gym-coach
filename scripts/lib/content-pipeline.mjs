@@ -18,6 +18,8 @@ import {
   stableJsonStringify,
   validateRoutine
 } from "./routine-data.mjs";
+import { readPreparedCapturedFrameSemanticCorrection } from "./captured-frame-semantic-correction.mjs";
+import { readPreparedRejectedPreviewEvidenceAmendment } from "./rejected-preview-evidence-amendment.mjs";
 import { verifyApprovedPrepublishPreview } from "./prepublish-preview.mjs";
 import { parseYouTubeUrl } from "./youtube-evidence.mjs";
 
@@ -109,6 +111,75 @@ function validateCompletedQwenWrapper(
   }
 
   return wrapper;
+}
+
+function parseGoalOnlyCorrectionWrapper(
+  wrapperText,
+  { inputTarget, draftTarget, exercises }
+) {
+  const wrapper = parseJsonDocument(wrapperText, "QWEN_GOAL_CORRECTION_INVALID");
+  validateCompletedQwenWrapper(wrapper, { inputTarget, draftTarget });
+  const result = parseJsonDocument(
+    wrapper.rawOutput,
+    "QWEN_GOAL_CORRECTION_INVALID"
+  );
+  const expectedResultKeys = [
+    "reviewSchemaVersion",
+    "verdict",
+    "summary",
+    "checks",
+    "exerciseChecks",
+    "blockedReasons"
+  ];
+  if (
+    !exactKeys(result, expectedResultKeys) ||
+    ![1, 2].includes(result.reviewSchemaVersion) ||
+    result.verdict !== "reject" ||
+    typeof result.summary !== "string" ||
+    result.summary.length === 0 ||
+    !exactKeys(result.checks, QWEN_CHECK_NAMES) ||
+    result.checks.routineMetadata !== "unsupported" ||
+    QWEN_CHECK_NAMES.some(
+      (name) => name !== "routineMetadata" && result.checks[name] !== "supported"
+    ) ||
+    !Array.isArray(result.blockedReasons) ||
+    result.blockedReasons.length === 0 ||
+    result.blockedReasons.some(
+      (reason) => typeof reason !== "string" || reason.length === 0 || !/\bgoals?\b/i.test(reason)
+    ) ||
+    !Array.isArray(result.exerciseChecks) ||
+    result.exerciseChecks.length !== exercises.length
+  ) {
+    throw new Error(
+      "QWEN_GOAL_CORRECTION_INVALID: initial result must reject only unsupported goals"
+    );
+  }
+
+  const expectedExerciseKeys = result.reviewSchemaVersion === 1
+    ? ["order", "name", "status", "evidenceRef", "note"]
+    : ["name", "status", "evidenceRef", "note"];
+  for (const [index, check] of result.exerciseChecks.entries()) {
+    const exercise = exercises[index];
+    if (
+      !exactKeys(check, expectedExerciseKeys) ||
+      (result.reviewSchemaVersion === 1 && check.order !== exercise.order) ||
+      check.name !== exercise.name ||
+      check.status !== "supported" ||
+      typeof check.evidenceRef !== "string" ||
+      check.evidenceRef.length === 0 ||
+      typeof check.note !== "string" ||
+      check.note.length === 0
+    ) {
+      throw new Error(
+        "QWEN_GOAL_CORRECTION_INVALID: every exercise must remain supported"
+      );
+    }
+  }
+
+  return {
+    initialReviewJobId: wrapper.jobId,
+    initialReviewSha256: sha256(Buffer.from(stableJsonStringify(wrapper)))
+  };
 }
 
 function qwenResultSemantics(result, exercises, code) {
@@ -287,6 +358,7 @@ function parseContractRepairEnvelope(
   const failureSignatures = [...evidence.failureSignatures];
   let previousSignature = JSON.stringify(evidence.failureSignatures);
   const repairJobIds = [];
+  const qwenJobIds = new Set([evidenceWrapper.jobId]);
   let repairedResult = null;
 
   for (const [index, attempt] of envelope.repairAttempts.entries()) {
@@ -295,6 +367,10 @@ function parseContractRepairEnvelope(
       draftTarget,
       promptOnly: true
     });
+    if (qwenJobIds.has(repairWrapper.jobId)) {
+      throw new Error("QWEN_REPAIR_INVALID: job IDs must be unique");
+    }
+    qwenJobIds.add(repairWrapper.jobId);
     repairJobIds.push(repairWrapper.jobId);
     const candidateResult = parseJsonDocument(
       repairWrapper.rawOutput,
@@ -383,9 +459,18 @@ function storedQwenReviewIsValid(
   ];
   const hasContractRepair = Object.hasOwn(reviewRecord, "contractRepair");
   if (hasContractRepair) expectedKeys.push("contractRepair");
+  const hasSemanticCorrection = Object.hasOwn(reviewRecord, "semanticCorrection");
+  if (hasSemanticCorrection) expectedKeys.push("semanticCorrection");
+  const hasPreviewAmendment = Object.hasOwn(reviewRecord, "previewAmendment");
+  if (hasPreviewAmendment) expectedKeys.push("previewAmendment");
+  const hasGoalCorrection = Object.hasOwn(reviewRecord, "goalCorrection");
+  if (hasGoalCorrection) expectedKeys.push("goalCorrection");
   const hashPattern = /^[a-f0-9]{64}$/;
   const exercises = reviewed.blocks.flatMap((block) => block.exercises);
   const contractRepair = reviewRecord.contractRepair;
+  const semanticCorrection = reviewRecord.semanticCorrection;
+  const previewAmendment = reviewRecord.previewAmendment;
+  const goalCorrection = reviewRecord.goalCorrection;
   if (
     !exactKeys(reviewRecord, expectedKeys) ||
     ![1, 2].includes(reviewRecord.reviewSchemaVersion) ||
@@ -424,6 +509,74 @@ function storedQwenReviewIsValid(
       contractRepair.failureSignatures.some(
         (signature) => typeof signature !== "string" || signature.length < 1
       )
+    )) ||
+    (hasSemanticCorrection && (
+      !exactKeys(semanticCorrection, [
+        "schemaVersion",
+        "kind",
+        "auditPath",
+        "auditSha256",
+        "target",
+        "originalReviewJobId",
+        "totalQwenCompletions"
+      ]) ||
+      semanticCorrection.schemaVersion !== 1 ||
+      semanticCorrection.kind !== "captured_frame_semantic_correction" ||
+      typeof semanticCorrection.auditPath !== "string" ||
+      !hashPattern.test(semanticCorrection.auditSha256) ||
+      !/^[1-9]\d*-[1-9]\d*$/.test(String(semanticCorrection.target)) ||
+      typeof semanticCorrection.originalReviewJobId !== "string" ||
+      semanticCorrection.originalReviewJobId.length === 0 ||
+      !Number.isInteger(semanticCorrection.totalQwenCompletions) ||
+      semanticCorrection.totalQwenCompletions < 2 ||
+      semanticCorrection.totalQwenCompletions > 4
+    )) ||
+    (hasPreviewAmendment && (
+      !exactKeys(previewAmendment, [
+        "schemaVersion",
+        "kind",
+        "auditPath",
+        "auditSha256",
+        "rejectedPreviewDigest",
+        "priorQwenJobIds",
+        "targetFour",
+        "targetFive",
+        "totalQwenCompletions"
+      ]) ||
+      previewAmendment.schemaVersion !== 1 ||
+      previewAmendment.kind !== "rejected_preview_evidence_amendment" ||
+      typeof previewAmendment.auditPath !== "string" ||
+      !hashPattern.test(String(previewAmendment.auditSha256)) ||
+      !hashPattern.test(String(previewAmendment.rejectedPreviewDigest)) ||
+      !Array.isArray(previewAmendment.priorQwenJobIds) ||
+      previewAmendment.priorQwenJobIds.length !== 3 ||
+      new Set(previewAmendment.priorQwenJobIds).size !== 3 ||
+      previewAmendment.priorQwenJobIds.some(
+        (jobId) => typeof jobId !== "string" || jobId.length === 0 || jobId === reviewRecord.jobId
+      ) ||
+      previewAmendment.targetFour !== "1-4" ||
+      previewAmendment.targetFive !== "1-5" ||
+      previewAmendment.totalQwenCompletions !== 4 ||
+      hasSemanticCorrection ||
+      hasGoalCorrection ||
+      hasContractRepair
+    )) ||
+    (hasGoalCorrection && (
+      !exactKeys(goalCorrection, [
+        "schemaVersion",
+        "initialReviewJobId",
+        "initialReviewSha256",
+        "totalQwenCompletions"
+      ]) ||
+      goalCorrection.schemaVersion !== 1 ||
+      typeof goalCorrection.initialReviewJobId !== "string" ||
+      goalCorrection.initialReviewJobId.length === 0 ||
+      goalCorrection.initialReviewJobId === reviewRecord.jobId ||
+      !hashPattern.test(goalCorrection.initialReviewSha256) ||
+      goalCorrection.totalQwenCompletions !==
+        2 + (contractRepair?.repairJobIds?.length ?? 0) ||
+      goalCorrection.totalQwenCompletions > 4 ||
+      hasSemanticCorrection
     ))
   ) {
     return false;
@@ -967,6 +1120,9 @@ export async function acceptQwenReview({
   rootDir = process.cwd(),
   draftPath,
   inputPath,
+  semanticCorrectionPath = null,
+  previewAmendmentPath = null,
+  goalCorrectionWrapperText = null,
   wrapperText,
   reviewedAt = new Date().toISOString()
 }) {
@@ -1012,12 +1168,91 @@ export async function acceptQwenReview({
   const resolvedRoot = await realpath(rootDir);
   const inputTarget = workspaceRelativePath(resolvedRoot, confinedInput);
   const draftTarget = workspaceRelativePath(resolvedRoot, confinedDraft);
+  const isCorrectionInput = inputTarget.startsWith(
+    "private-inputs/captured-frame-semantic-corrections/"
+  );
+  const isPreviewAmendmentInput = inputTarget.startsWith(
+    "private-inputs/rejected-preview-evidence-amendments/"
+  );
+  if (isCorrectionInput && !semanticCorrectionPath) {
+    throw new Error("QWEN_REVIEW_SEMANTIC_CORRECTION_REQUIRED");
+  }
+  if (isPreviewAmendmentInput && !previewAmendmentPath) {
+    throw new Error("QWEN_REVIEW_PREVIEW_AMENDMENT_REQUIRED");
+  }
+  if (semanticCorrectionPath && previewAmendmentPath) {
+    throw new Error("QWEN_REVIEW_CORRECTION_CONFLICT");
+  }
+  const correction = semanticCorrectionPath
+    ? await readPreparedCapturedFrameSemanticCorrection({
+        rootDir: resolvedRoot,
+        correctionPath: semanticCorrectionPath,
+        inputPath: confinedInput,
+        inputBytes,
+        draftPath: confinedDraft,
+        draftBytes: extractedDraftBytes,
+        candidate
+      })
+    : null;
+  const previewAmendment = previewAmendmentPath
+    ? await readPreparedRejectedPreviewEvidenceAmendment({
+        rootDir: resolvedRoot,
+        amendmentPath: previewAmendmentPath,
+        inputPath: confinedInput,
+        inputBytes,
+        draftPath: confinedDraft,
+        draftBytes: extractedDraftBytes,
+        candidate
+      })
+    : null;
   const exercises = candidate.blocks.flatMap((block) => block.exercises);
+  const goalCorrection = goalCorrectionWrapperText
+    ? parseGoalOnlyCorrectionWrapper(goalCorrectionWrapperText, {
+        inputTarget,
+        draftTarget,
+        exercises
+      })
+    : null;
+  if ((correction || previewAmendment) && goalCorrection) {
+    throw new Error("QWEN_REVIEW_CORRECTION_CONFLICT");
+  }
   const { jobId, result, contractRepair } = parseQwenReviewWrapper(wrapperText, {
     inputTarget,
     draftTarget,
     exercises
   });
+  if (previewAmendment && contractRepair) {
+    throw new Error("QWEN_REVIEW_PREVIEW_AMENDMENT_REPAIR_FORBIDDEN");
+  }
+  const currentQwenJobIds = [jobId, ...(contractRepair?.repairJobIds ?? [])];
+  if (goalCorrection && currentQwenJobIds.includes(goalCorrection.initialReviewJobId)) {
+    throw new Error("QWEN_GOAL_CORRECTION_INVALID: initial and final jobs must differ");
+  }
+  if (
+    correction &&
+    currentQwenJobIds.some((currentJobId) =>
+      correction.originalQwenJobIds.includes(currentJobId)
+    )
+  ) {
+    throw new Error("QWEN_REVIEW_SEMANTIC_CORRECTION_JOB_REUSED");
+  }
+  if (
+    previewAmendment &&
+    previewAmendment.priorQwenJobIds.includes(jobId)
+  ) {
+    throw new Error("QWEN_REVIEW_PREVIEW_AMENDMENT_JOB_REUSED");
+  }
+  const currentQwenCompletions =
+    1 + (goalCorrection ? 1 : 0) + (contractRepair?.repairJobIds.length ?? 0);
+  const totalQwenCompletions =
+    (correction?.priorQwenCompletionCount ??
+      previewAmendment?.priorQwenCompletionCount ?? 0) + currentQwenCompletions;
+  if ((correction || goalCorrection || previewAmendment) && totalQwenCompletions > 4) {
+    throw new Error("QWEN_REVIEW_COMPLETION_LIMIT");
+  }
+  if (previewAmendment && totalQwenCompletions !== 4) {
+    throw new Error("QWEN_REVIEW_PREVIEW_AMENDMENT_COMPLETION_INVALID");
+  }
 
   const reviewed = structuredClone(candidate);
   reviewed.status = "reviewed";
@@ -1050,7 +1285,38 @@ export async function acceptQwenReview({
     checks: result.checks,
     exerciseChecks: result.exerciseChecks,
     blockedReasons: result.blockedReasons,
-    ...(contractRepair ? { contractRepair } : {})
+    ...(contractRepair ? { contractRepair } : {}),
+    ...(goalCorrection ? {
+      goalCorrection: {
+        schemaVersion: 1,
+        ...goalCorrection,
+        totalQwenCompletions
+      }
+    } : {}),
+    ...(correction ? {
+      semanticCorrection: {
+        schemaVersion: 1,
+        kind: "captured_frame_semantic_correction",
+        auditPath: correction.auditRelativePath,
+        auditSha256: correction.auditSha256,
+        target: correction.target,
+        originalReviewJobId: correction.originalReviewJobId,
+        totalQwenCompletions
+      }
+    } : {}),
+    ...(previewAmendment ? {
+      previewAmendment: {
+        schemaVersion: 1,
+        kind: "rejected_preview_evidence_amendment",
+        auditPath: previewAmendment.auditRelativePath,
+        auditSha256: previewAmendment.auditSha256,
+        rejectedPreviewDigest: previewAmendment.rejectedPreviewDigest,
+        priorQwenJobIds: previewAmendment.priorQwenJobIds,
+        targetFour: previewAmendment.targetFour,
+        targetFive: previewAmendment.targetFive,
+        totalQwenCompletions
+      }
+    } : {})
   };
 
   const reviewDirectory = await confinedOutputDirectory(rootDir, join("data", "reviews"));
@@ -1070,16 +1336,24 @@ export async function acceptQwenReview({
   try {
     await writeAndVerify(confinedDraft, reviewed, { replace: true });
   } catch (error) {
+    const rollbackErrors = [];
     try {
-      await rm(reviewPath, { force: true });
       await writeFile(confinedDraft, extractedDraftBytes, { flag: "w" });
       const restoredDraftBytes = await readFile(confinedDraft);
       if (!restoredDraftBytes.equals(extractedDraftBytes)) {
         throw new Error(`DRAFT_ROLLBACK_VERIFY_FAILED: ${draftTarget}`);
       }
     } catch (rollbackError) {
+      rollbackErrors.push(rollbackError);
+    }
+    try {
+      await rm(reviewPath, { force: true });
+    } catch (rollbackError) {
+      rollbackErrors.push(rollbackError);
+    }
+    if (rollbackErrors.length > 0) {
       throw new AggregateError(
-        [error, rollbackError],
+        [error, ...rollbackErrors],
         `QWEN_REVIEW_ROLLBACK_FAILED: ${reviewRelativePath}`
       );
     }
@@ -1749,8 +2023,9 @@ export async function promoteApprovedPreview({
 
   let routineWritten = false;
   let mediaInstalled = false;
-  const originalMediaRegistryBytes = await readFile(mediaRegistryPath);
+  let originalMediaRegistryBytes;
   try {
+    originalMediaRegistryBytes = await readFile(mediaRegistryPath);
     await approveExerciseMediaUnlocked({
       rootDir,
       request,
