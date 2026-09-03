@@ -31,6 +31,8 @@
     "semantic-correction:rebind": "node scripts/rebind-captured-frame-semantic-correction.mjs",
     "preview-amendment:prepare": "node scripts/prepare-rejected-preview-evidence-amendment.mjs",
     "preview-amendment:rebind": "node scripts/rebind-rejected-preview-evidence-amendment.mjs",
+    "leading-exercise-amendment:prepare": "node scripts/prepare-rejected-preview-leading-exercise-amendment.mjs",
+    "leading-exercise-amendment:rebind": "node scripts/rebind-rejected-preview-leading-exercise-amendment.mjs",
     "media:replace-supplied": "node scripts/replace-hui-media.mjs",
     "media:approve": "node scripts/approve-exercise-media.mjs",
     "prepublish:prepare": "node scripts/prepare-prepublish-preview.mjs",

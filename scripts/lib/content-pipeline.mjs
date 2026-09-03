@@ -20,6 +20,7 @@ import {
 } from "./routine-data.mjs";
 import { readPreparedCapturedFrameSemanticCorrection } from "./captured-frame-semantic-correction.mjs";
 import { readPreparedRejectedPreviewEvidenceAmendment } from "./rejected-preview-evidence-amendment.mjs";
+import { readPreparedRejectedPreviewLeadingExerciseAmendment } from "./rejected-preview-leading-exercise-amendment.mjs";
 import { verifyApprovedPrepublishPreview } from "./prepublish-preview.mjs";
 import { parseYouTubeUrl } from "./youtube-evidence.mjs";
 
@@ -463,6 +464,11 @@ function storedQwenReviewIsValid(
   if (hasSemanticCorrection) expectedKeys.push("semanticCorrection");
   const hasPreviewAmendment = Object.hasOwn(reviewRecord, "previewAmendment");
   if (hasPreviewAmendment) expectedKeys.push("previewAmendment");
+  const hasLeadingExerciseAmendment = Object.hasOwn(
+    reviewRecord,
+    "leadingExerciseAmendment"
+  );
+  if (hasLeadingExerciseAmendment) expectedKeys.push("leadingExerciseAmendment");
   const hasGoalCorrection = Object.hasOwn(reviewRecord, "goalCorrection");
   if (hasGoalCorrection) expectedKeys.push("goalCorrection");
   const hashPattern = /^[a-f0-9]{64}$/;
@@ -470,6 +476,7 @@ function storedQwenReviewIsValid(
   const contractRepair = reviewRecord.contractRepair;
   const semanticCorrection = reviewRecord.semanticCorrection;
   const previewAmendment = reviewRecord.previewAmendment;
+  const leadingExerciseAmendment = reviewRecord.leadingExerciseAmendment;
   const goalCorrection = reviewRecord.goalCorrection;
   if (
     !exactKeys(reviewRecord, expectedKeys) ||
@@ -560,6 +567,40 @@ function storedQwenReviewIsValid(
       hasSemanticCorrection ||
       hasGoalCorrection ||
       hasContractRepair
+    )) ||
+    (hasLeadingExerciseAmendment && (
+      !exactKeys(leadingExerciseAmendment, [
+        "schemaVersion",
+        "kind",
+        "auditPath",
+        "auditSha256",
+        "rejectedPreviewDigest",
+        "priorQwenJobIds",
+        "insertedTarget",
+        "shiftedTargets",
+        "suppliedImageSha256",
+        "totalQwenCompletions"
+      ]) ||
+      leadingExerciseAmendment.schemaVersion !== 1 ||
+      leadingExerciseAmendment.kind !== "rejected_preview_leading_exercise_amendment" ||
+      typeof leadingExerciseAmendment.auditPath !== "string" ||
+      !hashPattern.test(String(leadingExerciseAmendment.auditSha256)) ||
+      !hashPattern.test(String(leadingExerciseAmendment.rejectedPreviewDigest)) ||
+      !hashPattern.test(String(leadingExerciseAmendment.suppliedImageSha256)) ||
+      !Array.isArray(leadingExerciseAmendment.priorQwenJobIds) ||
+      leadingExerciseAmendment.priorQwenJobIds.length !== 1 ||
+      typeof leadingExerciseAmendment.priorQwenJobIds[0] !== "string" ||
+      leadingExerciseAmendment.priorQwenJobIds[0].length === 0 ||
+      leadingExerciseAmendment.priorQwenJobIds[0] === reviewRecord.jobId ||
+      leadingExerciseAmendment.insertedTarget !== "1-1" ||
+      JSON.stringify(leadingExerciseAmendment.shiftedTargets) !==
+        JSON.stringify(["1-1", "1-6"]) ||
+      !Number.isInteger(leadingExerciseAmendment.totalQwenCompletions) ||
+      leadingExerciseAmendment.totalQwenCompletions < 2 ||
+      leadingExerciseAmendment.totalQwenCompletions > 4 ||
+      hasSemanticCorrection ||
+      hasPreviewAmendment ||
+      hasGoalCorrection
     )) ||
     (hasGoalCorrection && (
       !exactKeys(goalCorrection, [
@@ -1122,6 +1163,7 @@ export async function acceptQwenReview({
   inputPath,
   semanticCorrectionPath = null,
   previewAmendmentPath = null,
+  leadingExerciseAmendmentPath = null,
   goalCorrectionWrapperText = null,
   wrapperText,
   reviewedAt = new Date().toISOString()
@@ -1174,13 +1216,23 @@ export async function acceptQwenReview({
   const isPreviewAmendmentInput = inputTarget.startsWith(
     "private-inputs/rejected-preview-evidence-amendments/"
   );
+  const isLeadingExerciseAmendmentInput = inputTarget.startsWith(
+    "private-inputs/rejected-preview-leading-exercise-amendments/"
+  );
   if (isCorrectionInput && !semanticCorrectionPath) {
     throw new Error("QWEN_REVIEW_SEMANTIC_CORRECTION_REQUIRED");
   }
   if (isPreviewAmendmentInput && !previewAmendmentPath) {
     throw new Error("QWEN_REVIEW_PREVIEW_AMENDMENT_REQUIRED");
   }
-  if (semanticCorrectionPath && previewAmendmentPath) {
+  if (isLeadingExerciseAmendmentInput && !leadingExerciseAmendmentPath) {
+    throw new Error("QWEN_REVIEW_LEADING_EXERCISE_AMENDMENT_REQUIRED");
+  }
+  if ([
+    semanticCorrectionPath,
+    previewAmendmentPath,
+    leadingExerciseAmendmentPath
+  ].filter(Boolean).length > 1) {
     throw new Error("QWEN_REVIEW_CORRECTION_CONFLICT");
   }
   const correction = semanticCorrectionPath
@@ -1205,6 +1257,17 @@ export async function acceptQwenReview({
         candidate
       })
     : null;
+  const leadingExerciseAmendment = leadingExerciseAmendmentPath
+    ? await readPreparedRejectedPreviewLeadingExerciseAmendment({
+        rootDir: resolvedRoot,
+        amendmentPath: leadingExerciseAmendmentPath,
+        inputPath: confinedInput,
+        inputBytes,
+        draftPath: confinedDraft,
+        draftBytes: extractedDraftBytes,
+        candidate
+      })
+    : null;
   const exercises = candidate.blocks.flatMap((block) => block.exercises);
   const goalCorrection = goalCorrectionWrapperText
     ? parseGoalOnlyCorrectionWrapper(goalCorrectionWrapperText, {
@@ -1213,7 +1276,7 @@ export async function acceptQwenReview({
         exercises
       })
     : null;
-  if ((correction || previewAmendment) && goalCorrection) {
+  if ((correction || previewAmendment || leadingExerciseAmendment) && goalCorrection) {
     throw new Error("QWEN_REVIEW_CORRECTION_CONFLICT");
   }
   const { jobId, result, contractRepair } = parseQwenReviewWrapper(wrapperText, {
@@ -1242,12 +1305,24 @@ export async function acceptQwenReview({
   ) {
     throw new Error("QWEN_REVIEW_PREVIEW_AMENDMENT_JOB_REUSED");
   }
+  if (
+    leadingExerciseAmendment &&
+    currentQwenJobIds.some((currentJobId) =>
+      leadingExerciseAmendment.priorQwenJobIds.includes(currentJobId)
+    )
+  ) {
+    throw new Error("QWEN_REVIEW_LEADING_EXERCISE_AMENDMENT_JOB_REUSED");
+  }
   const currentQwenCompletions =
     1 + (goalCorrection ? 1 : 0) + (contractRepair?.repairJobIds.length ?? 0);
   const totalQwenCompletions =
     (correction?.priorQwenCompletionCount ??
-      previewAmendment?.priorQwenCompletionCount ?? 0) + currentQwenCompletions;
-  if ((correction || goalCorrection || previewAmendment) && totalQwenCompletions > 4) {
+      previewAmendment?.priorQwenCompletionCount ??
+      leadingExerciseAmendment?.priorQwenCompletionCount ?? 0) + currentQwenCompletions;
+  if (
+    (correction || goalCorrection || previewAmendment || leadingExerciseAmendment) &&
+    totalQwenCompletions > 4
+  ) {
     throw new Error("QWEN_REVIEW_COMPLETION_LIMIT");
   }
   if (previewAmendment && totalQwenCompletions !== 4) {
@@ -1314,6 +1389,20 @@ export async function acceptQwenReview({
         priorQwenJobIds: previewAmendment.priorQwenJobIds,
         targetFour: previewAmendment.targetFour,
         targetFive: previewAmendment.targetFive,
+        totalQwenCompletions
+      }
+    } : {}),
+    ...(leadingExerciseAmendment ? {
+      leadingExerciseAmendment: {
+        schemaVersion: 1,
+        kind: "rejected_preview_leading_exercise_amendment",
+        auditPath: leadingExerciseAmendment.auditRelativePath,
+        auditSha256: leadingExerciseAmendment.auditSha256,
+        rejectedPreviewDigest: leadingExerciseAmendment.rejectedPreviewDigest,
+        priorQwenJobIds: leadingExerciseAmendment.priorQwenJobIds,
+        insertedTarget: leadingExerciseAmendment.insertedTarget,
+        shiftedTargets: leadingExerciseAmendment.shiftedTargets,
+        suppliedImageSha256: leadingExerciseAmendment.suppliedImageSha256,
         totalQwenCompletions
       }
     } : {})

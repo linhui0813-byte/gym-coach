@@ -17,7 +17,8 @@ const acceptedDecisionFiles = [
   "0021-correct-one-captured-frame-semantic-mismatch.md",
   "0022-repair-one-unaccepted-semantic-correction.md",
   "0023-amend-one-rejected-preview-after-bounded-reobservation.md",
-  "0024-preserve-unrepresentable-source-goals.md"
+  "0024-preserve-unrepresentable-source-goals.md",
+  "0025-amend-one-rejected-preview-with-missing-leading-exercise.md"
 ];
 const supersededDecisionFiles = [
   "0003-keep-fitness-extraction-read-only.md",

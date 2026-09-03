@@ -145,15 +145,32 @@ function parseManifest(bytes) {
         amendment.captureInvocation === 5)
     )
   );
+  const leadingAmendment = manifest?.leadingExerciseAmendment;
+  const leadingAmendmentValid = manifest?.captureManifestVersion !== 6 || (
+    leadingAmendment?.schemaVersion === 1 &&
+    leadingAmendment.kind === "rejected_preview_leading_exercise_amendment" &&
+    leadingAmendment.insertedTarget === "1-1" &&
+    JSON.stringify(leadingAmendment.shiftedTargets) === JSON.stringify(["1-1", "1-6"]) &&
+    /^[a-f0-9]{64}$/.test(String(leadingAmendment.auditSha256)) &&
+    /^[a-f0-9]{64}$/.test(String(leadingAmendment.originalManifestSha256)) &&
+    /^[a-f0-9]{64}$/.test(String(leadingAmendment.suppliedCalfSha256)) &&
+    /^[a-f0-9]{64}$/.test(String(leadingAmendment.suppliedCurlSha256)) &&
+    manifest.invocationCount === 2 &&
+    leadingAmendment.originalInvocationCount === 2 &&
+    leadingAmendment.captureInvocationAdded === false &&
+    manifest.entries?.length === 7
+  );
   if (
-    ![2, 3, 4, 5].includes(manifest?.captureManifestVersion) ||
+    ![2, 3, 4, 5, 6].includes(manifest?.captureManifestVersion) ||
     !completedCorrectionValid ||
     !amendmentValid ||
+    !leadingAmendmentValid ||
     !manifest.routineId ||
     !manifest.videoId ||
     !Number.isInteger(manifest.invocationCount) ||
     manifest.invocationCount < 1 ||
     manifest.invocationCount > (
+      manifest.captureManifestVersion === 6 ? 2 :
       manifest.captureManifestVersion === 5 ? 5 :
         manifest.captureManifestVersion === 4 ? 4 : 3
     ) ||
@@ -289,6 +306,62 @@ async function validatePreviewAmendment(resolvedRoot, manifest) {
   }
 }
 
+async function validateLeadingExerciseAmendment(resolvedRoot, manifest) {
+  if (manifest.captureManifestVersion !== 6) return;
+  const amendment = manifest.leadingExerciseAmendment;
+  try {
+    const [auditPath, reviewPath] = await Promise.all([
+      confinedExistingPath(
+        resolvedRoot,
+        join("private-inputs", "rejected-preview-leading-exercise-amendments"),
+        amendment.auditPath
+      ),
+      confinedExistingPath(resolvedRoot, join("data", "reviews"), manifest.reviewPath)
+    ]);
+    const [auditBytes, reviewBytes] = await Promise.all([
+      readFile(auditPath),
+      readFile(reviewPath)
+    ]);
+    const audit = readJsonBytes(auditBytes);
+    const review = readJsonBytes(reviewBytes);
+    const reviewedAmendment = review.leadingExerciseAmendment;
+    if (
+      sha256(auditBytes) !== amendment.auditSha256 ||
+      sha256(reviewBytes) !== manifest.reviewSha256 ||
+      audit.amendmentSchemaVersion !== 1 ||
+      audit.amendmentKind !== amendment.kind ||
+      audit.routineId !== manifest.routineId ||
+      audit.videoId !== manifest.videoId ||
+      audit.original?.mediaManifestSha256 !== amendment.originalManifestSha256 ||
+      audit.original?.rejectedPreviewDigest !== amendment.rejectedPreviewDigest ||
+      audit.suppliedImages?.standingMachineCalfRaise?.sha256 !==
+        amendment.suppliedCalfSha256 ||
+      audit.suppliedImages?.standingSingleLegCurl?.sha256 !==
+        amendment.suppliedCurlSha256 ||
+      review.verdict !== "approve" ||
+      review.routineId !== manifest.routineId ||
+      review.videoId !== manifest.videoId ||
+      review.inputPath !== manifest.inputPath ||
+      review.inputSha256 !== manifest.inputSha256 ||
+      review.draftPath !== manifest.draftPath ||
+      review.reviewedDraftSha256 !== manifest.draftSha256 ||
+      reviewedAmendment?.kind !== amendment.kind ||
+      reviewedAmendment.auditPath !== amendment.auditPath ||
+      reviewedAmendment.auditSha256 !== amendment.auditSha256 ||
+      reviewedAmendment.rejectedPreviewDigest !== amendment.rejectedPreviewDigest ||
+      reviewedAmendment.totalQwenCompletions < 2 ||
+      reviewedAmendment.totalQwenCompletions > 4
+    ) {
+      throw new Error("HUI_MEDIA_REPLACEMENT_LEADING_EXERCISE_AMENDMENT_INVALID");
+    }
+  } catch (error) {
+    if (error.message === "HUI_MEDIA_REPLACEMENT_LEADING_EXERCISE_AMENDMENT_INVALID") {
+      throw error;
+    }
+    throw new Error("HUI_MEDIA_REPLACEMENT_LEADING_EXERCISE_AMENDMENT_INVALID");
+  }
+}
+
 export async function replaceHuiSuppliedCandidates({
   rootDir = process.cwd(),
   manifestPath,
@@ -338,6 +411,7 @@ export async function replaceHuiSuppliedCandidates({
   const manifest = parseManifest(manifestBytes);
   await validateCompletedSemanticCorrection(resolvedRoot, manifest);
   await validatePreviewAmendment(resolvedRoot, manifest);
+  await validateLeadingExerciseAmendment(resolvedRoot, manifest);
   const entryByTarget = new Map(manifest.entries.map((entry) => [entry.target, entry]));
   if (entryByTarget.size !== manifest.entries.length) {
     throw new Error("HUI_MEDIA_REPLACEMENT_MANIFEST_INVALID");
@@ -457,7 +531,9 @@ export async function replaceHuiSuppliedCandidates({
   };
   const nextManifest = {
     ...manifest,
-    captureManifestVersion: manifest.captureManifestVersion === 5
+    captureManifestVersion: manifest.captureManifestVersion === 6
+      ? 6
+      : manifest.captureManifestVersion === 5
       ? 5
       : manifest.captureManifestVersion === 4 ? 4 : 3,
     huiReplacementBatches: [...(manifest.huiReplacementBatches ?? []), batch],

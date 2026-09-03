@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { acceptQwenReview } from "./lib/content-pipeline.mjs";
 
 const USAGE =
-  "USAGE: npm run review:accept -- --input private-inputs/<file> [--goal-correction /path/to/initial-cc-suite-wrapper.json | --semantic-correction private-inputs/captured-frame-semantic-corrections/<routine-id>/correction.json | --preview-amendment private-inputs/rejected-preview-evidence-amendments/<routine-id>/amendment.json] data/drafts/<video-id>--<routine-id>.json";
+  "USAGE: npm run review:accept -- --input private-inputs/<file> [--goal-correction /path/to/initial-cc-suite-wrapper.json | --semantic-correction private-inputs/captured-frame-semantic-corrections/<routine-id>/correction.json | --preview-amendment private-inputs/rejected-preview-evidence-amendments/<routine-id>/amendment.json | --leading-exercise-amendment private-inputs/rejected-preview-leading-exercise-amendments/<routine-id>/amendment.json] data/drafts/<video-id>--<routine-id>.json";
 
 async function readStandardInput() {
   let input = "";
@@ -48,7 +48,20 @@ function parseArguments(args) {
   ) {
     throw new Error(USAGE);
   }
-  if ([correctionIndex, goalCorrectionIndex, previewAmendmentIndex].filter(
+  const leadingExerciseAmendmentIndex = args.indexOf("--leading-exercise-amendment");
+  if (
+    leadingExerciseAmendmentIndex !== -1 &&
+    (!args[leadingExerciseAmendmentIndex + 1] ||
+      args.filter((arg) => arg === "--leading-exercise-amendment").length !== 1)
+  ) {
+    throw new Error(USAGE);
+  }
+  if ([
+    correctionIndex,
+    goalCorrectionIndex,
+    previewAmendmentIndex,
+    leadingExerciseAmendmentIndex
+  ].filter(
     (index) => index !== -1
   ).length > 1) {
     throw new Error(USAGE);
@@ -66,6 +79,10 @@ function parseArguments(args) {
     excluded.add(previewAmendmentIndex);
     excluded.add(previewAmendmentIndex + 1);
   }
+  if (leadingExerciseAmendmentIndex !== -1) {
+    excluded.add(leadingExerciseAmendmentIndex);
+    excluded.add(leadingExerciseAmendmentIndex + 1);
+  }
   const remaining = args.filter((_, index) => !excluded.has(index));
   if (remaining.length !== 1 || remaining[0].startsWith("--")) {
     throw new Error(USAGE);
@@ -77,6 +94,10 @@ function parseArguments(args) {
       correctionIndex === -1 ? null : resolve(args[correctionIndex + 1]),
     previewAmendmentPath:
       previewAmendmentIndex === -1 ? null : resolve(args[previewAmendmentIndex + 1]),
+    leadingExerciseAmendmentPath:
+      leadingExerciseAmendmentIndex === -1
+        ? null
+        : resolve(args[leadingExerciseAmendmentIndex + 1]),
     goalCorrectionPath:
       goalCorrectionIndex === -1 ? null : resolve(args[goalCorrectionIndex + 1])
   };

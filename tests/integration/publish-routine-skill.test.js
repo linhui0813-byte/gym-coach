@@ -125,6 +125,8 @@ describe("publish-routine skill contract", () => {
       "npm run semantic-correction:repair",
       "npm run preview-amendment:prepare",
       "npm run preview-amendment:rebind",
+      "npm run leading-exercise-amendment:prepare",
+      "npm run leading-exercise-amendment:rebind",
       "npm run media:replace-supplied",
       "npm run prepublish:prepare",
       "npm run prepublish:approve",
@@ -177,6 +179,8 @@ describe("publish-routine skill contract", () => {
     expect(skill).toContain("rejected_preview_evidence_amendment");
     expect(skill).toContain("one fourth and final evidence review");
     expect(skill).toContain("one target-only fifth capture");
+    expect(skill).toContain("rejected_preview_leading_exercise_amendment");
+    expect(skill).toContain("second and final ordinary evidence review");
     expect(skill).toContain('approvalMode: "direct_hui"');
     expect(skill).toContain("direct_hui_supplied");
     expect(skill).toContain("operational authorization, not a copyright or licensing claim");

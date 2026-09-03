@@ -4,6 +4,7 @@ date: 2026-09-01
 decision-makers: Hui
 consulted: cto
 informed: Project contributors and coding agents
+partially-superseded-by: 0025-amend-one-rejected-preview-with-missing-leading-exercise.md
 ---
 
 # Bound exact-source evidence recovery without another Hui checkpoint

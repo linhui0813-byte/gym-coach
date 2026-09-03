@@ -66,6 +66,7 @@ Keep at most three proposed ADRs awaiting review. Do not store transcripts, cred
 | [0022](0022-repair-one-unaccepted-semantic-correction.md) | accepted | Repair one unaccepted semantic correction without erasing its rejected review |
 | [0023](0023-amend-one-rejected-preview-after-bounded-reobservation.md) | accepted | Amend one rejected preview after bounded re-observation |
 | [0024](0024-preserve-unrepresentable-source-goals.md) | accepted | Preserve unrepresentable source goals as empty controlled values |
+| [0025](0025-amend-one-rejected-preview-with-missing-leading-exercise.md) | accepted | Amend one rejected preview with one missing leading exercise |
 
 ## Future decision triggers
 

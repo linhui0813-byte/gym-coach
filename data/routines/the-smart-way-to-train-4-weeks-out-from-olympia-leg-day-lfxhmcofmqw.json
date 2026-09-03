@@ -1,0 +1,208 @@
+{
+  "blocks": [
+    {
+      "durationSeconds": null,
+      "exercises": [
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 59,
+            "startSeconds": 47
+          },
+          "name": "Standing machine calf raise",
+          "notes": "Stand with the forefeet on the platform and the shoulders under the machine pads; raise the heels, then lower them under control.",
+          "order": 1,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 225,
+            "startSeconds": 63
+          },
+          "name": "Standing single-leg curl",
+          "notes": "Lean forward against the support pad with one foot planted; curl the other leg by drawing the lower roller upward behind the body.",
+          "order": 2,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": true,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 290,
+            "startSeconds": 235
+          },
+          "name": "Seated leg extension",
+          "notes": "Sit with both lower legs behind the shin roller; extend both knees to raise the roller, then lower it under control.",
+          "order": 3,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 370,
+            "startSeconds": 310
+          },
+          "name": "Belt squat",
+          "notes": "Stand on the platform with the belt and chain attached to the machine lever and hold the frame; bend the knees and hips to descend, then return to standing while keeping the torso braced and movement controlled.",
+          "order": 4,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 455,
+            "startSeconds": 375
+          },
+          "name": "Seated machine hip adduction",
+          "notes": "Sit with the thighs apart against the inner-leg pads; bring the knees toward each other, then return them outward.",
+          "order": 5,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 571,
+            "startSeconds": 465
+          },
+          "name": "Single-leg 45-degree leg press",
+          "notes": "Lie against the angled backrest with one foot on the sled and the other leg off the platform; bend the working knee to lower the sled, then press it away.",
+          "order": 6,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": true,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 620,
+            "startSeconds": 580
+          },
+          "name": "Plate-loaded seated calf raise",
+          "notes": "Sit upright with the forefeet on the lower platform and the thigh pad above the knees; hold the handles and raise and lower the heels through the full movement.",
+          "order": 7,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        }
+      ],
+      "format": "other",
+      "formatConfig": {
+        "description": "Seven exercises appear sequentially in the observed order; no shared set, round, interval, or rest structure is stated.",
+        "kind": "other"
+      },
+      "name": "Observed leg workout",
+      "order": 1,
+      "phase": "main",
+      "repeatCount": null,
+      "restBetweenRoundsSeconds": null
+    }
+  ],
+  "contentAuthority": {
+    "mode": "source_evidenced"
+  },
+  "difficulty": {
+    "basis": "reviewer_rubric",
+    "level": "intermediate",
+    "notes": "Seven machine-based movements use several setups and include two unilateral exercises; the source does not state a difficulty level or stable training volume."
+  },
+  "durationMinutes": null,
+  "equipment": [
+    "plate-loaded-machine"
+  ],
+  "goals": [],
+  "id": "the-smart-way-to-train-4-weeks-out-from-olympia-leg-day-lfxhmcofmqw",
+  "muscleGroups": [
+    "hamstrings",
+    "quadriceps",
+    "glutes",
+    "calves"
+  ],
+  "provenance": {
+    "extractedAt": "2026-09-03T01:12:16Z",
+    "extractorVersion": "routine-extractor-v1",
+    "inputSha256": "c71a600f334ebd52132e8ad97ab4fd20a8f54e5015e9b8def0fdc7122a1715c3",
+    "inputType": "manual_observation",
+    "warnings": [
+      "Target sets and repetitions are not stated for any exercise; every prescription remains source_only with high-confidence timestamped evidence for the supported absence.",
+      "No rest durations, shared rounds, repeat count, or total workout duration are stated; those fields remain null.",
+      "Counts heard during individual sets describe observed performance and are not used as target prescriptions.",
+      "No controlled-vocabulary workout goal exactly matches the stated focus on retaining muscle while burning body fat; goals remain empty.",
+      "Difficulty is classified as intermediate by reviewer rubric because the source does not state a level.",
+      "Workout type and muscle groups are classified from the leg-day title and observed exercise selection."
+    ]
+  },
+  "review": {
+    "availabilityWarningAcknowledged": false,
+    "notes": "Qwen evidence review qwen-review-mtllasl6-k0ch3g approved this draft against the authorized input.",
+    "reviewKind": "source_evidence",
+    "reviewedAt": "2026-09-03T14:01:16.969Z",
+    "reviewedBy": "Qwen through cc-suite",
+    "sourceMatch": "verified"
+  },
+  "schemaVersion": 3,
+  "source": {
+    "availability": "available",
+    "channelName": "Keone prodigy",
+    "checkedAt": "2026-09-03",
+    "platform": "youtube",
+    "url": "https://www.youtube.com/watch?v=lfXhMCOfMqw",
+    "videoId": "lfXhMCOfMqw",
+    "videoTitle": "The Smart Way To Train 4 Weeks Out From Olympia | Leg Day"
+  },
+  "status": "published",
+  "summary": "A source-observed seven-exercise leg session progressing through standing calf raise, single-leg curl, leg extension, belt squat, hip adduction, single-leg leg press, and seated calf raise.",
+  "title": "The Smart Way To Train 4 Weeks Out From Olympia | Leg Day",
+  "workoutType": "lower-body"
+}

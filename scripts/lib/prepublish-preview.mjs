@@ -316,10 +316,100 @@ async function readCandidateSet(rootDir, candidateManifestPath, triple) {
       }
     }
   }
+  let completedLeadingExerciseAmendmentValid = true;
+  if (manifest.captureManifestVersion === 6) {
+    const amendment = manifest.leadingExerciseAmendment;
+    const reviewedAmendment = triple.reviewRecord.leadingExerciseAmendment;
+    completedLeadingExerciseAmendmentValid = Boolean(
+      exactKeys(amendment, [
+        "schemaVersion",
+        "kind",
+        "auditPath",
+        "auditSha256",
+        "rejectedPreviewDigest",
+        "originalManifestSha256",
+        "originalCandidatesArchivePath",
+        "originalCandidatesTreeSha256",
+        "insertedTarget",
+        "shiftedTargets",
+        "suppliedCalfSha256",
+        "suppliedCurlSha256",
+        "originalInvocationCount",
+        "captureInvocationAdded",
+        "reboundAt"
+      ]) &&
+      amendment.schemaVersion === 1 &&
+      amendment.kind === "rejected_preview_leading_exercise_amendment" &&
+      amendment.insertedTarget === "1-1" &&
+      JSON.stringify(amendment.shiftedTargets) === JSON.stringify(["1-1", "1-6"]) &&
+      SHA256.test(String(amendment.auditSha256)) &&
+      SHA256.test(String(amendment.rejectedPreviewDigest)) &&
+      SHA256.test(String(amendment.originalManifestSha256)) &&
+      SHA256.test(String(amendment.originalCandidatesTreeSha256)) &&
+      SHA256.test(String(amendment.suppliedCalfSha256)) &&
+      SHA256.test(String(amendment.suppliedCurlSha256)) &&
+      manifest.invocationCount === 2 &&
+      amendment.originalInvocationCount === 2 &&
+      amendment.captureInvocationAdded === false &&
+      reviewedAmendment?.schemaVersion === 1 &&
+      reviewedAmendment.kind === amendment.kind &&
+      reviewedAmendment.auditPath === amendment.auditPath &&
+      reviewedAmendment.auditSha256 === amendment.auditSha256 &&
+      reviewedAmendment.rejectedPreviewDigest === amendment.rejectedPreviewDigest &&
+      reviewedAmendment.insertedTarget === amendment.insertedTarget &&
+      JSON.stringify(reviewedAmendment.shiftedTargets) ===
+        JSON.stringify(amendment.shiftedTargets) &&
+      reviewedAmendment.suppliedImageSha256 === amendment.suppliedCalfSha256 &&
+      reviewedAmendment.totalQwenCompletions >= 2 &&
+      reviewedAmendment.totalQwenCompletions <= 4 &&
+      triple.routine.contentAuthority.mode === "source_evidenced"
+    );
+    if (completedLeadingExerciseAmendmentValid) {
+      try {
+        const auditPath = await confinedExistingPath(
+          rootDir,
+          join("private-inputs", "rejected-preview-leading-exercise-amendments"),
+          join(rootDir, ...amendment.auditPath.split("/")),
+          "PREPUBLISH_CANDIDATES_INVALID"
+        );
+        const auditBytes = await readFile(auditPath);
+        const audit = parseJson(auditBytes, "PREPUBLISH_CANDIDATES_INVALID");
+        const suppliedPath = await confinedExistingPath(
+          rootDir,
+          join("private-inputs", "rejected-preview-leading-exercise-amendments"),
+          join(
+            rootDir,
+            "private-inputs",
+            "rejected-preview-leading-exercise-amendments",
+            triple.routine.id,
+            "supplied-standing-machine-calf-raise.png"
+          ),
+          "PREPUBLISH_CANDIDATES_INVALID"
+        );
+        completedLeadingExerciseAmendmentValid =
+          sha256(auditBytes) === amendment.auditSha256 &&
+          sha256(await readFile(suppliedPath)) === amendment.suppliedCalfSha256 &&
+          audit.amendmentSchemaVersion === 1 &&
+          audit.amendmentKind === amendment.kind &&
+          audit.routineId === triple.routine.id &&
+          audit.videoId === triple.routine.source.videoId &&
+          audit.original?.mediaManifestSha256 === amendment.originalManifestSha256 &&
+          audit.original?.candidatesTreeSha256 === amendment.originalCandidatesTreeSha256 &&
+          audit.original?.rejectedPreviewDigest === amendment.rejectedPreviewDigest &&
+          audit.suppliedImages?.standingMachineCalfRaise?.sha256 ===
+            amendment.suppliedCalfSha256 &&
+          audit.suppliedImages?.standingSingleLegCurl?.sha256 ===
+            amendment.suppliedCurlSha256;
+      } catch {
+        completedLeadingExerciseAmendmentValid = false;
+      }
+    }
+  }
   if (
-    ![2, 3, 4, 5].includes(manifest.captureManifestVersion) ||
+    ![2, 3, 4, 5, 6].includes(manifest.captureManifestVersion) ||
     !completedCorrectionValid ||
     !completedAmendmentValid ||
+    !completedLeadingExerciseAmendmentValid ||
     manifest.routineId !== triple.routine.id ||
     manifest.videoId !== triple.routine.source.videoId ||
     manifest.inputPath !== triple.inputRelativePath ||
@@ -331,6 +421,7 @@ async function readCandidateSet(rootDir, candidateManifestPath, triple) {
     !Number.isInteger(manifest.invocationCount) ||
     manifest.invocationCount < 1 ||
     manifest.invocationCount > (
+      manifest.captureManifestVersion === 6 ? 2 :
       manifest.captureManifestVersion === 5 ? 5 :
         manifest.captureManifestVersion === 4 ? 4 : 3
     ) ||
@@ -359,7 +450,7 @@ async function readCandidateSet(rootDir, candidateManifestPath, triple) {
       throw new Error(`PREPUBLISH_CANDIDATES_INVALID: ordered entry mismatch for ${target}`);
     }
     if (
-      manifest.captureManifestVersion === 5 &&
+      [5, 6].includes(manifest.captureManifestVersion) &&
       !["captured", "direct_hui_supplied"].includes(entry.origin?.mode ?? "captured")
     ) {
       throw new Error(`PREPUBLISH_CANDIDATES_INVALID: origin mismatch for ${target}`);

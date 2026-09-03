@@ -241,6 +241,9 @@ describe("routine extractor agent contract", () => {
       expect(contract).toContain("rejected_preview_evidence_amendment");
       expect(contract).toContain("one fourth and final evidence review");
       expect(contract).toContain("one target-only fifth capture");
+      expect(contract).toContain("rejected_preview_leading_exercise_amendment");
+      expect(contract).toContain("leading-exercise-amendment:prepare");
+      expect(contract).toContain("leading-exercise-amendment:rebind");
       expect(contract).toContain('approvalMode: "direct_hui"');
       expect(contract).toContain("AWAITING_HUI_PREVIEW_APPROVAL");
       expect(contract).toContain("operational authorization, not a copyright or licensing claim");
@@ -303,6 +306,8 @@ describe("routine extractor agent contract", () => {
       "review:accept",
       "preview-amendment:prepare",
       "preview-amendment:rebind",
+      "leading-exercise-amendment:prepare",
+      "leading-exercise-amendment:rebind",
       "routine:promote",
       "media:capture",
       "media:approve",
@@ -314,6 +319,7 @@ describe("routine extractor agent contract", () => {
     expect(decisions).toContain("| [0005](0005-capture-official-youtube-transcripts-with-ego-browser.md) | proposed |");
     expect(decisions).toContain("| [0016](0016-bound-qwen-reviews-and-contract-repairs.md) | accepted |");
     expect(decisions).toContain("| [0023](0023-amend-one-rejected-preview-after-bounded-reobservation.md) | accepted |");
+    expect(decisions).toContain("| [0025](0025-amend-one-rejected-preview-with-missing-leading-exercise.md) | accepted |");
     for (const accepted of ["0001", "0002", "0004", "0007", "0008", "0009", "0016"]) {
       expect(decisions).toMatch(new RegExp(`\\| \\[${accepted}\\].*\\| accepted \\|`));
     }

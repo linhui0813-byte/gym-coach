@@ -683,6 +683,90 @@
       "sha256": "9805ec3643cc7cadfbe6029ae53c5e7cf9175961f9c274bca446fbceb1969426",
       "status": "approved",
       "videoId": "ruuReFvE72M"
+    },
+    {
+      "approvedAt": "2026-09-03",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/the-smart-way-to-train-4-weeks-out-from-olympia-leg-day-lfxhmcofmqw/1-1.png",
+      "blockOrder": 1,
+      "evidenceRef": "hui-direct-preview-03ee9936-20260903",
+      "exerciseOrder": 1,
+      "routineId": "the-smart-way-to-train-4-weeks-out-from-olympia-leg-day-lfxhmcofmqw",
+      "sha256": "a8d0031c3813d0625bff7cd87317209f5087149ebe115f7e925e2d50e12faaf5",
+      "status": "approved",
+      "videoId": "lfXhMCOfMqw"
+    },
+    {
+      "approvedAt": "2026-09-03",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/the-smart-way-to-train-4-weeks-out-from-olympia-leg-day-lfxhmcofmqw/1-2.png",
+      "blockOrder": 1,
+      "evidenceRef": "hui-direct-preview-03ee9936-20260903",
+      "exerciseOrder": 2,
+      "routineId": "the-smart-way-to-train-4-weeks-out-from-olympia-leg-day-lfxhmcofmqw",
+      "sha256": "5630a0805fde545684b989d44ae9b44dc78975b749a020f6b4e308df9bbbd0ef",
+      "status": "approved",
+      "videoId": "lfXhMCOfMqw"
+    },
+    {
+      "approvedAt": "2026-09-03",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/the-smart-way-to-train-4-weeks-out-from-olympia-leg-day-lfxhmcofmqw/1-3.png",
+      "blockOrder": 1,
+      "evidenceRef": "hui-direct-preview-03ee9936-20260903",
+      "exerciseOrder": 3,
+      "routineId": "the-smart-way-to-train-4-weeks-out-from-olympia-leg-day-lfxhmcofmqw",
+      "sha256": "d7b131487704122c4ea36f296b95b14f68deb714e5f844c7f523f4909cd5b4c5",
+      "status": "approved",
+      "videoId": "lfXhMCOfMqw"
+    },
+    {
+      "approvedAt": "2026-09-03",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/the-smart-way-to-train-4-weeks-out-from-olympia-leg-day-lfxhmcofmqw/1-4.png",
+      "blockOrder": 1,
+      "evidenceRef": "hui-direct-preview-03ee9936-20260903",
+      "exerciseOrder": 4,
+      "routineId": "the-smart-way-to-train-4-weeks-out-from-olympia-leg-day-lfxhmcofmqw",
+      "sha256": "de72632cb1ff7aee03dc32505b1c624a7e231f1c5109a6933cf52b439de8f819",
+      "status": "approved",
+      "videoId": "lfXhMCOfMqw"
+    },
+    {
+      "approvedAt": "2026-09-03",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/the-smart-way-to-train-4-weeks-out-from-olympia-leg-day-lfxhmcofmqw/1-5.png",
+      "blockOrder": 1,
+      "evidenceRef": "hui-direct-preview-03ee9936-20260903",
+      "exerciseOrder": 5,
+      "routineId": "the-smart-way-to-train-4-weeks-out-from-olympia-leg-day-lfxhmcofmqw",
+      "sha256": "907e360dc85af8e157600f71eaf9f5b7c590cccac4d561f94962caac90d51828",
+      "status": "approved",
+      "videoId": "lfXhMCOfMqw"
+    },
+    {
+      "approvedAt": "2026-09-03",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/the-smart-way-to-train-4-weeks-out-from-olympia-leg-day-lfxhmcofmqw/1-6.png",
+      "blockOrder": 1,
+      "evidenceRef": "hui-direct-preview-03ee9936-20260903",
+      "exerciseOrder": 6,
+      "routineId": "the-smart-way-to-train-4-weeks-out-from-olympia-leg-day-lfxhmcofmqw",
+      "sha256": "08aef01741474d93018d5860f2ac5807a28a8c36d80ca1d013b51e6bf630fb4c",
+      "status": "approved",
+      "videoId": "lfXhMCOfMqw"
+    },
+    {
+      "approvedAt": "2026-09-03",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/the-smart-way-to-train-4-weeks-out-from-olympia-leg-day-lfxhmcofmqw/1-7.png",
+      "blockOrder": 1,
+      "evidenceRef": "hui-direct-preview-03ee9936-20260903",
+      "exerciseOrder": 7,
+      "routineId": "the-smart-way-to-train-4-weeks-out-from-olympia-leg-day-lfxhmcofmqw",
+      "sha256": "d7ddf2e7435346192b4e336a3e7b51b3a2d107536fb3ac5e5a70e6134fe96ef9",
+      "status": "approved",
+      "videoId": "lfXhMCOfMqw"
     }
   ],
   "registryVersion": 2
