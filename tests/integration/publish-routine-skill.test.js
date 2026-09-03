@@ -151,6 +151,8 @@ describe("publish-routine skill contract", () => {
     expect(skill).toContain("INSUFFICIENT_EVIDENCE");
     expect(skill).toContain("exactly the authorized input and imported draft");
     expect(skill).toContain("one initial read-only Qwen review");
+    expect(skill).toContain("`--result-format json-object`");
+    expect(skill).toContain("stated but unrepresentable source goals remain `[]`");
     expect(skill).toContain("one goal-only corrective review");
     expect(skill).toContain("at most two evidence-review calls");
     expect(skill).toContain("at most two contract-repair completions");

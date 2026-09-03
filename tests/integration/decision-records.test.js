@@ -16,7 +16,8 @@ const acceptedDecisionFiles = [
   "0020-bound-exact-source-evidence-recovery.md",
   "0021-correct-one-captured-frame-semantic-mismatch.md",
   "0022-repair-one-unaccepted-semantic-correction.md",
-  "0023-amend-one-rejected-preview-after-bounded-reobservation.md"
+  "0023-amend-one-rejected-preview-after-bounded-reobservation.md",
+  "0024-preserve-unrepresentable-source-goals.md"
 ];
 const supersededDecisionFiles = [
   "0003-keep-fitness-extraction-read-only.md",
@@ -98,7 +99,7 @@ describe("architecture decision record policy", () => {
     for (const file of acceptedDecisionFiles) {
       const record = await readFile(`docs/decisions/${file}`, "utf8");
       expect(record).toContain("status: accepted");
-      expect(record).toMatch(/date: 2026-(08-(21|22|23|24|27|30|31)|09-(01|02))/);
+      expect(record).toMatch(/date: 2026-(08-(21|22|23|24|27|30|31)|09-(01|02|03))/);
       expect(record).toContain("decision-makers: Hui");
       expect(record).toContain("## Context and Problem Statement");
       expect(record).toContain("## Considered Options");
@@ -239,6 +240,23 @@ describe("architecture decision record policy", () => {
       "utf8"
     );
     expect(transcriptProposal).toContain("Ego Browser");
+
+    const unrepresentableGoalsDecision = await readFile(
+      "docs/decisions/0024-preserve-unrepresentable-source-goals.md",
+      "utf8"
+    );
+    expect(unrepresentableGoalsDecision).toContain("status: accepted");
+    expect(unrepresentableGoalsDecision).toContain("decision-makers: Hui");
+    expect(unrepresentableGoalsDecision).toContain(
+      "partially-supersedes: 0016-bound-qwen-reviews-and-contract-repairs.md"
+    );
+    expect(unrepresentableGoalsDecision).toContain(
+      "goals that cannot be represented by the controlled vocabulary"
+    );
+    expect(unrepresentableGoalsDecision).toContain("`--result-format json-object`");
+    expect(boundedQwenDecision).toContain(
+      "0024-preserve-unrepresentable-source-goals.md"
+    );
 
     expect(semanticCorrectionRepairDecision).toContain(
       "one audited repair of the same unaccepted correction"

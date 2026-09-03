@@ -83,14 +83,15 @@ describe("routine extractor agent contract", () => {
   });
 
   it("routes every imported routine through fail-closed Qwen review without human review", async () => {
-    const [agents, extractor, workflow, prompt, packageJson, guide, plan] = await Promise.all([
+    const [agents, extractor, workflow, prompt, packageJson, guide, plan, vocabularies] = await Promise.all([
       readFile("AGENTS.md", "utf8"),
       readFile(".codex/agents/routine-extractor.toml", "utf8"),
       readFile("docs/content-workflow.md", "utf8"),
       readFile("docs/qwen-routine-review-prompt.md", "utf8"),
       readFile("package.json", "utf8"),
       readFile("docs/jtbd-published-routine-guide.html", "utf8"),
-      readFile("plans/gym-coach-mvp-plan.md", "utf8")
+      readFile("plans/gym-coach-mvp-plan.md", "utf8"),
+      readFile("content/vocabularies.json", "utf8")
     ]);
 
     expect(workflow).toContain("The extractor and Qwen never write files or hold publication authority");
@@ -164,7 +165,21 @@ describe("routine extractor agent contract", () => {
     expect(workflow).toContain("Unknown target sets or repetitions remain `null`");
     expect(prompt).toContain("A `null` target is supported absence");
     expect(prompt).toContain("An empty `goals` array is a supported absence");
-    expect(prompt).toContain("do not invent or infer a goal");
+    expect(prompt).toContain("states no training goal");
+    expect(prompt).toContain("no faithful match in the controlled goal vocabulary");
+    expect(prompt).toContain("source goal was present but unrepresentable");
+    expect(prompt).toContain("Reject an empty `goals` array");
+    expect(prompt).toContain("Reject a contradictory controlled value");
+    expect(extractor).toContain("source goal was present but unrepresentable");
+    expect(extractor).toContain("no faithful match in the controlled goal vocabulary");
+    expect(extractor).toContain("contradicts the source");
+    for (const goal of JSON.parse(vocabularies).goals) {
+      expect(prompt).toContain(`\`${goal}\``);
+    }
+    for (const contract of [agents, workflow]) {
+      expect(contract).toContain("stated but unrepresentable source goals remain `[]`");
+      expect(contract).toContain("`--result-format json-object`");
+    }
     expect(prompt).toContain('"reviewSchemaVersion": 2');
     expect(prompt).toContain("Omit exercise `order`");
     expect(prompt).not.toContain('"order": 1');

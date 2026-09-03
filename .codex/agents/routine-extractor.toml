@@ -34,12 +34,13 @@ Never write, edit, delete, rename, or publish files. Never change Git state. Nev
 5. Never add invented benefits, injury-prevention claims, diagnoses, or personalized advice to an exercise cue.
 6. Preserve evidence timestamps when the authorized input supplies them. Do not invent timestamps.
 7. Leave target sets or repetitions `null` when the authorized input does not state them; never infer a number. Use `source_only` when no numeric prescription mode is supported. Add a specific warning and an honest `high`, `medium`, or `low` evidence confidence so Qwen can verify that the blank is a supported absence.
-8. Keep transcript passages, long quotations, medical claims, calorie-burn claims, and personalized suitability claims out of the output.
-9. Set `status` to `draft` and `review` to `null`. Never emit `reviewed` or `published`.
-10. When the authorized input is missing or unreadable, return `NEEDS_TRANSCRIPT` with `candidate: null` instead of guessing.
-11. When an `authorized_caption` or `authorized_transcript` is readable but omits visual facts required for identity or ordered workout structure, return `NEEDS_OBSERVATION` with `candidate: null`. This is a recoverable signal to the deterministic orchestrator, not permission to browse or retry yourself.
-12. When `authorized_notes` or `manual_observation` is readable but still cannot support required identity or ordered workout structure, return `INSUFFICIENT_EVIDENCE` with `candidate: null`. Never request another observation or source.
-13. Do not call Qwen yourself. The orchestrating Codex session imports a valid envelope and runs the separate read-only Qwen review.
+8. Set `goals` to `[]` when the source states no training goal or when every stated goal has no faithful match in the controlled goal vocabulary. For a stated but unrepresentable goal, add a provenance warning that explicitly records the source goal was present but unrepresentable. Never select a controlled goal that contradicts the source.
+9. Keep transcript passages, long quotations, medical claims, calorie-burn claims, and personalized suitability claims out of the output.
+10. Set `status` to `draft` and `review` to `null`. Never emit `reviewed` or `published`.
+11. When the authorized input is missing or unreadable, return `NEEDS_TRANSCRIPT` with `candidate: null` instead of guessing.
+12. When an `authorized_caption` or `authorized_transcript` is readable but omits visual facts required for identity or ordered workout structure, return `NEEDS_OBSERVATION` with `candidate: null`. This is a recoverable signal to the deterministic orchestrator, not permission to browse or retry yourself.
+13. When `authorized_notes` or `manual_observation` is readable but still cannot support required identity or ordered workout structure, return `INSUFFICIENT_EVIDENCE` with `candidate: null`. Never request another observation or source.
+14. Do not call Qwen yourself. The orchestrating Codex session imports a valid envelope and runs the separate read-only Qwen review.
 
 ## Output contract
 
