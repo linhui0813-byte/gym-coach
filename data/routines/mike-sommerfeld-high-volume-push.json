@@ -1,0 +1,213 @@
+{
+  "blocks": [
+    {
+      "durationSeconds": null,
+      "exercises": [
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 908,
+            "startSeconds": 510
+          },
+          "name": "Standing cable fly",
+          "notes": "Stand between two cable columns holding one handle in each hand. Bring the arms forward and inward in a fly arc, then open them under control.",
+          "order": 1,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "medium",
+            "endSeconds": 1499,
+            "startSeconds": 981
+          },
+          "name": "Plate-loaded incline chest press",
+          "notes": "Sit against the inclined back support. Press the plate-loaded handles forward and upward from chest level, then lower them toward the upper chest.",
+          "order": 2,
+          "prescription": {
+            "mode": "reps",
+            "perSide": false,
+            "sets": 3,
+            "unit": "reps",
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 1949,
+            "startSeconds": 1502
+          },
+          "name": "Plate-loaded flat chest press",
+          "notes": "Sit against the upright-to-slightly-reclined support. Press the two plate-loaded handles forward from chest level, then return them toward the chest.",
+          "order": 3,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 2300,
+            "startSeconds": 2192
+          },
+          "name": "Dumbbell lateral raise",
+          "notes": "Stand with one dumbbell in each hand. Raise both arms outward to the sides, then lower the dumbbells toward the thighs.",
+          "order": 4,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 2569,
+            "startSeconds": 2348
+          },
+          "name": "Plate-loaded shoulder press",
+          "notes": "Sit with back support. Press the plate-loaded handles upward and forward from shoulder height, then lower them toward the shoulders.",
+          "order": 5,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 2950,
+            "startSeconds": 2580
+          },
+          "name": "Smith-machine JM press",
+          "notes": "Lie on a bench beneath the guided Smith-machine bar with a close grip. Bend the elbows to lower the bar toward the upper chest or lower face, then extend the elbows to press upward.",
+          "order": 6,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "medium",
+            "endSeconds": 3355,
+            "startSeconds": 3162
+          },
+          "name": "Single-arm cable triceps extension",
+          "notes": "Face the cable station and brace the non-working hand on an upright. Hold the attachment in the other hand, extend that elbow to move the hand downward, then bend the elbow to return. Work one arm at a time.",
+          "order": 7,
+          "prescription": {
+            "mode": "reps",
+            "perSide": true,
+            "sets": null,
+            "unit": "reps",
+            "value": 15
+          },
+          "restAfterSeconds": null
+        }
+      ],
+      "format": "other",
+      "formatConfig": {
+        "description": "Observed sequential push exercises with incomplete set and repetition prescriptions; no block repeat count or timed format is established.",
+        "kind": "other"
+      },
+      "name": "Push workout",
+      "order": 1,
+      "phase": "main",
+      "repeatCount": null,
+      "restBetweenRoundsSeconds": null
+    }
+  ],
+  "contentAuthority": {
+    "mode": "source_evidenced"
+  },
+  "difficulty": {
+    "basis": "reviewer_rubric",
+    "level": "intermediate",
+    "notes": "Provisional rubric classification based on seven weighted upper-body movements using machines, dumbbells and a guided bar; the source does not state a difficulty level."
+  },
+  "durationMinutes": null,
+  "equipment": [
+    "cable-machine",
+    "plate-loaded-machine",
+    "dumbbell",
+    "barbell",
+    "bench"
+  ],
+  "goals": [],
+  "id": "mike-sommerfeld-high-volume-push",
+  "muscleGroups": [
+    "chest",
+    "shoulders",
+    "triceps"
+  ],
+  "provenance": {
+    "extractedAt": "2026-09-05T03:02:24.500845Z",
+    "extractorVersion": "routine-extractor-v3",
+    "inputSha256": "7b617e655d3c3aaad34a7f99ab77d69dfcdc804d9e97c188558f4fd81213679b",
+    "inputType": "manual_observation",
+    "warnings": [
+      "The stated goal at 57:06 is body-fat loss, which is present but unrepresentable in the controlled goal vocabulary; goals is empty.",
+      "The performed order places dumbbell lateral raise before shoulder press, unlike the opening plan.",
+      "Exercises 1, 3, 4, 5 and 6 have no established set or repetition targets; source_only preserves these supported absences.",
+      "At 21:26-21:35, the incline press has three reported sets of 16, 15 and 15 repetitions at 60 kilograms; sets is 3 and the nonuniform repetition value remains null.",
+      "At 55:55, 15 repetitions are reported after the single-arm extension; this count does not establish a set total or a uniform target for every set.",
+      "Rest intervals, block repetitions and workout duration are not established; edited video duration is not workout duration.",
+      "Difficulty is a provisional reviewer-rubric classification from the observed exercise structure, not a source-stated level.",
+      "Exercise evidence windows are approximate as recorded in the observation."
+    ]
+  },
+  "review": {
+    "availabilityWarningAcknowledged": false,
+    "notes": "Qwen evidence review qwen-review-mtnsu9uo-73oc7g approved this draft against the authorized input.",
+    "reviewKind": "source_evidence",
+    "reviewedAt": "2026-09-05T03:09:23.695Z",
+    "reviewedBy": "Qwen through cc-suite",
+    "sourceMatch": "verified"
+  },
+  "schemaVersion": 3,
+  "source": {
+    "availability": "available",
+    "channelName": "Mike Sommerfeld",
+    "checkedAt": "2026-09-04",
+    "platform": "youtube",
+    "url": "https://www.youtube.com/watch?v=LbZ54158uSI",
+    "videoId": "LbZ54158uSI",
+    "videoTitle": "Muscle Growth and Fatloss at the same time? / High Volume Push Workout before Mr.Olympia 2026"
+  },
+  "status": "published",
+  "summary": "Seven upper-body exercises in observed order: cable fly, incline chest press, flat chest press, lateral raise, shoulder press, JM press and single-arm cable triceps extension.",
+  "title": "Mike Sommerfeld Push Workout",
+  "workoutType": "upper-body"
+}
