@@ -11,6 +11,7 @@ import {
 } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { stableJsonStringify, validateRoutine } from "./routine-data.mjs";
+import { captureTimestampMatchesEvidence } from "./capture-evidence.mjs";
 
 const TARGET = /^[1-9]\d*-[1-9]\d*$/;
 const HASH = /^[a-f0-9]{64}$/;
@@ -496,9 +497,7 @@ async function validateManifest({
     entry.sha256 !== sha256(candidateBytes) ||
     request.frame.sha256 !== entry.sha256 ||
     request.frame.reportedSeconds !== entry.reportedSeconds ||
-    typeof entry.reportedSeconds !== "number" ||
-    entry.reportedSeconds < entry.evidenceStartSeconds ||
-    entry.reportedSeconds > entry.evidenceEndSeconds
+    !captureTimestampMatchesEvidence(entry.reportedSeconds, entry.evidenceStartSeconds, entry.evidenceEndSeconds)
   ) {
     throw new Error("CAPTURED_FRAME_SEMANTIC_CORRECTION_FRAME_MISMATCH");
   }
@@ -1245,9 +1244,7 @@ export async function readPreparedCapturedFrameSemanticCorrection({
       `private-inputs/exercise-media-candidates/${candidate.id}/${audit.target}.png` ||
     !HASH.test(String(audit.frame.manifestSha256)) ||
     !HASH.test(String(audit.frame.sha256)) ||
-    typeof audit.frame.reportedSeconds !== "number" ||
-    audit.frame.reportedSeconds < audit.frame.evidenceStartSeconds ||
-    audit.frame.reportedSeconds > audit.frame.evidenceEndSeconds ||
+    !captureTimestampMatchesEvidence(audit.frame.reportedSeconds, audit.frame.evidenceStartSeconds, audit.frame.evidenceEndSeconds) ||
     !exactKeys(audit.original, [
       "inputPath",
       "inputSha256",

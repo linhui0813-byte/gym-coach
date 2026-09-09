@@ -512,6 +512,32 @@ async function acceptedCorrectionWorkspace() {
 }
 
 describe("captured-frame semantic correction", () => {
+  it("preserves a null end when a bound point frame opens a correction", async () => {
+    const fixture = await correctionWorkspace();
+    fixture.routine.blocks[0].exercises[0].evidence.endSeconds = null;
+    const draftBytes = stableJsonStringify(fixture.routine);
+    await writeFile(fixture.draftPath, draftBytes);
+    const review = JSON.parse(await readFile(fixture.reviewPath, "utf8"));
+    review.reviewedDraftSha256 = sha256(draftBytes);
+    const reviewBytes = stableJsonStringify(review);
+    await writeFile(fixture.reviewPath, reviewBytes);
+    const manifest = JSON.parse(await readFile(fixture.manifestPath, "utf8"));
+    manifest.draftSha256 = sha256(draftBytes);
+    manifest.reviewSha256 = sha256(reviewBytes);
+    Object.assign(manifest.entries[0], { evidenceEndSeconds: null, requestedSeconds: 10, reportedSeconds: 10.4 });
+    await writeFile(fixture.manifestPath, stableJsonStringify(manifest));
+    fixture.request.frame.reportedSeconds = 10.4;
+    const result = await prepareCapturedFrameSemanticCorrection({ ...fixture,
+      requestText: JSON.stringify(fixture.request), correctedAt: "2026-09-02T08:20:00.000Z" });
+    const candidate = JSON.parse(await readFile(fixture.draftPath, "utf8"));
+    expect(candidate.blocks[0].exercises[0].evidence.endSeconds).toBeNull();
+    await expect(acceptQwenReview({ rootDir: fixture.rootDir, draftPath: fixture.draftPath,
+      inputPath: join(fixture.rootDir, result.correctedInputRelativePath),
+      semanticCorrectionPath: join(fixture.rootDir, result.correctionRelativePath),
+      wrapperText: JSON.stringify(qwenWrapper(candidate)), reviewedAt: "2026-09-02T08:30:00.000Z"
+    })).resolves.toMatchObject({ draftRelativePath: `data/drafts/${VIDEO_ID}--${candidate.id}.json` });
+  });
+
   it("restores the original draft even when review-record rollback fails", async () => {
     const fixture = await correctionWorkspace();
     const draft = structuredClone(fixture.routine);

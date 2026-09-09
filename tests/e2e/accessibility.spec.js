@@ -47,6 +47,13 @@ test("empty and data-error states have no serious accessibility violations", asy
 
 test("routine detail remains accessible and readable at 390 CSS pixels", async ({ page }) => {
   const routine = routineFixture({ status: "published", id: "accessible-detail" });
+  // This fixture tests our page and iframe boundary, not YouTube's changing DOM.
+  await page.route(`https://www.youtube.com/embed/${routine.source.videoId}`, (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: '<!doctype html><html lang="en"><head><title>Source video fixture</title></head><body><main><h1>Source video fixture</h1></main></body></html>'
+    })
+  );
   routine.blocks[0].exercises[0].notes =
     "Stand tall with the dumbbell at your chest, then sit your hips down and back.";
   routine.blocks[0].exercises[0].evidence.startSeconds = 83;
@@ -72,5 +79,10 @@ test("routine detail remains accessible and readable at 390 CSS pixels", async (
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
   ).toBe(true);
+  const frame = page.locator("iframe");
+  await expect(frame).toHaveAttribute("src", `https://www.youtube.com/embed/${routine.source.videoId}`);
+  await expect(frame).toHaveAttribute("title", `YouTube video: ${routine.source.videoTitle}`);
+  await frame.scrollIntoViewIfNeeded();
+  await expect(page.frameLocator("iframe").getByRole("heading", { name: "Source video fixture" })).toBeVisible();
   await expectNoHighImpactViolations(page);
 });

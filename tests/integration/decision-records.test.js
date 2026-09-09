@@ -31,7 +31,9 @@ const supersededDecisionFiles = [
   "0015-publish-static-app-publicly-with-sites.md"
 ];
 const proposedDecisionFiles = [
-  "0005-capture-official-youtube-transcripts-with-ego-browser.md"
+  "0005-capture-official-youtube-transcripts-with-ego-browser.md",
+  "0026-capture-reviewed-point-timestamps.md",
+  "0027-use-grok-for-new-evidence-reviews.md"
 ];
 const expectedDecisionFiles = [
   ...acceptedDecisionFiles,

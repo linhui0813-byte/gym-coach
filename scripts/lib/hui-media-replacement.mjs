@@ -11,6 +11,7 @@ import {
 } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { stableJsonStringify } from "./routine-data.mjs";
+import { verifyAdditionalCapture } from "./additional-capture.mjs";
 
 const AUTHORIZATION_REF = /^[A-Za-z0-9][A-Za-z0-9:._/-]{0,199}$/;
 const TARGET = /^[1-9]\d*-[1-9]\d*$/;
@@ -105,13 +106,16 @@ function normalizedEntry(entry) {
   };
 }
 
-function parseManifest(bytes) {
+async function parseManifest(rootDir, bytes) {
   let manifest;
   try {
     manifest = JSON.parse(bytes);
   } catch {
     throw new Error("HUI_MEDIA_REPLACEMENT_MANIFEST_INVALID");
   }
+  const completedAdditionalCapture = manifest?.additionalCapture
+    ? await verifyAdditionalCapture(rootDir, manifest)
+    : false;
   const correction = manifest?.semanticCorrection;
   const completedCorrectionValid = manifest?.captureManifestVersion !== 4 || (
     correction?.schemaVersion === 1 &&
@@ -172,7 +176,7 @@ function parseManifest(bytes) {
     manifest.invocationCount > (
       manifest.captureManifestVersion === 6 ? 2 :
       manifest.captureManifestVersion === 5 ? 5 :
-        manifest.captureManifestVersion === 4 ? 4 : 3
+        manifest.captureManifestVersion === 4 ? 4 : completedAdditionalCapture ? 6 : 3
     ) ||
     !Array.isArray(manifest.entries) ||
     manifest.entries.length < 1
@@ -408,7 +412,7 @@ export async function replaceHuiSuppliedCandidates({
   }
 
   const manifestBytes = await readFile(resolvedManifestPath);
-  const manifest = parseManifest(manifestBytes);
+  const manifest = await parseManifest(resolvedRoot, manifestBytes);
   await validateCompletedSemanticCorrection(resolvedRoot, manifest);
   await validatePreviewAmendment(resolvedRoot, manifest);
   await validateLeadingExerciseAmendment(resolvedRoot, manifest);

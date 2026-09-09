@@ -1,0 +1,324 @@
+{
+  "blocks": [
+    {
+      "durationSeconds": null,
+      "exercises": [
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": null,
+            "startSeconds": 285
+          },
+          "name": "Standing dumbbell front raise",
+          "notes": "Stand holding dumbbells and raise them in front of your torso.",
+          "order": 1,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": null,
+            "startSeconds": 299
+          },
+          "name": "Standing dumbbell lateral raise",
+          "notes": "Stand with a dumbbell in each hand and raise both arms out to your sides.",
+          "order": 2,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [
+            "Bent-over dumbbell reverse fly"
+          ],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 339,
+            "startSeconds": 325
+          },
+          "name": "Bent-over dumbbell rear-delt raise",
+          "notes": "Stand with knees bent and your torso hinged forward. Raise both dumbbells outward with slightly bent elbows.",
+          "order": 3,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        }
+      ],
+      "format": "other",
+      "formatConfig": {
+        "description": "Three dumbbell warmup movements in demonstrated order. Target sets, repetitions, and timed rest are not stated.",
+        "kind": "other"
+      },
+      "name": "Shoulder warmup",
+      "order": 1,
+      "phase": "warmup",
+      "repeatCount": null,
+      "restBetweenRoundsSeconds": null
+    },
+    {
+      "durationSeconds": null,
+      "exercises": [
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 457,
+            "startSeconds": 397
+          },
+          "name": "Seated plate-loaded machine shoulder press",
+          "notes": "Sit with your back supported and press the machine's two separate handles overhead.",
+          "order": 1,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 578,
+            "startSeconds": 518
+          },
+          "name": "Seated dumbbell shoulder press",
+          "notes": "Sit against a steeply inclined bench with your back supported. Hold a dumbbell beside each shoulder with palms forward and press both overhead.",
+          "order": 2,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 977,
+            "startSeconds": 727
+          },
+          "name": "Standing dumbbell lateral raise",
+          "notes": "Stand and lift both dumbbells outward with slightly bent elbows. Keep your chest up, avoid swinging, and lower the weights under control.",
+          "order": 3,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 1100,
+            "startSeconds": 1053
+          },
+          "name": "Standing single-arm machine front raise",
+          "notes": "Stand beside the machine and hold it with your free hand. With an overhand grip and slightly bent elbow, raise the handle forward from near your thigh to about shoulder height, then lower under control. Repeat on the other side.",
+          "order": 4,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": true,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 1256,
+            "startSeconds": 1130
+          },
+          "name": "Upright seated machine biceps curl",
+          "notes": "Sit against the nearly upright backrest with your upper arms beside your torso. Bend both elbows to curl the machine's separate handles upward.",
+          "order": 5,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 1342,
+            "startSeconds": 1286
+          },
+          "name": "Seated single-arm arm-supported machine curl",
+          "notes": "Sit with your upper arms supported in front of your torso. Bend one elbow to curl its handle and lower slowly. Repeat on the other side.",
+          "order": 6,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": true,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 1575,
+            "startSeconds": 1421
+          },
+          "name": "Chest-supported EZ-bar spider curl",
+          "notes": "Lie chest-down against an inclined bench with your feet on the floor and upper arms hanging below your shoulders. Use an underhand grip to curl the EZ-bar upward, then lower it.",
+          "order": 7,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 1633,
+            "startSeconds": 1602
+          },
+          "name": "Standing dumbbell hammer curl",
+          "notes": "Stand holding dumbbells with a neutral, thumbs-up grip. Bend one elbow while the other arm remains down, then repeat on the other side.",
+          "order": 8,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": true,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": 1682,
+            "startSeconds": 1652
+          },
+          "name": "Standing EZ-bar reverse curl",
+          "notes": "Stand upright with a wide overhand grip on the EZ-bar. Bend both elbows to curl the bar, then lower under control.",
+          "order": 9,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        }
+      ],
+      "format": "other",
+      "formatConfig": {
+        "description": "Ordered working exercises. Lateral raises use increasing weight with 20 repetitions initially and 6-8 on the final set. Intermediate targets, total sets, other repetition targets, and timed rests are not established.",
+        "kind": "other"
+      },
+      "name": "Shoulders and arms working exercises",
+      "order": 2,
+      "phase": "main",
+      "repeatCount": null,
+      "restBetweenRoundsSeconds": null
+    }
+  ],
+  "contentAuthority": {
+    "mode": "source_evidenced"
+  },
+  "difficulty": {
+    "basis": "reviewer_rubric",
+    "level": "intermediate",
+    "notes": "Reviewer assessment based on multiple machine and free-weight setups, unilateral movements, and an increasing-weight sequence. The source does not state a difficulty label."
+  },
+  "durationMinutes": null,
+  "equipment": [
+    "dumbbell",
+    "bench",
+    "plate-loaded-machine",
+    "barbell"
+  ],
+  "goals": [],
+  "id": "chris-bumstead-shoulders-and-arms-donut-pump",
+  "muscleGroups": [
+    "shoulders",
+    "biceps"
+  ],
+  "provenance": {
+    "extractedAt": "2026-09-08T10:15:38Z",
+    "extractorVersion": "routine-extractor-v3",
+    "inputSha256": "02d8a99d6afadfedad4bb2b49a596aee634e16040729abb97f8eefd92136ccfc",
+    "inputType": "manual_observation",
+    "warnings": [
+      "The authorized observation establishes exercise identities and order with high confidence, but does not state target sets or timed rests; those fields remain null.",
+      "Except for the working lateral-raise progression, target repetitions are not stated. Visible repetitions and coaching countdowns are not treated as target prescriptions.",
+      "Working lateral raises explicitly start at 20 repetitions and finish at 6-8 with increasing weight. No single uniform target is supported; source_only preserves null numeric fields while the block description retains both stated targets.",
+      "Intermediate lateral-raise targets and the total number of sets are not established. The background mention of a normal 10-12-repetition weight is not this sequence's prescription.",
+      "No prescribed workout duration is established; video length includes conversations and rest, so duration fields remain null.",
+      "The observation establishes no explicit controlled training goal; goals remain empty. Difficulty is a reviewer assessment, not a source-stated label.",
+      "A stretched curl is retrospectively mentioned but has no established demonstration timestamp or sequence position in the observation; no additional exercise is inferred.",
+      "Fractional observation timestamps are represented by their containing whole seconds. The first two warmup movements have no established end timestamp, so their evidence end remains null.",
+      "The reverse-curl discussion mentions a drop set and partial repetitions without a complete load schedule, set count, or repetition target; none is invented."
+    ]
+  },
+  "review": {
+    "availabilityWarningAcknowledged": false,
+    "notes": "Qwen evidence review qwen-review-mtsip44c-5w49xy approved this draft against the authorized input.",
+    "reviewKind": "source_evidence",
+    "reviewedAt": "2026-09-08T10:23:16.830Z",
+    "reviewedBy": "Qwen through cc-suite",
+    "sourceMatch": "verified"
+  },
+  "schemaVersion": 3,
+  "source": {
+    "availability": "available",
+    "channelName": "Chris Bumstead",
+    "checkedAt": "2026-09-08",
+    "platform": "youtube",
+    "url": "https://www.youtube.com/watch?v=_seFilL9FtA",
+    "videoId": "_seFilL9FtA",
+    "videoTitle": "Shoulders and Arms Donut Pump"
+  },
+  "status": "published",
+  "summary": "Three dumbbell shoulder warmup movements followed by machine and dumbbell presses, shoulder raises, and five curl variations, in their observed demonstration order.",
+  "title": "Chris Bumstead Shoulders and Arms",
+  "workoutType": "upper-body"
+}

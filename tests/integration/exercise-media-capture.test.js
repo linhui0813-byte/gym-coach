@@ -1,3 +1,4 @@
+import { preparePrepublishPreview } from "../../scripts/lib/prepublish-preview.mjs";
 import { createHash } from "node:crypto";
 import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -168,8 +169,43 @@ describe("automatic exercise-media candidate capture", () => {
     mixed.blocks[0].exercises.push({ ...structuredClone(base), order: 2, evidence: null });
     expect(deriveCaptureTargets(mixed).map(({ target }) => target)).toEqual(["1-1"]);
 
-    mixed.blocks[0].exercises[0].evidence = { ...base.evidence, endSeconds: null };
+    mixed.blocks[0].exercises[0].evidence = null;
     expect(() => deriveCaptureTargets(mixed)).toThrow("EXERCISE_MEDIA_CAPTURE_NO_TARGETS");
+  });
+
+  it("captures a reviewed point in its containing second without inventing an evidence end", async () => {
+    const { rootDir, inputPath, draftPath, reviewPath, routine } = await reviewedCaptureWorkspace({ exercises: 1 });
+    routine.blocks[0].exercises[0].evidence.endSeconds = null;
+    const draftBytes = `${JSON.stringify(routine, null, 2)}\n`;
+    await writeFile(draftPath, draftBytes);
+    const review = JSON.parse(await readFile(reviewPath, "utf8"));
+    review.reviewedDraftSha256 = createHash("sha256").update(draftBytes).digest("hex");
+    await writeFile(reviewPath, JSON.stringify(review));
+    const options = { rootDir, inputPath, draftPath, reviewPath, permissionConfirmed: true,
+      authorizationRef: "point-capture:fixture", captureFrame: async (target) => ({
+        ...successfulFrame(target), reportedSeconds: target.requestedSeconds + 0.4
+      }) };
+
+    expect(deriveCaptureTargets(routine)).toEqual([
+      expect.objectContaining({ requestedSeconds: 10, evidenceStartSeconds: 10, evidenceEndSeconds: null })
+    ]);
+    expect(() => deriveCaptureTargets(routine, { "1-1": 11 }))
+      .toThrow("EXERCISE_MEDIA_CAPTURE_OVERRIDE_OUTSIDE_EVIDENCE: 1-1");
+    const result = await captureExerciseMediaCandidates(options);
+    const manifest = JSON.parse(await readFile(join(rootDir, result.manifestRelativePath), "utf8"));
+    expect(manifest.entries[0]).toMatchObject({ evidenceEndSeconds: null, requestedSeconds: 10, reportedSeconds: 10.4 });
+    expect(await readFile(draftPath, "utf8")).toBe(draftBytes);
+    await expect(captureExerciseMediaCandidates({ ...options, replaceTargets: ["1-1"],
+      captureFrame: async (target) => ({ ...successfulFrame(target), reportedSeconds: 11 })
+    })).rejects.toThrow("EXERCISE_MEDIA_CAPTURE_TIMESTAMP_OUTSIDE_EVIDENCE");
+  });
+
+  it("preserves native wide-source dimensions inside the letterboxed capture", async () => {
+    const { rootDir } = await captureWorkspace({ exercises: 1 });
+    const result = await captureExerciseMediaCandidates({ ...captureOptions(rootDir),
+      captureFrame: async target => ({ ...successfulFrame(target), decodedVideoHeight: 1012 }) });
+    const manifest = JSON.parse(await readFile(join(rootDir, result.manifestRelativePath), "utf8"));
+    expect(manifest.entries[0]).toMatchObject({ width: 1920, height: 1080, decodedVideoWidth: 1920, decodedVideoHeight: 1012 });
   });
 
   it("writes exact candidate bytes and a hash-bound manifest", async () => {
@@ -185,7 +221,7 @@ describe("automatic exercise-media candidate capture", () => {
       videoId: VIDEO_ID,
       authorizationRef: "chat-media-capture:fixture",
       capturedAt: "2026-08-23T13:30:00.000Z",
-      captureVersion: "exercise-media-capture-v3"
+      captureVersion: "exercise-media-capture-v4"
     });
     expect(manifest.entries.map(({ target }) => target)).toEqual(["1-1", "1-2"]);
     for (const entry of manifest.entries) {
@@ -246,6 +282,125 @@ describe("automatic exercise-media candidate capture", () => {
     expect(secondManifest.invocationCount).toBe(2);
     expect(await readFile(join(rootDir, secondManifest.entries[1].candidatePath))).toEqual(preservedBytes);
     expect(secondManifest.entries[0].sha256).not.toBe(firstManifest.entries[0].sha256);
+  });
+
+  it("recaptures a named failed target from the same reviewed manifest without resetting the count", async () => {
+    const fixture = await reviewedCaptureWorkspace({ exercises: 1 });
+    const options = { ...fixture, permissionConfirmed: true, authorizationRef: "failed-capture:fixture" };
+    await expect(captureExerciseMediaCandidates({ ...options,
+      captureFrame: async () => { throw new Error("resolution unavailable"); }
+    })).rejects.toThrow("EXERCISE_MEDIA_CAPTURE_PARTIAL");
+    const result = await captureExerciseMediaCandidates({ ...options, replaceTargets: ["1-1"],
+      captureFrame: async (target) => successfulFrame(target)
+    });
+    const manifest = JSON.parse(await readFile(join(fixture.rootDir, result.manifestRelativePath), "utf8"));
+    expect(manifest.invocationCount).toBe(2);
+    expect(manifest.entries.map(({ target }) => target)).toEqual(["1-1"]);
+  });
+
+  it.each([false, true])("consumes one explicitly authorized fourth attempt even when failure is %s", async (fails) => {
+    const fixture = await reviewedCaptureWorkspace({ exercises: 1 });
+    const options = { ...fixture, permissionConfirmed: true, authorizationRef: "additional-capture:fixture",
+      captureFrame: async () => { throw new Error("old resolution failure"); } };
+    for (let i = 0; i < 3; i++) await expect(captureExerciseMediaCandidates(options)).rejects.toThrow("EXERCISE_MEDIA_CAPTURE_PARTIAL");
+    const manifestPath = join(fixture.rootDir, "private-inputs/exercise-media-candidates", fixture.routine.id, "manifest.json");
+    const before = await readFile(manifestPath);
+    const authorization = { schemaVersion: 1, approvedBy: "Hui", videoId: VIDEO_ID, routineId: fixture.routine.id,
+      previousManifestSha256: createHash("sha256").update(before).digest("hex"), previousInvocationCount: 3,
+      authorizationRef: options.authorizationRef };
+    await expect(captureExerciseMediaCandidates({ ...options, additionalCaptureAuthorization: { ...authorization, previousManifestSha256: "0".repeat(64) } }))
+      .rejects.toThrow("EXERCISE_MEDIA_CAPTURE_ADDITIONAL_AUTHORIZATION_INVALID");
+    expect(await readFile(manifestPath)).toEqual(before);
+    const capture = captureExerciseMediaCandidates({ ...options, additionalCaptureAuthorization: authorization,
+      captureFrame: async target => {
+        const reserved = JSON.parse(await readFile(manifestPath));
+        expect(reserved.invocationCount).toBe(4);
+        expect(reserved.additionalCapture.status).toBe("started");
+        if (fails) throw new Error("new capture failure");
+        return successfulFrame(target);
+      } });
+    if (fails) await expect(capture).rejects.toThrow("EXERCISE_MEDIA_CAPTURE_PARTIAL");
+    else expect((await capture).captured).toBe(1);
+    const after = JSON.parse(await readFile(manifestPath));
+    expect(after.invocationCount).toBe(4);
+    expect(after.additionalCapture.status).toBe(fails ? "failed" : "completed");
+    const audit = JSON.parse(await readFile(join(fixture.rootDir, after.additionalCapture.auditPath)));
+    expect(Buffer.from(audit.previousManifestText)).toEqual(before);
+    expect(audit.authorization).toEqual(authorization);
+    await expect(captureExerciseMediaCandidates({ ...options, additionalCaptureAuthorization: authorization }))
+      .rejects.toThrow("EXERCISE_MEDIA_CAPTURE_ADDITIONAL_AUTHORIZATION_INVALID");
+    expect(JSON.parse(await readFile(manifestPath)).invocationCount).toBe(4);
+  });
+
+  it("preserves the failed fourth attempt when Hui separately authorizes a fifth capture", async () => {
+    const fixture = await reviewedCaptureWorkspace({ exercises: 1 });
+    const options = { ...fixture, permissionConfirmed: true, authorizationRef: "additional-capture:fourth",
+      captureFrame: async () => { throw new Error("screenshot timeout"); } };
+    for (let i = 0; i < 3; i++) await expect(captureExerciseMediaCandidates(options)).rejects.toThrow("PARTIAL");
+    const manifestPath = join(fixture.rootDir, "private-inputs/exercise-media-candidates", fixture.routine.id, "manifest.json");
+    const authorize = async (count, authorizationRef) => ({ schemaVersion: 1, approvedBy: "Hui", videoId: VIDEO_ID, routineId: fixture.routine.id,
+      previousManifestSha256: createHash("sha256").update(await readFile(manifestPath)).digest("hex"), previousInvocationCount: count, authorizationRef });
+    const fourth = await authorize(3, options.authorizationRef);
+    await expect(captureExerciseMediaCandidates({ ...options, additionalCaptureAuthorization: fourth })).rejects.toThrow("PARTIAL");
+    const failedFourthBytes = await readFile(manifestPath);
+    const fourthAuditPath = join(fixture.rootDir, JSON.parse(failedFourthBytes).additionalCapture.auditPath);
+    const fourthAuditBytes = await readFile(fourthAuditPath);
+    const authorizationRef = "additional-capture:fifth";
+    const fifth = await authorize(4, authorizationRef);
+    const result = await captureExerciseMediaCandidates({ ...options, authorizationRef, additionalCaptureAuthorization: fifth,
+      captureFrame: async target => {
+        expect(JSON.parse(await readFile(manifestPath))).toMatchObject({ invocationCount: 5, additionalCapture: { invocation: 5, status: "started" } });
+        return successfulFrame(target);
+      } });
+    expect(result.captured).toBe(1);
+    const completed = JSON.parse(await readFile(manifestPath));
+    const fifthAudit = JSON.parse(await readFile(join(fixture.rootDir, completed.additionalCapture.auditPath)));
+    expect(Buffer.from(fifthAudit.previousManifestText)).toEqual(failedFourthBytes);
+    expect(await readFile(fourthAuditPath)).toEqual(fourthAuditBytes);
+    expect((await preparePrepublishPreview({ ...fixture, projectRoot: process.cwd(), candidateManifestPath: manifestPath })).imageCount).toBe(1);
+    await expect(captureExerciseMediaCandidates({ ...options, authorizationRef, additionalCaptureAuthorization: fifth })).rejects.toThrow("ADDITIONAL_AUTHORIZATION_INVALID");
+    await expect(captureExerciseMediaCandidates({ ...options, authorizationRef, additionalCaptureAuthorization: await authorize(5, authorizationRef) })).rejects.toThrow("ADDITIONAL_AUTHORIZATION_INVALID");
+    const originalCandidate = await readFile(join(fixture.rootDir, completed.entries[0].candidatePath));
+    const correctiveRef = "additional-capture:cover-correction";
+    const corrective = { ...await authorize(5, correctiveRef), reason: "player_cover_overlay" };
+    const corrected = await captureExerciseMediaCandidates({ ...options, authorizationRef: correctiveRef,
+      additionalCaptureAuthorization: corrective, replaceTargets: ["1-1"], captureFrame: async target => successfulFrame(target, "activated") });
+    expect(corrected.captured).toBe(1);
+    expect(await readFile(join(fixture.rootDir, "private-inputs/additional-captures", fixture.routine.id, "invocation-6-candidates/1-1.png"))).toEqual(originalCandidate);
+    expect(JSON.parse(await readFile(manifestPath)).invocationCount).toBe(6);
+    expect((await preparePrepublishPreview({ ...fixture, projectRoot: process.cwd(), candidateManifestPath: manifestPath })).imageCount).toBe(1);
+    await expect(captureExerciseMediaCandidates({ ...options, authorizationRef: correctiveRef,
+      additionalCaptureAuthorization: { ...await authorize(6, correctiveRef), reason: "player_cover_overlay" } })).rejects.toThrow("ADDITIONAL_AUTHORIZATION_INVALID");
+
+    const beforeReplacement = await readFile(manifestPath);
+    const capturedManifest = JSON.parse(beforeReplacement);
+    const suppliedPath = join(fixture.rootDir, "hui-supplied.png");
+    const suppliedBytes = Buffer.alloc(24);
+    PNG_SIGNATURE.copy(suppliedBytes);
+    suppliedBytes.writeUInt32BE(13, 8);
+    suppliedBytes.write("IHDR", 12);
+    suppliedBytes.writeUInt32BE(663, 16);
+    suppliedBytes.writeUInt32BE(569, 20);
+    await writeFile(suppliedPath, suppliedBytes);
+    const { replaceHuiSuppliedCandidates } = await import("../../scripts/lib/hui-media-replacement.mjs");
+    const replacementOptions = { rootDir: fixture.rootDir, manifestPath,
+      replacements: [{ target: "1-1", sourcePath: suppliedPath }], authorizationRef: "hui-supplied:after-six-captures" };
+    const replaced = await replaceHuiSuppliedCandidates(replacementOptions);
+    const suppliedManifestBytes = await readFile(manifestPath);
+    const suppliedManifest = JSON.parse(suppliedManifestBytes);
+    expect(suppliedManifest).toMatchObject({ captureManifestVersion: 3, invocationCount: 6,
+      additionalCapture: capturedManifest.additionalCapture });
+    expect(await readFile(join(fixture.rootDir, replaced.rollbackRelativePath, "manifest.json"))).toEqual(beforeReplacement);
+    expect(await readFile(join(fixture.rootDir, suppliedManifest.entries[0].candidatePath))).toEqual(suppliedBytes);
+    const preview = await preparePrepublishPreview({ ...fixture, projectRoot: process.cwd(), candidateManifestPath: manifestPath });
+    expect(await readFile(join(fixture.rootDir, preview.siteRelativePath, "media/exercises", fixture.routine.id, "1-1.png"))).toEqual(suppliedBytes);
+    expect(await readFile(fourthAuditPath)).toEqual(fourthAuditBytes);
+    const { chmod } = await import("node:fs/promises");
+    await chmod(fourthAuditPath, 0o600);
+    await writeFile(fourthAuditPath, Buffer.concat([fourthAuditBytes, Buffer.from(" ")]));
+    await expect(replaceHuiSuppliedCandidates(replacementOptions)).rejects.toThrow("ADDITIONAL_AUTHORIZATION_INVALID");
+    expect(await readFile(manifestPath)).toEqual(suppliedManifestBytes);
+    await expect(preparePrepublishPreview({ ...fixture, projectRoot: process.cwd(), candidateManifestPath: manifestPath })).rejects.toThrow("ADDITIONAL_AUTHORIZATION_INVALID");
   });
 
   it("rejects a fourth reviewed-draft capture before calling the frame boundary", async () => {

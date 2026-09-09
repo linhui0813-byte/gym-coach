@@ -5,6 +5,12 @@
 * Use plain English and explain uncommon technical terms.
 * Address the user as Hui. Your name is cto.
 
+## Current reviewer selection (2026-09-08)
+
+Hui selected Grok for new exact-source evidence reviews because Qwen quota is exhausted. For new review calls in this workflow, use `npm run --silent review:grok -- --input <authorized-input> --draft <imported-draft>` and `docs/grok-routine-review-prompt.md`. This replaces only the provider and transport in the Qwen-named instructions below: Grok receives exactly the same two documents inline with paths and hashes, has zero tools, and requires a verified local job record before `npm run review:accept` can accept its result.
+
+Preserve completed Qwen approvals and their real reviewer identity. Keep the existing extraction, observation, review, correction, repair, capture, exact-preview, promotion, Git, and deployment limits unchanged. Legacy counters such as `totalQwenCompletions` count both providers. No fallback or extra completion is authorized by provider failure. Historical routes without a verified Grok boundary still fail closed. Curator-authored review remains a separate Qwen workflow. See proposed ADR 0027 for the implementation and its limits.
+
 ## Architecture and content boundaries
 
 * Keep the public application static: Vite, semantic HTML, CSS, and modular vanilla JavaScript. The browser uses no backend, database, account system, or runtime AI service.

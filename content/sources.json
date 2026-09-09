@@ -3,6 +3,16 @@
   "sources": [
     {
       "allowMultipleRoutines": false,
+      "approvedAt": "2026-09-08",
+      "approvedBy": "Hui",
+      "canonicalUrl": "https://www.youtube.com/watch?v=_seFilL9FtA",
+      "evidenceRef": "publication-20260908-7fe80c42",
+      "platform": "youtube",
+      "status": "approved",
+      "videoId": "_seFilL9FtA"
+    },
+    {
+      "allowMultipleRoutines": false,
       "approvedAt": "2026-08-25",
       "approvedBy": "Hui",
       "canonicalUrl": "https://www.youtube.com/watch?v=2uLY1TJ1W7k",

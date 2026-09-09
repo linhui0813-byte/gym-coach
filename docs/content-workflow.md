@@ -4,6 +4,14 @@ Published routines pass four separate boundaries: authorized source input, deter
 
 For one exact YouTube workout, `$publish-routine <one exact YouTube URL>` is the recommended orchestrator. Hui's explicit request authorizes one complete local publication run with one designated production-preview checkpoint for Hui. That preview is the only planned Hui checkpoint; every other safe in-scope recovery continues automatically. The manual commands remain the recovery and audit interface, and the skill does not replace them.
 
+Before source registration, apply the skill's [worktree preservation check](../.agents/skills/publish-routine/SKILL.md#2-establish-authority-and-preflight). Identify the files and shared-registry entries this run may change, preserve existing edits, and continue automatically when unrelated work remains intact. Unrelated uncommitted changes do not require a clean worktree or another Hui confirmation. Stop only for a concrete write conflict, unclear ownership of content that must change, or a failed required gate after its eligible bounded recovery. All evidence, preview, Git, and deployment boundaries still apply.
+
+## Current reviewer selection (2026-09-08)
+
+Hui selected Grok for new exact-source evidence reviews because Qwen quota is exhausted. For new review calls in this workflow, use `npm run --silent review:grok -- --input <authorized-input> --draft <imported-draft>` and `docs/grok-routine-review-prompt.md`. This replaces only the provider and transport in the Qwen-named instructions below: Grok receives exactly the same two documents inline with paths and hashes, has zero tools, and requires a verified local job record before `npm run review:accept` can accept its result.
+
+Preserve completed Qwen approvals and their real reviewer identity. Keep the existing extraction, observation, review, correction, repair, capture, exact-preview, promotion, Git, and deployment limits unchanged. Legacy counters such as `totalQwenCompletions` count both providers. No fallback or extra completion is authorized by provider failure. Historical routes without a verified Grok boundary still fail closed. Curator-authored review remains a separate Qwen workflow. See proposed ADR 0027 for the implementation and its limits.
+
 ## 1. Register source authorization
 Hui's explicit instruction to publish one exact source is sufficient for this registry decision. Record the canonical identity, `status: approved`, Hui, the date, and an opaque evidence reference. No `approvalBasis` field is required. Extraction or Qwen review alone does not supply this instruction.
 

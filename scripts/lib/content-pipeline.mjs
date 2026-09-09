@@ -24,6 +24,10 @@ import { readPreparedRejectedPreviewLeadingExerciseAmendment } from "./rejected-
 import { verifyApprovedPrepublishPreview } from "./prepublish-preview.mjs";
 import { parseYouTubeUrl } from "./youtube-evidence.mjs";
 
+import { validateGrokWrapper, verifyGrokReviewJobs } from "./grok-review.mjs";
+
+const REVIEWERS = { qwen: ["Qwen through cc-suite", "qwen-through-cc-suite"], grok: ["Grok through local runner", "grok-through-local-runner"] };
+
 const QWEN_CHECK_NAMES = [
   "sourceIdentity",
   "routineMetadata",
@@ -60,6 +64,8 @@ function validateCompletedQwenWrapper(
   wrapper,
   { inputTarget, draftTarget, promptOnly = false }
 ) {
+  if (wrapper?.provider === "grok") return validateGrokWrapper(wrapper, { inputTarget, draftTarget, promptOnly });
+  if (wrapper?.provider !== undefined && wrapper.provider !== "qwen") throw new Error("REVIEW_PROVIDER_INVALID");
   if (wrapper?.status !== "completed") {
     throw new Error("QWEN_REVIEW_INVALID: cc-suite job status must be completed");
   }
@@ -414,6 +420,7 @@ function parseContractRepairEnvelope(
 
   return {
     jobId: evidenceWrapper.jobId,
+    provider: evidenceWrapper.provider ?? "qwen",
     result: repairedResult,
     contractRepair: {
       schemaVersion: 1,
@@ -433,7 +440,7 @@ function parseQwenReviewWrapper(wrapperText, { inputTarget, draftTarget, exercis
 
   const result = parseJsonDocument(wrapper.rawOutput, "QWEN_REVIEW_INVALID");
   validateStrictQwenResult(result, exercises);
-  return { jobId: wrapper.jobId, result, contractRepair: null };
+  return { jobId: wrapper.jobId, provider: wrapper.provider ?? "qwen", result, contractRepair: null };
 }
 
 function storedQwenReviewIsValid(
@@ -481,7 +488,7 @@ function storedQwenReviewIsValid(
   if (
     !exactKeys(reviewRecord, expectedKeys) ||
     ![1, 2].includes(reviewRecord.reviewSchemaVersion) ||
-    reviewRecord.reviewer !== "qwen-through-cc-suite" ||
+    !Object.values(REVIEWERS).some(([, key]) => reviewRecord.reviewer === key) ||
     reviewRecord.verdict !== "approve" ||
     typeof reviewRecord.jobId !== "string" ||
     reviewRecord.jobId.length === 0 ||
@@ -1210,6 +1217,11 @@ export async function acceptQwenReview({
   const resolvedRoot = await realpath(rootDir);
   const inputTarget = workspaceRelativePath(resolvedRoot, confinedInput);
   const draftTarget = workspaceRelativePath(resolvedRoot, confinedDraft);
+  await verifyGrokReviewJobs(resolvedRoot, parseJsonDocument(wrapperText, "REVIEW_INVALID"), {
+    inputTarget, draftTarget, inputSha256, draftSha256: sha256(extractedDraftBytes)
+  });
+  if (goalCorrectionWrapperText) await verifyGrokReviewJobs(resolvedRoot,
+    parseJsonDocument(goalCorrectionWrapperText, "REVIEW_INVALID"), { inputTarget, draftTarget, inputSha256 });
   const isCorrectionInput = inputTarget.startsWith(
     "private-inputs/captured-frame-semantic-corrections/"
   );
@@ -1279,7 +1291,7 @@ export async function acceptQwenReview({
   if ((correction || previewAmendment || leadingExerciseAmendment) && goalCorrection) {
     throw new Error("QWEN_REVIEW_CORRECTION_CONFLICT");
   }
-  const { jobId, result, contractRepair } = parseQwenReviewWrapper(wrapperText, {
+  const { jobId, provider, result, contractRepair } = parseQwenReviewWrapper(wrapperText, {
     inputTarget,
     draftTarget,
     exercises
@@ -1332,13 +1344,13 @@ export async function acceptQwenReview({
   const reviewed = structuredClone(candidate);
   reviewed.status = "reviewed";
   reviewed.review = {
-    reviewedBy: "Qwen through cc-suite",
+    reviewedBy: REVIEWERS[provider][0],
     reviewedAt,
     reviewKind: "source_evidence",
     sourceMatch: "verified",
     availabilityWarningAcknowledged:
       reviewed.source.availability === "embedding_disabled",
-    notes: `Qwen evidence review ${jobId} approved this draft against the authorized input.`
+    notes: `${provider === "grok" ? "Grok" : "Qwen"} evidence review ${jobId} approved this draft against the authorized input.`
   };
   validateRoutine(reviewed);
 
@@ -1346,7 +1358,7 @@ export async function acceptQwenReview({
   const reviewRecord = {
     reviewSchemaVersion: result.reviewSchemaVersion,
     jobId,
-    reviewer: "qwen-through-cc-suite",
+    reviewer: REVIEWERS[provider][1],
     verdict: "approve",
     reviewedAt,
     routineId: reviewed.id,
@@ -1509,12 +1521,12 @@ export async function promoteRoutine({
       inputTarget: workspaceRelativePath(resolvedRoot, confinedInput),
       draftTarget: workspaceRelativePath(resolvedRoot, confinedDraft)
     }) ||
-    reviewed.review?.reviewedBy !== "Qwen through cc-suite" ||
+    reviewed.review?.reviewedBy !== Object.values(REVIEWERS).find(([, key]) => key === reviewRecord.reviewer)?.[0] ||
     typeof reviewed.review.notes !== "string" ||
     !reviewed.review.notes.includes(reviewRecord.jobId)
   ) {
     throw new Error(
-      "PROMOTION_BLOCKED: draft must match its completed Qwen approval record"
+      "PROMOTION_BLOCKED: draft must match its completed evidence approval record"
     );
   }
 

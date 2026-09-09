@@ -192,15 +192,13 @@ describe("publish-routine skill contract", () => {
     expect(skill).not.toContain("Use `BLOCKED` for `NEEDS_TRANSCRIPT`");
   });
 
-  it("runs publication in place and fails closed on unsafe worktree state", async () => {
+  it("runs publication in place and keeps Git isolation separately authorized", async () => {
     const skill = await readFile(".agents/skills/publish-routine/SKILL.md", "utf8");
 
     expect(skill).toContain("Do not create, switch, or delete a branch or worktree");
     expect(skill).toContain("including `main`");
     expect(skill.toLowerCase()).toContain("run in place");
     expect(skill).toContain("same canonical video ID");
-    expect(skill.toLowerCase()).toContain("stop before mutation; do not guess");
-    expect(skill).toContain("unrelated dirty paths");
     expect(skill).toContain("ambiguous, missing, stale, or conflicting");
     expect(skill).toContain("name its cleanup owner");
     expect(skill).toContain("create or select the shipping branch then");

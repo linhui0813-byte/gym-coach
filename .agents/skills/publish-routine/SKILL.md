@@ -9,6 +9,12 @@ description: "Use when adding, onboarding, or publishing one exact YouTube worko
 
 Invoke as `$publish-routine <one exact YouTube URL>`.
 
+## Current reviewer selection (2026-09-08)
+
+Hui selected Grok for new exact-source evidence reviews because Qwen quota is exhausted. For new review calls in this workflow, use `npm run --silent review:grok -- --input <authorized-input> --draft <imported-draft>` and `docs/grok-routine-review-prompt.md`. This replaces only the provider and transport in the Qwen-named instructions below: Grok receives exactly the same two documents inline with paths and hashes, has zero tools, and requires a verified local job record before `npm run review:accept` can accept its result.
+
+Preserve completed Qwen approvals and their real reviewer identity. Keep the existing extraction, observation, review, correction, repair, capture, exact-preview, promotion, Git, and deployment limits unchanged. Legacy counters such as `totalQwenCompletions` count both providers. No fallback or extra completion is authorized by provider failure. Historical routes without a verified Grok boundary still fail closed. Curator-authored review remains a separate Qwen workflow. See proposed ADR 0027 for the implementation and its limits.
+
 ## 1. Choose the workflow boundary
 
 | Hui's request | Action |
@@ -52,14 +58,20 @@ Before mutation:
 4. Do not create, switch, or delete a branch or worktree. Run in place on the current branch, including `main`, only when the worktree check below permits mutation.
 5. Derive progress only from validated repository and ignored local artifacts. Create no second workflow-state file.
 
-Use this worktree gate before the first write:
+Before the first write, identify the exact files and shared-registry entries this run may change. Inspect existing edits that overlap those writes or affect the required tooling. Preserve pre-existing work and keep publication writes within that scope. Unrelated uncommitted changes alone do not block publication or require another Hui confirmation.
+
+Use this worktree preservation check:
 
 | Observed state | Action |
 |---|---|
 | No tracked or untracked project changes | Run in place without writing Git metadata. |
-| Every dirty path and resumable artifact validates against the same canonical video ID | Preserve the validated bytes and resume in place at the next artifact-derived stage. |
-| One or more unrelated dirty paths exist | Stop before mutation; do not guess, switch branches, stash files, or mix the new run with those changes. |
-| Ownership or artifact evidence is ambiguous, missing, stale, or conflicting | Stop before mutation; do not guess. Report the paths and the first failed validation. |
+| Resumable artifacts validate against the same canonical video ID | Preserve the validated bytes and resume in place at the next artifact-derived stage. |
+| Unrelated tracked or untracked changes can remain intact | Continue automatically in place, preserving those changes and running the required validation against the current tooling. |
+| A required shared file also contains unrelated edits | Use its named deterministic command only when it preserves the unrelated content; verify that preservation after the write. |
+| A required write would overwrite existing work, or ownership of the content being changed is unclear | Stop before that write. Report the exact path, conflicting content, and why preservation cannot be established. |
+| Evidence or lifecycle artifacts needed by this run are ambiguous, missing, stale, or conflicting, or a required validation fails | Follow the existing bounded recovery route when eligible; otherwise stop at that failed gate and report the exact artifact and failure. |
+
+Preserve unrelated files without stashing, resetting, deleting, staging, or committing them. A clean worktree is not a prerequisite. This check changes no source, evidence-review, preview-approval, Git-shipping, or deployment authority.
 
 This skill cannot commit, so an automatic branch name cannot bind the uncommitted publication files to an atomic Git record. Avoid Git metadata writes that can add an authorization interruption without isolating those files. If Hui separately requests real isolation, create a separate worktree only under that Git authority and name its cleanup owner before creation; `$publish-routine` neither creates nor removes it. When Hui later authorizes Git shipping, create or select the shipping branch then and stage only an explicit approved-file allowlist.
 

@@ -295,7 +295,50 @@ async function expectNoPublication(workspace, registryBefore) {
     .toEqual(registryBefore);
 }
 
+it("builds an authorized fourth-capture preview and rejects a changed authorization archive", async () => {
+  const fixture = await previewWorkspace();
+  const manifest = JSON.parse(await readFile(fixture.candidateManifestPath));
+  const previousManifestText = JSON.stringify({ ...manifest, invocationCount: 3, entries: [] });
+  const authorization = { schemaVersion: 1, approvedBy: "Hui", videoId: VIDEO_ID, routineId: fixture.routine.id,
+    previousInvocationCount: 3, previousManifestSha256: sha256(previousManifestText), authorizationRef: manifest.authorizationRef };
+  const auditPath = `private-inputs/additional-captures/${fixture.routine.id}/invocation-4.json`;
+  await mkdir(join(fixture.rootDir, "private-inputs/additional-captures", fixture.routine.id), { recursive: true });
+  const auditBytes = JSON.stringify({ authorization, previousManifestText });
+  await writeFile(join(fixture.rootDir, auditPath), auditBytes);
+  manifest.invocationCount = 4;
+  manifest.additionalCapture = { schemaVersion: 1, kind: "direct_hui_additional_capture", auditPath,
+    auditSha256: sha256(auditBytes), invocation: 4, status: "completed" };
+  await writeFile(fixture.candidateManifestPath, JSON.stringify(manifest));
+  const options = { ...fixture, projectRoot: process.cwd() };
+  expect((await preparePrepublishPreview(options)).imageCount).toBe(2);
+  await writeFile(join(fixture.rootDir, auditPath), auditBytes + " ");
+  await expect(preparePrepublishPreview(options)).rejects.toThrow("ADDITIONAL_AUTHORIZATION_INVALID");
+});
+
 describe("production-faithful prepublication preview", () => {
+  it("accepts a point capture and rejects a frame outside its reviewed second", async () => {
+    const workspace = await previewWorkspace();
+    const routine = JSON.parse(await readFile(workspace.draftPath, "utf8"));
+    routine.blocks[0].exercises[0].evidence.endSeconds = null;
+    const draftBytes = stableJsonStringify(routine);
+    await writeFile(workspace.draftPath, draftBytes);
+    const review = JSON.parse(await readFile(workspace.reviewPath, "utf8"));
+    review.reviewedDraftSha256 = sha256(draftBytes);
+    const reviewBytes = stableJsonStringify(review);
+    await writeFile(workspace.reviewPath, reviewBytes);
+    const manifest = JSON.parse(await readFile(workspace.candidateManifestPath, "utf8"));
+    manifest.draftSha256 = sha256(draftBytes);
+    manifest.reviewSha256 = sha256(reviewBytes);
+    Object.assign(manifest.entries[0], { evidenceEndSeconds: null, requestedSeconds: 10, reportedSeconds: 10.4 });
+    await writeFile(workspace.candidateManifestPath, stableJsonStringify(manifest));
+    const prepared = await preparePrepublishPreview({ ...workspace, projectRoot: process.cwd() });
+    expect(prepared.imageCount).toBe(2);
+    manifest.entries[0].reportedSeconds = 11;
+    await writeFile(workspace.candidateManifestPath, stableJsonStringify(manifest));
+    await expect(preparePrepublishPreview({ ...workspace, projectRoot: process.cwd() }))
+      .rejects.toThrow("PREPUBLISH_CANDIDATE_TIMESTAMP_INVALID: 1-1");
+  }, 15000);
+
   it("promotes the exact approved preview with its ordered image bytes", async () => {
     const workspace = await previewWorkspace({
       sourceOverrides: { allowMultipleRoutines: true }

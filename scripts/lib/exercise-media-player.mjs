@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { chromium } from "@playwright/test";
+import { captureTimestampMatchesEvidence } from "./capture-evidence.mjs";
 
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 const MIN_LUMA_MEAN = 5;
@@ -22,7 +23,7 @@ function validateTarget(target) {
     !VIDEO_ID.test(target.videoId) ||
     !Number.isInteger(target.requestedSeconds) ||
     !Number.isInteger(target.evidenceStartSeconds) ||
-    !Number.isInteger(target.evidenceEndSeconds) ||
+    !captureTimestampMatchesEvidence(target.requestedSeconds, target.evidenceStartSeconds, target.evidenceEndSeconds) ||
     !Number.isInteger(target.expectedWidth) ||
     !Number.isInteger(target.expectedHeight)
   ) {
@@ -139,26 +140,37 @@ async function activateOfficialPlayer(playerFrame, target) {
   });
 }
 
-async function readDecodedVideoDimensions(playerFrame, target) {
+/* v8 ignore stop */
+export async function readDecodedVideoDimensions(playerFrame, target, timeoutMs = 5000) {
   const video = playerFrame.locator("video.html5-main-video").first();
   try {
-    await video.waitFor({ state: "attached", timeout: 5000 });
-    await playerFrame.waitForFunction(() => {
+    await video.waitFor({ state: "attached", timeout: timeoutMs });
+    await playerFrame.waitForFunction(({ width, height }) => {
       const element = document.querySelector("video.html5-main-video");
       return Number.isInteger(element?.videoWidth) &&
         Number.isInteger(element?.videoHeight) &&
-        element.videoWidth > 0 &&
-        element.videoHeight > 0;
-    }, null, { timeout: 5000 });
+        element.videoWidth > 0 && element.videoHeight > 0 &&
+        Math.min(width / element.videoWidth, height / element.videoHeight) <= 1;
+    }, { width: target.expectedWidth, height: target.expectedHeight }, { timeout: timeoutMs });
     return await video.evaluate((element) => ({
       decodedVideoWidth: element.videoWidth,
       decodedVideoHeight: element.videoHeight
     }));
   } catch {
-    throw playerError(target, "SOURCE_DIMENSIONS_UNAVAILABLE");
+    const observed = await video.evaluate(element => `${element.videoWidth}x${element.videoHeight}`).catch(() => "unavailable");
+    throw new Error(`${playerError(target, "SOURCE_DIMENSIONS_UNAVAILABLE").message} (decoded ${observed}, required ${target.expectedWidth}x${target.expectedHeight})`);
   }
 }
 
+export async function prepareNativePlayback(playerFrame, target, timeoutMs = 15000) {
+  await playerFrame.locator("video.html5-main-video").first().evaluate(async video => {
+    video.muted = true;
+    await video.play();
+  });
+  return readDecodedVideoDimensions(playerFrame, target, timeoutMs);
+}
+
+/* v8 ignore start */
 async function selectMinimumPlaybackQuality(playerFrame, target) {
   const settingsButton = playerFrame.locator(".player-settings-icon:visible").first();
   let stage = "settings-button";
@@ -292,14 +304,12 @@ export async function captureVisiblePlayerFrame({
     let controllerResult = await requestControllerCapture(page, target, timeoutMs);
     if (officialPlayerFrame) {
       await selectMinimumPlaybackQuality(officialPlayerFrame, target);
+      await prepareNativePlayback(officialPlayerFrame, target);
       controllerResult = await requestControllerCapture(page, target, timeoutMs);
     }
     if (controllerResult?.videoId !== target.videoId) throw playerError(target, "VIDEO_MISMATCH");
     if (
-      typeof controllerResult.reportedSeconds !== "number" ||
-      !Number.isFinite(controllerResult.reportedSeconds) ||
-      controllerResult.reportedSeconds < target.evidenceStartSeconds ||
-      controllerResult.reportedSeconds > target.evidenceEndSeconds
+      !captureTimestampMatchesEvidence(controllerResult.reportedSeconds, target.evidenceStartSeconds, target.evidenceEndSeconds)
     ) {
       throw new Error(
         `EXERCISE_MEDIA_PLAYER_TIMESTAMP_OUTSIDE_EVIDENCE: ${target.target} ` +
@@ -343,8 +353,6 @@ export async function captureVisiblePlayerFrame({
 }
 
 export async function seekAndPausePlayer(player, seconds, { waitUntil, sleep }) {
-  const videoId = player.getVideoData().video_id;
-  player.loadVideoById({ videoId, startSeconds: seconds });
   player.playVideo();
   await waitUntil(() => player.getDuration() >= seconds, 12000);
   player.seekTo(seconds, true);

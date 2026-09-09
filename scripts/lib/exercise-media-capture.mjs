@@ -1,13 +1,15 @@
+import { reserveAdditionalCapture } from "./additional-capture.mjs";
 import { createHash } from "node:crypto";
 import { access, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { basename, join, relative, resolve, sep } from "node:path";
 import { stableJsonStringify, validateRoutine } from "./routine-data.mjs";
+import { captureTimestampMatchesEvidence, nativeFrameFitsWithoutUpscale } from "./capture-evidence.mjs";
 
 const ROUTINE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const TARGET_ID = /^([1-9]\d*)-([1-9]\d*)$/;
 const AUTHORIZATION_REF = /^[A-Za-z0-9][A-Za-z0-9:._/-]{0,199}$/;
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-const CAPTURE_VERSION = "exercise-media-capture-v3";
+const CAPTURE_VERSION = "exercise-media-capture-v4";
 const DEFAULT_WIDTH = 1920;
 const DEFAULT_HEIGHT = 1080;
 const MIN_LUMA_MEAN = 5;
@@ -64,7 +66,7 @@ export function deriveCaptureTargets(routine, overrides = {}) {
   for (const block of routine.blocks ?? []) {
     for (const exercise of block.exercises ?? []) {
       const { startSeconds, endSeconds } = exercise.evidence ?? {};
-      if (!Number.isInteger(startSeconds) || !Number.isInteger(endSeconds)) continue;
+      if (!captureTimestampMatchesEvidence(startSeconds, startSeconds, endSeconds)) continue;
       const target = `${block.order}-${exercise.order}`;
       targets.push({
         target,
@@ -75,7 +77,7 @@ export function deriveCaptureTargets(routine, overrides = {}) {
         exerciseName: exercise.name,
         evidenceStartSeconds: startSeconds,
         evidenceEndSeconds: endSeconds,
-        requestedSeconds: Math.min(endSeconds, startSeconds + 2),
+        requestedSeconds: endSeconds === null ? startSeconds : Math.min(endSeconds, startSeconds + 2),
         timestampSource: "derived"
       });
     }
@@ -91,7 +93,7 @@ export function deriveCaptureTargets(routine, overrides = {}) {
       throw new Error(`EXERCISE_MEDIA_CAPTURE_OVERRIDE_INVALID: ${targetId}`);
     }
     const target = byTarget.get(targetId);
-    if (seconds < target.evidenceStartSeconds || seconds > target.evidenceEndSeconds) {
+    if (!captureTimestampMatchesEvidence(seconds, target.evidenceStartSeconds, target.evidenceEndSeconds)) {
       throw new Error(`EXERCISE_MEDIA_CAPTURE_OVERRIDE_OUTSIDE_EVIDENCE: ${targetId}`);
     }
     target.requestedSeconds = seconds;
@@ -113,10 +115,7 @@ function validateFrame(target, frame, { expectedWidth, expectedHeight }) {
     throw new Error(`EXERCISE_MEDIA_CAPTURE_VIDEO_MISMATCH: ${target.target}`);
   }
   if (
-    typeof frame.reportedSeconds !== "number" ||
-    !Number.isFinite(frame.reportedSeconds) ||
-    frame.reportedSeconds < target.evidenceStartSeconds ||
-    frame.reportedSeconds > target.evidenceEndSeconds
+    !captureTimestampMatchesEvidence(frame.reportedSeconds, target.evidenceStartSeconds, target.evidenceEndSeconds)
   ) {
     throw new Error(`EXERCISE_MEDIA_CAPTURE_TIMESTAMP_OUTSIDE_EVIDENCE: ${target.target}`);
   }
@@ -124,10 +123,7 @@ function validateFrame(target, frame, { expectedWidth, expectedHeight }) {
     throw new Error(`EXERCISE_MEDIA_CAPTURE_DIMENSIONS_INVALID: ${target.target}`);
   }
   if (
-    !Number.isInteger(frame.decodedVideoWidth) ||
-    !Number.isInteger(frame.decodedVideoHeight) ||
-    frame.decodedVideoWidth < expectedWidth ||
-    frame.decodedVideoHeight < expectedHeight
+    !nativeFrameFitsWithoutUpscale(frame.decodedVideoWidth, frame.decodedVideoHeight, expectedWidth, expectedHeight)
   ) {
     throw new Error(`EXERCISE_MEDIA_CAPTURE_SOURCE_DIMENSIONS_INVALID: ${target.target}`);
   }
@@ -367,7 +363,7 @@ async function readExistingManifest(
       ![2, 4, 5].includes(manifest.captureManifestVersion) ||
       !Number.isInteger(manifest.invocationCount) ||
       manifest.invocationCount < 1 ||
-      manifest.invocationCount > 5 ||
+      manifest.invocationCount > 6 ||
       !correctionManifestValid ||
       !amendmentManifestValid ||
       Object.entries(binding).some(([key, value]) => manifest[key] !== value)
@@ -414,6 +410,7 @@ export async function captureExerciseMediaCandidates({
   permissionConfirmed = false,
   authorizationRef,
   overrides = {},
+  additionalCaptureAuthorization = null,
   replaceTargets = [],
   capturedAt = new Date().toISOString(),
   captureFrame,
@@ -494,8 +491,19 @@ export async function captureExerciseMediaCandidates({
       throw new Error("EXERCISE_MEDIA_CAPTURE_AMENDMENT_TARGET_REQUIRED");
     }
   }
+  let additionalCapture = null;
+  if (additionalCaptureAuthorization) {
+    const correctingCover = additionalCaptureAuthorization.previousInvocationCount === 5 && additionalCaptureAuthorization.reason === "player_cover_overlay";
+    const validReplacements = correctingCover
+      ? replacements.size === targets.length && existingManifest?.entries.length === targets.length && existingManifest.entries.every(({ target }) => replacements.has(target))
+      : replacements.size === 0;
+    if (!binding || !existingManifest || !validReplacements || Object.keys(overrides).length > 0) {
+      throw new Error("EXERCISE_MEDIA_CAPTURE_ADDITIONAL_AUTHORIZATION_INVALID");
+    }
+    additionalCapture = await reserveAdditionalCapture(resolvedRoot, manifestPath, additionalCaptureAuthorization, authorizationRef);
+  }
   if (binding && existingManifest?.invocationCount >= 3) {
-    if (!pendingCorrection && !pendingAmendment) {
+    if (!pendingCorrection && !pendingAmendment && !additionalCapture) {
       throw new Error("EXERCISE_MEDIA_CAPTURE_LIMIT_REACHED");
     }
     if (pendingCorrection) {
@@ -526,9 +534,13 @@ export async function captureExerciseMediaCandidates({
       replacement === existingManifest.semanticCorrection.target;
     const pendingAmendmentTarget = pendingAmendment &&
       replacement === existingManifest.previewAmendment.captureTarget;
+    // A failed capture persists the reviewed binding and invocation count but
+    // deliberately has no image entry. Its named retry is still a recapture.
+    const pendingReviewedTarget = binding && existingManifest?.captureManifestVersion === 2;
     if (
       !pendingMissingTarget &&
       !pendingAmendmentTarget &&
+      !pendingReviewedTarget &&
       !existingEntries.has(replacement) &&
       !(await pathExists(outputPath))
     ) {
@@ -623,6 +635,7 @@ export async function captureExerciseMediaCandidates({
         captureInvocation: (existingManifest?.invocationCount ?? 0) + 1
       }
     } : {}),
+    ...(additionalCapture ? { additionalCapture: { ...additionalCapture, status: failures.length === 0 ? "completed" : "failed" } } : {}),
     entries
   };
   await writeFile(manifestPath, stableJsonStringify(manifest), "utf8");

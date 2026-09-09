@@ -795,7 +795,7 @@ describe("Qwen routine review gate", () => {
       inputPath,
       reviewPath
     })).rejects.toThrow(
-      "PROMOTION_BLOCKED: draft must match its completed Qwen approval record"
+      "PROMOTION_BLOCKED: draft must match its completed evidence approval record"
     );
   });
 

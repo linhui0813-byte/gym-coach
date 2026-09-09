@@ -39,7 +39,8 @@
     "prepublish:approve": "node scripts/approve-prepublish-preview.mjs",
     "routine:promote": "node scripts/promote-routine.mjs",
     "content:validate": "node scripts/validate-routines.mjs",
-    "catalog:build": "node scripts/build-catalog.mjs"
+    "catalog:build": "node scripts/build-catalog.mjs",
+    "review:grok": "node scripts/review-with-grok.mjs"
   },
   "dependencies": {
     "ajv": "^8.20.0",

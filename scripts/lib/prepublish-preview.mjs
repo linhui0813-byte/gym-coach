@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { verifyAdditionalCapture } from "./additional-capture.mjs";
 import { spawn } from "node:child_process";
 import {
   access,
@@ -12,6 +13,7 @@ import {
 } from "node:fs/promises";
 import { basename, join, relative, resolve, sep } from "node:path";
 import { stableJsonStringify, validateRoutine } from "./routine-data.mjs";
+import { captureTimestampMatchesEvidence } from "./capture-evidence.mjs";
 
 const APPROVAL_REF = /^[A-Za-z0-9][A-Za-z0-9:._/-]{0,199}$/;
 const SHA256 = /^[a-f0-9]{64}$/;
@@ -170,6 +172,7 @@ async function readCandidateSet(rootDir, candidateManifestPath, triple) {
   const exercises = triple.routine.blocks.flatMap((block) =>
     block.exercises.map((exercise) => ({ block, exercise }))
   );
+  const completedAdditionalCapture = await verifyAdditionalCapture(rootDir, manifest);
   let completedCorrectionValid = true;
   if (manifest.captureManifestVersion === 4) {
     const correction = manifest.semanticCorrection;
@@ -423,7 +426,7 @@ async function readCandidateSet(rootDir, candidateManifestPath, triple) {
     manifest.invocationCount > (
       manifest.captureManifestVersion === 6 ? 2 :
       manifest.captureManifestVersion === 5 ? 5 :
-        manifest.captureManifestVersion === 4 ? 4 : 3
+        manifest.captureManifestVersion === 4 ? 4 : completedAdditionalCapture ? 6 : 3
     ) ||
     !Array.isArray(manifest.entries) ||
     manifest.entries.length !== exercises.length
@@ -435,6 +438,15 @@ async function readCandidateSet(rootDir, candidateManifestPath, triple) {
   for (const [index, { block, exercise }] of exercises.entries()) {
     const entry = manifest.entries[index];
     const target = `${block.order}-${exercise.order}`;
+    if (Number.isInteger(exercise.evidence?.startSeconds) && exercise.evidence.endSeconds === null &&
+        entry.origin?.mode !== "direct_hui_supplied" && (
+          entry.evidenceStartSeconds !== exercise.evidence.startSeconds ||
+          entry.evidenceEndSeconds !== null ||
+          entry.requestedSeconds !== exercise.evidence.startSeconds ||
+          !captureTimestampMatchesEvidence(entry.reportedSeconds, exercise.evidence.startSeconds, null)
+        )) {
+      throw new Error(`PREPUBLISH_CANDIDATE_TIMESTAMP_INVALID: ${target}`);
+    }
     if (
       entry.target !== target ||
       entry.blockOrder !== block.order ||

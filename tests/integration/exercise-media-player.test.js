@@ -1,9 +1,12 @@
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { afterEach, describe, expect, it } from "vitest";
+import { chromium } from "@playwright/test";
 import {
   captureVisiblePlayerFrame,
-  seekAndPausePlayer
+  seekAndPausePlayer,
+  readDecodedVideoDimensions,
+  prepareNativePlayback
 } from "../../scripts/lib/exercise-media-player.mjs";
 
 const VIDEO_ID = "a1B2c3D4e5F";
@@ -132,7 +135,6 @@ describe("isolated exercise-media player capture", () => {
     });
 
     expect(calls).toEqual([
-      ["loadVideoById", { videoId: VIDEO_ID, startSeconds: 20 }],
       ["playVideo"],
       ["seekTo", 20, true],
       ["playVideo"],
@@ -144,6 +146,26 @@ describe("isolated exercise-media player capture", () => {
       reportedSeconds: 20,
       playerState: "paused"
     });
+  });
+
+  it("keeps the selected native quality when seeking the already-loaded video", async () => {
+    let quality = "hd1080";
+    let currentTime = 0;
+    let state = 2;
+    const player = {
+      loadVideoById() { quality = "small"; },
+      seekTo(seconds) { currentTime = seconds; },
+      playVideo() { state = 1; },
+      pauseVideo() { state = 2; },
+      getCurrentTime: () => currentTime,
+      getPlayerState: () => state,
+      getDuration: () => 1800,
+      getVideoData: () => ({ video_id: VIDEO_ID })
+    };
+    const frame = await seekAndPausePlayer(player, 20, {
+      waitUntil: async (predicate) => expect(predicate()).toBe(true), sleep: async () => {}
+    });
+    expect({ quality, ...frame }).toEqual({ quality: "hd1080", videoId: VIDEO_ID, reportedSeconds: 20, playerState: "paused" });
   });
 
   it("captures and measures a real local-player screenshot", async () => {
@@ -163,6 +185,35 @@ describe("isolated exercise-media player capture", () => {
     expect(frame.lumaStandardDeviation).toBeGreaterThan(5);
     expect(frame.sha256).toBe(createHash("sha256").update(frame.pngBytes).digest("hex"));
   }, 15000);
+
+  it("waits for a real video stream to decode the required native resolution", async () => {
+    const browser = await chromium.launch({ channel: "chrome", headless: true });
+    try {
+      const page = await browser.newPage();
+      await page.setContent('<video class="html5-main-video" autoplay muted></video>');
+      await page.evaluate(() => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 320; canvas.height = 180;
+        const video = document.querySelector("video");
+        video.srcObject = canvas.captureStream(30);
+        const draw = () => { canvas.getContext("2d").fillRect(0, 0, canvas.width, canvas.height); requestAnimationFrame(draw); };
+        draw();
+        setTimeout(() => { canvas.width = 640; canvas.height = 360; }, 200);
+      });
+      await expect(readDecodedVideoDimensions(page, target(), 1500)).resolves.toEqual({
+        decodedVideoWidth: 640, decodedVideoHeight: 360
+      });
+      await expect(readDecodedVideoDimensions(page, target({ expectedWidth: 640, expectedHeight: 400 }), 100))
+        .resolves.toEqual({ decodedVideoWidth: 640, decodedVideoHeight: 360 });
+      await page.locator("video").evaluate(video => video.pause());
+      await expect(prepareNativePlayback(page, target(), 1500)).resolves.toMatchObject({
+        decodedVideoWidth: 640, decodedVideoHeight: 360
+      });
+      expect(await page.locator("video").evaluate(video => video.paused)).toBe(false);
+      await expect(readDecodedVideoDimensions(page, target({ expectedWidth: 1920, expectedHeight: 1080 }), 100))
+        .rejects.toThrow("SOURCE_DIMENSIONS_UNAVAILABLE");
+    } finally { await browser.close(); }
+  }, 10000);
 
   it.each([
     [{ background: "#000" }, {}, "EXERCISE_MEDIA_PLAYER_FRAME_BLANK: 1-1"],

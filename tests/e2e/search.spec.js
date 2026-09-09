@@ -140,5 +140,5 @@ test("combines search and filters, clears state, and restores filter history", a
   await expect(page.getByRole("status")).toHaveText("1 routine");
   await page.getByRole("button", { name: "Clear all" }).click();
   await expect(page.getByRole("status")).toHaveText("3 routines");
-  await expect(page).toHaveURL("http://127.0.0.1:4173/");
+  await expect(page).toHaveURL("/");
 });
