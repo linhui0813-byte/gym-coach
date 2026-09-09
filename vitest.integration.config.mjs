@@ -16,6 +16,7 @@ export default defineConfig({
         "scripts/lib/grok-review.mjs",
         "scripts/lib/isolated-site-build.mjs",
         "scripts/lib/local-preview-server.mjs",
+        "scripts/lib/publication-resume.mjs",
         "scripts/lib/exercise-media-capture.mjs",
         "scripts/lib/exercise-media-player.mjs",
         "scripts/lib/hui-media-replacement.mjs",

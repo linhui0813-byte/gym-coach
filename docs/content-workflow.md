@@ -249,6 +249,24 @@ Apply the section 8 capture-only recovery during final post-promotion QA. After 
 
 Existing exact hash-bound artifacts are resumed without rewriting them. Derive the next stage from the source registry, authorized private input, deterministic evidence route, imported draft, accepted review record, private candidate manifest, preview manifest, direct Hui approval, published routine, and approved-media registry. Do not create a second workflow-state file. A conflicting identity, hash, lifecycle state, or destination blocks the run; do not add a broad replacement flag to continue.
 
+Start an interrupted exact-source run with the read-only derived status command:
+
+```sh
+npm run --silent publication:resume -- --url '<exact-youtube-url>'
+```
+
+The response lists verified completed stages, artifact paths, recorded review/capture counts, a snapshot digest, any blocker, and one next action. Unknown remaining budgets are `null`: missing artifacts cannot prove that an interrupted external attempt never started. Reconcile the existing extraction, observation, review, or capture attempt through its original evidence and audit route; this command never repeats those actions or grants another attempt. A failed recapture does not silently restore an older complete image set. Terminal rejected drafts stay blocked. Existing locks are reported without being deleted or taken over.
+
+Within an already-authorized local publication run, use the returned snapshot digest for one bounded continuation:
+
+```sh
+npm run --silent publication:resume -- --url '<exact-youtube-url>' --continue --expect '<snapshot-sha256>'
+```
+
+The command re-reads current artifacts. If all candidates are verified and no preview exists, it prepares the production preview twice and requires unchanged composite bytes. An existing valid preview is reused without rebuilding and remains at `AWAITING_HUI_PREVIEW_APPROVAL`; open it with `prepublish:serve` and complete the existing Ego Browser/Hui checkpoint. A changed preview or approval is blocked rather than replaced. When the exact direct Hui approval is already present, continuation calls the existing joint routine/media promotion gate. Verified completed publication is a no-op, including a replay of its pre-promotion snapshot. Partial publication requires reconciliation. Final catalog generation and desktop/mobile QA still follow section 11.
+
+Status does not infer historical preview approval from the presence of a published routine. It verifies local published content and complete approved media against the public source of truth; later renderer changes alone do not undo that publication. Deployment is always reported as `NOT_CHECKED`. Neither command performs Git shipping or deployment, and neither creates a second workflow-state file.
+
 The orchestrator returns one truthful terminal state:
 
 * `COMPLETE`: the routine and one exact approved image for every exercise are present; content validation, stable catalog generation, production build, unit and integration coverage, E2E, and desktop/mobile QA all pass.

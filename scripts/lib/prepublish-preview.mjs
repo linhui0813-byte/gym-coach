@@ -593,6 +593,12 @@ function manifestDigest(manifestWithoutDigest) {
   return sha256(stableJsonStringify(manifestWithoutDigest));
 }
 
+export async function verifyPrepublishCandidates({ rootDir = process.cwd(), inputPath, draftPath, reviewPath, candidateManifestPath }) {
+  const root = await realpath(rootDir);
+  const triple = await readReviewedTriple(root, { inputPath, draftPath, reviewPath });
+  return readCandidateSet(root, candidateManifestPath, triple);
+}
+
 export async function preparePrepublishPreview({
   rootDir = process.cwd(),
   projectRoot = rootDir,
@@ -713,7 +719,15 @@ async function verifyManifestFiles(rootDir, projectRoot, manifest) {
   }
 }
 
-export async function verifyApprovedPrepublishPreview({
+export async function verifyApprovedPrepublishPreview(options) {
+  return verifyPrepublishPreview(options, true);
+}
+
+export async function verifyPendingPrepublishPreview(options) {
+  return verifyPrepublishPreview(options, false);
+}
+
+async function verifyPrepublishPreview({
   rootDir = process.cwd(),
   projectRoot = rootDir,
   inputPath,
@@ -721,8 +735,8 @@ export async function verifyApprovedPrepublishPreview({
   reviewPath,
   manifestPath,
   approvalPath
-}) {
-  if (!inputPath || !draftPath || !reviewPath || !manifestPath || !approvalPath) {
+}, requireApproval) {
+  if (!inputPath || !draftPath || !reviewPath || !manifestPath || (requireApproval && !approvalPath)) {
     throw new Error(
       "PREPUBLISH_PROMOTION_USAGE: inputPath, draftPath, reviewPath, manifestPath, and approvalPath are required"
     );
@@ -735,16 +749,16 @@ export async function verifyApprovedPrepublishPreview({
     manifestPath,
     "PREPUBLISH_PROMOTION_MANIFEST_PATH_INVALID"
   );
-  const confinedApproval = await confinedExistingPath(
+  const confinedApproval = requireApproval ? await confinedExistingPath(
     resolvedRoot,
     join("private-inputs", "prepublish-previews"),
     approvalPath,
     "PREPUBLISH_PROMOTION_APPROVAL_PATH_INVALID"
-  );
+  ) : null;
   if (
     basename(confinedManifest) !== "manifest.json" ||
-    basename(confinedApproval) !== "approval.json" ||
-    resolve(confinedManifest, "..") !== resolve(confinedApproval, "..")
+    (requireApproval && (basename(confinedApproval) !== "approval.json" ||
+    resolve(confinedManifest, "..") !== resolve(confinedApproval, "..")))
   ) {
     throw new Error("PREPUBLISH_PROMOTION_APPROVAL_MISMATCH");
   }
@@ -753,10 +767,10 @@ export async function verifyApprovedPrepublishPreview({
     await readFile(confinedManifest),
     "PREPUBLISH_PROMOTION_MANIFEST_INVALID"
   );
-  const approval = parseJson(
+  const approval = requireApproval ? parseJson(
     await readFile(confinedApproval),
     "PREPUBLISH_PROMOTION_APPROVAL_INVALID"
-  );
+  ) : null;
   const { compositeDigest, ...manifestWithoutDigest } = manifest;
   if (
     manifest.prepublishManifestVersion !== 1 ||
@@ -806,6 +820,8 @@ export async function verifyApprovedPrepublishPreview({
     throw new Error("PREPUBLISH_PROMOTION_MANIFEST_MISMATCH");
   }
   await verifyManifestFiles(resolvedRoot, resolvedProjectRoot, manifest);
+
+  if (!requireApproval) return { manifest, images: candidates.images, compositeDigest };
 
   const manifestRelativePath = portablePath(relative(resolvedRoot, confinedManifest));
   if (

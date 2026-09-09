@@ -1470,7 +1470,7 @@ export async function acceptQwenReview({
   };
 }
 
-export async function promoteRoutine({
+export async function verifyReviewedSourceDraft({
   rootDir = process.cwd(),
   draftPath,
   inputPath,
@@ -1549,6 +1549,13 @@ export async function promoteRoutine({
 
   const registry = await readJson(join(rootDir, "content", "sources.json"), "SOURCE_REGISTRY");
   approvedSource(registry, reviewed);
+
+  return { routine: reviewed, reviewRecord };
+}
+
+export async function promoteRoutine(options) {
+  const { rootDir = process.cwd() } = options;
+  const { routine: reviewed } = await verifyReviewedSourceDraft(options);
 
   const published = structuredClone(reviewed);
   published.status = "published";

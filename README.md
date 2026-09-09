@@ -33,6 +33,8 @@ npm run media:capture -- --input private-inputs/<authorized-file> --review data/
 
 Browser tests create isolated production builds and use automatically assigned loopback ports. Each worker verifies its preview's session identity and closes its own server; failure evidence stays under `test-results/<run-id>/`. The on-demand CI command remains `npm run test:e2e`.
 
+For an interrupted exact-source publication, run `npm run --silent publication:resume -- --url '<exact-youtube-url>'`. It checks saved artifacts without writing or replaying external work and reports the next safe step. See the [resumption procedure](docs/content-workflow.md#12-resume-and-report-the-orchestrated-workflow) for bounded local continuation.
+
 Content-maintenance commands are described in [docs/content-workflow.md](docs/content-workflow.md):
 
 ```sh
