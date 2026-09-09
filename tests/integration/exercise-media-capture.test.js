@@ -221,7 +221,7 @@ describe("automatic exercise-media candidate capture", () => {
       videoId: VIDEO_ID,
       authorizationRef: "chat-media-capture:fixture",
       capturedAt: "2026-08-23T13:30:00.000Z",
-      captureVersion: "exercise-media-capture-v4"
+      captureVersion: "exercise-media-capture-v5"
     });
     expect(manifest.entries.map(({ target }) => target)).toEqual(["1-1", "1-2"]);
     for (const entry of manifest.entries) {
@@ -451,7 +451,7 @@ describe("automatic exercise-media candidate capture", () => {
     expect(captureCalls).toBe(0);
   });
 
-  it("preserves successful candidates and reports exact partial failures", async () => {
+  it("stops at a later failure and preserves only the earlier successful candidates", async () => {
     const { rootDir } = await captureWorkspace({ exercises: 3 });
 
     let failure;
@@ -467,12 +467,112 @@ describe("automatic exercise-media candidate capture", () => {
     }
 
     expect(failure).toBeInstanceOf(ExerciseMediaCapturePartialError);
-    expect(failure.message).toBe("EXERCISE_MEDIA_CAPTURE_PARTIAL: 1-2 (PLAYER_TIMEOUT)");
-    expect(failure.result).toMatchObject({ status: "partial", captured: 2, failed: 1 });
+    expect(failure.message).toBe("EXERCISE_MEDIA_CAPTURE_PARTIAL: 1-2 (PLAYER_TIMEOUT); unattempted: 1-3");
+    expect(failure.result).toMatchObject({ status: "partial", captured: 1, failed: 1, attempted: 2, skipped: 1, skippedTargets: ["1-3"] });
     const manifest = JSON.parse(await readFile(join(rootDir, failure.result.manifestRelativePath), "utf8"));
-    expect(manifest.entries.map(({ target }) => target)).toEqual(["1-1", "1-3"]);
+    expect(manifest.entries.map(({ target }) => target)).toEqual(["1-1"]);
+    expect(await readFile(join(rootDir, manifest.entries[0].candidatePath)))
+      .toEqual(candidateBytes({ blockOrder: 1, exerciseOrder: 1 }));
+    expect(manifest.captureAttempts.at(-1)).toMatchObject({
+      capturedTargets: ["1-1"], failures: [{ target: "1-2", message: "PLAYER_TIMEOUT" }], skippedTargets: ["1-3"]
+    });
     await expect(readFile(join(rootDir, "private-inputs", "exercise-media-candidates", "capture-routine", "1-2.png")))
       .rejects.toMatchObject({ code: "ENOENT" });
+    await expect(readFile(join(rootDir, "private-inputs", "exercise-media-candidates", "capture-routine", "1-3.png")))
+      .rejects.toMatchObject({ code: "ENOENT" });
+  });
+
+  it.each([
+    [() => { throw new Error("screenshot transport timeout"); }, "screenshot transport timeout"],
+    [() => { throw new Error("EXERCISE_MEDIA_PLAYER_COVER_OVERLAY: 1-1"); }, "COVER_OVERLAY"],
+    [(target) => ({ ...successfulFrame(target), reportedSeconds: 99 }), "TIMESTAMP_OUTSIDE_EVIDENCE"],
+    [(target) => ({ ...successfulFrame(target), width: 1 }), "DIMENSIONS_INVALID"],
+    [(target) => ({ ...successfulFrame(target), videoId: "z9Y8x7W6v5U" }), "VIDEO_MISMATCH"]
+  ])("stops an unready first frame without attempting the rest of the batch %#", async (frameResult, message) => {
+    const workspace = await reviewedCaptureWorkspace({ exercises: 3 });
+    const calls = [];
+    const options = captureOptions(workspace.rootDir, { ...workspace, captureFrame: async target => {
+      calls.push(target.target);
+      return frameResult(target);
+    } });
+    const error = await captureExerciseMediaCandidates(options).catch(error => error);
+    expect(error).toBeInstanceOf(ExerciseMediaCapturePartialError);
+    expect(error.message).toContain(message);
+    expect(error.result).toMatchObject({ captured: 0, failed: 1, attempted: 1, skipped: 2, skippedTargets: ["1-2", "1-3"] });
+    expect(calls).toEqual(["1-1"]);
+    const manifest = JSON.parse(await readFile(join(workspace.rootDir, error.result.manifestRelativePath)));
+    expect(manifest.invocationCount).toBe(1);
+    expect(manifest.entries).toEqual([]);
+    expect(manifest.captureAttempts).toEqual([{
+      capturedAt: options.capturedAt, authorizationRef: options.authorizationRef, invocationCount: 1,
+      requestedTargets: ["1-1", "1-2", "1-3"], capturedTargets: [],
+      failures: error.result.failures, skippedTargets: ["1-2", "1-3"]
+    }]);
+    for (const id of ["1-1", "1-2", "1-3"]) {
+      await expect(readFile(join(workspace.rootDir, "private-inputs", "exercise-media-candidates", workspace.routine.id, `${id}.png`)))
+        .rejects.toMatchObject({ code: "ENOENT" });
+    }
+  });
+
+  it("qualifies a healthy batch without an extra probe and preserves history through failed replacements", async () => {
+    const workspace = await reviewedCaptureWorkspace({ exercises: 3 });
+    const calls = [];
+    const options = captureOptions(workspace.rootDir, { ...workspace, captureFrame: async target => {
+      calls.push(target.target);
+      return successfulFrame(target);
+    } });
+    const result = await captureExerciseMediaCandidates(options);
+    expect(result).toMatchObject({ status: "completed", captured: 3, attempted: 3, failed: 0, skipped: 0, skippedTargets: [] });
+    expect(calls).toEqual(["1-1", "1-2", "1-3"]);
+    const manifestPath = join(workspace.rootDir, result.manifestRelativePath);
+    const before = JSON.parse(await readFile(manifestPath));
+    expect(before.captureAttempts[0]).toMatchObject({ invocationCount: 1, capturedTargets: calls, failures: [], skippedTargets: [] });
+    const bytes = await Promise.all(before.entries.map(entry => readFile(join(workspace.rootDir, entry.candidatePath))));
+    const failedOptions = { ...options, replaceTargets: ["1-1", "1-2"], captureFrame: async () => { throw new Error("transport disconnected"); } };
+    await expect(captureExerciseMediaCandidates(failedOptions)).rejects.toThrow("transport disconnected");
+    const after = JSON.parse(await readFile(manifestPath));
+    expect(after.invocationCount).toBe(2);
+    expect(after.entries).toEqual(before.entries);
+    expect(after.captureAttempts).toHaveLength(2);
+    expect(after.captureAttempts[0]).toEqual(before.captureAttempts[0]);
+    expect(after.captureAttempts[1]).toMatchObject({ invocationCount: 2, requestedTargets: ["1-1", "1-2"], capturedTargets: [], skippedTargets: ["1-2"] });
+    expect(await Promise.all(after.entries.map(entry => readFile(join(workspace.rootDir, entry.candidatePath))))).toEqual(bytes);
+    await expect(captureExerciseMediaCandidates(failedOptions)).rejects.toThrow("transport disconnected");
+    const finalBytes = await readFile(manifestPath);
+    expect(JSON.parse(finalBytes).invocationCount).toBe(3);
+    expect(JSON.parse(finalBytes).captureAttempts).toHaveLength(3);
+    await expect(captureExerciseMediaCandidates(failedOptions)).rejects.toThrow("LIMIT_REACHED");
+    expect(await readFile(manifestPath)).toEqual(finalBytes);
+  });
+
+  it("validates a later frame even after the first frame qualified the batch", async () => {
+    const { rootDir } = await captureWorkspace({ exercises: 3 });
+    const error = await captureExerciseMediaCandidates(captureOptions(rootDir, {
+      captureFrame: async target => ({ ...successfulFrame(target), lumaMean: target.target === "1-2" ? 0 : 92.5 })
+    })).catch(error => error);
+    expect(error.message).toContain("FRAME_BLANK: 1-2");
+    expect(error.result).toMatchObject({ captured: 1, failed: 1, attempted: 2, skippedTargets: ["1-3"] });
+    const manifest = JSON.parse(await readFile(join(rootDir, error.result.manifestRelativePath)));
+    expect(manifest.entries.map(entry => entry.target)).toEqual(["1-1"]);
+  });
+
+  it("rejects malformed attempt history before opening the player or replacing images", async () => {
+    const { rootDir } = await captureWorkspace();
+    const result = await captureExerciseMediaCandidates(captureOptions(rootDir));
+    const manifestPath = join(rootDir, result.manifestRelativePath);
+    const manifest = JSON.parse(await readFile(manifestPath));
+    manifest.captureAttempts = {};
+    await writeFile(manifestPath, JSON.stringify(manifest));
+    const before = await readFile(manifestPath);
+    const candidatePath = join(rootDir, manifest.entries[0].candidatePath);
+    const candidateBefore = await readFile(candidatePath);
+    let calls = 0;
+    await expect(captureExerciseMediaCandidates(captureOptions(rootDir, {
+      replaceTargets: ["1-1"], captureFrame: async target => { calls += 1; return successfulFrame(target, "replacement"); }
+    }))).rejects.toThrow("EXERCISE_MEDIA_CAPTURE_MANIFEST_INVALID");
+    expect(calls).toBe(0);
+    expect(await readFile(manifestPath)).toEqual(before);
+    expect(await readFile(candidatePath)).toEqual(candidateBefore);
   });
 
   it.each([

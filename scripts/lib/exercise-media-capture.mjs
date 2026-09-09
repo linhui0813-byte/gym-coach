@@ -9,7 +9,7 @@ const ROUTINE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const TARGET_ID = /^([1-9]\d*)-([1-9]\d*)$/;
 const AUTHORIZATION_REF = /^[A-Za-z0-9][A-Za-z0-9:._/-]{0,199}$/;
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-const CAPTURE_VERSION = "exercise-media-capture-v4";
+const CAPTURE_VERSION = "exercise-media-capture-v5";
 const DEFAULT_WIDTH = 1920;
 const DEFAULT_HEIGHT = 1080;
 const MIN_LUMA_MEAN = 5;
@@ -262,7 +262,8 @@ async function readExistingManifest(
     ![1, 2, 4, 5].includes(manifest?.captureManifestVersion) ||
     manifest.routineId !== routineId ||
     manifest.videoId !== videoId ||
-    !Array.isArray(manifest.entries)
+    !Array.isArray(manifest.entries) ||
+    (manifest.captureAttempts !== undefined && !Array.isArray(manifest.captureAttempts))
   ) {
     throw new Error("EXERCISE_MEDIA_CAPTURE_MANIFEST_INVALID");
   }
@@ -395,7 +396,10 @@ function normalizedReplaceTargets(replaceTargets, targets) {
 export class ExerciseMediaCapturePartialError extends Error {
   constructor(failures, result) {
     const details = failures.map(({ target, message }) => `${target} (${message})`).join(", ");
-    super(`EXERCISE_MEDIA_CAPTURE_PARTIAL: ${details}`);
+    const unattempted = result.skippedTargets.length > 0
+      ? `; unattempted: ${result.skippedTargets.join(", ")}`
+      : "";
+    super(`EXERCISE_MEDIA_CAPTURE_PARTIAL: ${details}${unattempted}`);
     this.name = "ExerciseMediaCapturePartialError";
     this.result = result;
   }
@@ -585,8 +589,13 @@ export async function captureExerciseMediaCandidates({
       });
     } catch (error) {
       failures.push({ target: target.target, message: error.message });
+      // The first real frame qualifies the capture path without an extra probe.
+      // Recheck every later frame too; an unusable frame ends this invocation.
+      break;
     }
   }
+  const attempted = successes.length + failures.length;
+  const skippedTargets = captureTargets.slice(attempted).map(({ target }) => target);
 
   for (const success of successes) {
     const outputPath = join(confinedCandidateDirectory, `${success.target.target}.png`);
@@ -636,6 +645,18 @@ export async function captureExerciseMediaCandidates({
       }
     } : {}),
     ...(additionalCapture ? { additionalCapture: { ...additionalCapture, status: failures.length === 0 ? "completed" : "failed" } } : {}),
+    captureAttempts: [
+      ...(existingManifest?.captureAttempts ?? []),
+      {
+        capturedAt,
+        authorizationRef,
+        ...(binding ? { invocationCount: (existingManifest?.invocationCount ?? 0) + 1 } : {}),
+        requestedTargets: captureTargets.map(({ target }) => target),
+        capturedTargets: successes.map(({ target }) => target.target),
+        failures,
+        skippedTargets
+      }
+    ],
     entries
   };
   await writeFile(manifestPath, stableJsonStringify(manifest), "utf8");
@@ -648,6 +669,9 @@ export async function captureExerciseMediaCandidates({
     status: failures.length === 0 ? "completed" : "partial",
     captured: successes.length,
     failed: failures.length,
+    attempted,
+    skipped: skippedTargets.length,
+    skippedTargets,
     manifestRelativePath: portablePath(relative(resolvedRoot, manifestPath)),
     entries,
     failures

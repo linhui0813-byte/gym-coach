@@ -85,10 +85,46 @@ async function analyzePng(context, pngBytes) {
   }
 }
 
-// Cross-origin YouTube error, consent, and advertisement DOM states are verified only in the
-// authorized live smoke run because stable fixtures must not impersonate the official embed.
+// Kept separate from official-host discovery so local fixtures can exercise the
+// same obstruction checks without impersonating a YouTube embed.
+export async function assertPlayerUnobscured(playerFrame, target, { allowCover = false } = {}) {
+  const bodyText = await playerFrame.locator("body").innerText({ timeout: 2000 });
+  if (/video unavailable|an error occurred|sign in to confirm|before you continue|consent/i.test(bodyText)) {
+    throw playerError(target, "BLOCKED_STATE");
+  }
+  const obstructions = [
+    [".ytp-ad-player-overlay", "AD_ACTIVE"],
+    [".ytp-ad-skip-button-container", "AD_ACTIVE"],
+    [".ytp-ad-text", "AD_ACTIVE"],
+    ...(!allowCover ? [
+      [".ytp-cued-thumbnail-overlay", "COVER_OVERLAY"],
+      [".ytp-large-play-button", "COVER_OVERLAY"],
+      [".ytmCuedOverlay", "COVER_OVERLAY"],
+      [".ytmCuedOverlayPlayButtonIcon", "COVER_OVERLAY"]
+    ] : [])
+  ];
+  for (const [selector, code] of obstructions) {
+    const matches = playerFrame.locator(selector);
+    for (let index = 0; index < await matches.count(); index += 1) {
+      const match = matches.nth(index);
+      if (!(await match.isVisible())) continue;
+      // Browser visibility includes transparent elements. A fully transparent
+      // cover (or ancestor) does not obscure the frame.
+      const painted = await match.evaluate(element => {
+        for (let ancestor = element; ancestor; ancestor = ancestor.parentElement) {
+          if (Number(getComputedStyle(ancestor).opacity) === 0) return false;
+        }
+        return true;
+      });
+      if (painted) throw playerError(target, code);
+    }
+  }
+}
+
+// Official host discovery and activation retain the authorized live smoke
+// boundary; the obstruction checks above run against real local browser fixtures.
 /* v8 ignore start */
-async function inspectOfficialPlayerFrame(page, target) {
+async function inspectOfficialPlayerFrame(page, target, options) {
   const playerFrame = page.frames().find((frame) => {
     try {
       const hostname = new URL(frame.url()).hostname;
@@ -98,22 +134,7 @@ async function inspectOfficialPlayerFrame(page, target) {
     }
   });
   if (!playerFrame) throw playerError(target, "FRAME_MISSING");
-
-  const bodyText = await playerFrame.locator("body").innerText({ timeout: 2000 }).catch(() => "");
-  if (/video unavailable|an error occurred|sign in to confirm|before you continue|consent/i.test(bodyText)) {
-    throw playerError(target, "BLOCKED_STATE");
-  }
-  const adSelectors = [
-    ".ytp-ad-player-overlay",
-    ".ytp-ad-skip-button-container",
-    ".ytp-ad-text"
-  ];
-  for (const selector of adSelectors) {
-    const matches = playerFrame.locator(selector);
-    for (let index = 0; index < await matches.count(); index += 1) {
-      if (await matches.nth(index).isVisible()) throw playerError(target, "AD_ACTIVE");
-    }
-  }
+  await assertPlayerUnobscured(playerFrame, target, options);
   return playerFrame;
 }
 
@@ -285,7 +306,7 @@ export async function captureVisiblePlayerFrame({
     await waitForController(page, target, timeoutMs);
     if (page.url() !== expectedUrl.href) throw playerError(target, "UNEXPECTED_NAVIGATION");
     const officialPlayerFrame = inspectYouTubeFrame
-      ? await inspectOfficialPlayerFrame(page, target)
+      ? await inspectOfficialPlayerFrame(page, target, { allowCover: true })
       : null;
 
     const player = page.locator("#capture-frame");
@@ -324,7 +345,15 @@ export async function captureVisiblePlayerFrame({
       ? await readDecodedVideoDimensions(verifiedOfficialPlayerFrame, target)
       : {};
 
-    const pngBytes = await player.screenshot({ type: "png", animations: "disabled" });
+    // A paused API state can still be hidden behind a cover or an ad. Check the
+    // rendered player immediately before capturing, including on later targets.
+    await assertPlayerUnobscured(verifiedOfficialPlayerFrame ?? page, target);
+    let pngBytes;
+    try {
+      pngBytes = await player.screenshot({ type: "png", animations: "disabled", timeout: timeoutMs });
+    } catch (error) {
+      throw new Error(`EXERCISE_MEDIA_PLAYER_SCREENSHOT_FAILED: ${target.target} (${error.message})`, { cause: error });
+    }
     const analysis = await analyzePng(context, pngBytes);
     if (
       analysis.width !== target.expectedWidth ||

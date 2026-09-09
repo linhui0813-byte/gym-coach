@@ -1,13 +1,19 @@
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
+import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { chromium } from "@playwright/test";
 import {
   captureVisiblePlayerFrame,
   seekAndPausePlayer,
   readDecodedVideoDimensions,
-  prepareNativePlayback
+  prepareNativePlayback,
+  assertPlayerUnobscured
 } from "../../scripts/lib/exercise-media-player.mjs";
+import { captureExerciseMediaCandidates } from "../../scripts/lib/exercise-media-capture.mjs";
+import { routineFixture } from "../helpers/routine-fixtures.js";
 
 const VIDEO_ID = "a1B2c3D4e5F";
 const servers = [];
@@ -18,7 +24,11 @@ function fixtureHtml({
   videoId = VIDEO_ID,
   reportedSeconds = 20,
   playerState = "paused",
-  error = null
+  error = null,
+  overlayHtml = "",
+  overlayAfterCapture = false,
+  clearOverlayOnClick = false,
+  hideAfterCapture = false
 } = {}) {
   const controller = error
     ? `{ status: "error", error: ${JSON.stringify(error)} }`
@@ -27,6 +37,8 @@ function fixtureHtml({
       : `{
           status: "ready",
           async capture() {
+            if (${overlayAfterCapture}) document.querySelector("#fixture-overlay").hidden = false;
+            if (${hideAfterCapture}) document.querySelector("#capture-frame").style.visibility = "hidden";
             return {
               videoId: ${JSON.stringify(videoId)},
               reportedSeconds: ${JSON.stringify(reportedSeconds)},
@@ -39,11 +51,14 @@ function fixtureHtml({
       html, body { margin: 0; background: #fff; }
       #capture-frame { width: 640px; height: 360px; background: ${background}; }
     </style></head><body>
-      <div id="capture-frame" aria-label="fixture player"></div>
+      <div id="capture-frame" aria-label="fixture player">
+        <div id="fixture-overlay" ${overlayAfterCapture ? "hidden" : ""}>${overlayHtml}</div>
+      </div>
       <script>
         window.__exerciseMediaGesture = false;
         document.querySelector("#capture-frame").addEventListener("click", () => {
           window.__exerciseMediaGesture = true;
+          if (${clearOverlayOnClick}) document.querySelector("#fixture-overlay").hidden = true;
         });
         window.__exerciseMediaCapture = ${controller};
         if (window.__exerciseMediaCapture.capture) {
@@ -185,6 +200,94 @@ describe("isolated exercise-media player capture", () => {
     expect(frame.lumaStandardDeviation).toBeGreaterThan(5);
     expect(frame.sha256).toBe(createHash("sha256").update(frame.pngBytes).digest("hex"));
   }, 15000);
+
+  it.each([
+    ['<button class="ytp-large-play-button">Play</button>', "COVER_OVERLAY"],
+    ['<div class="ytp-cued-thumbnail-overlay">Cover</div>', "COVER_OVERLAY"],
+    ['<div class="ytmCuedOverlay"><button class="ytmCuedOverlayPlayButtonIcon">Play</button></div>', "COVER_OVERLAY"],
+    ['<div class="ytp-ad-player-overlay">Advertisement</div>', "AD_ACTIVE"],
+    ['<div>Sign in to confirm your age</div>', "BLOCKED_STATE"],
+    ['<div>Video unavailable</div>', "BLOCKED_STATE"]
+  ])("rejects a visible obstruction before taking a screenshot %#", async (overlayHtml, code) => {
+    await expect(captureFixture({ overlayHtml })).rejects.toThrow(`EXERCISE_MEDIA_PLAYER_${code}: 1-1`);
+  });
+
+  it("rechecks overlays after seeking even when the controller reports a paused frame", async () => {
+    await expect(captureFixture({ overlayHtml: '<button class="ytp-large-play-button">Play</button>', overlayAfterCapture: true }))
+      .rejects.toThrow("EXERCISE_MEDIA_PLAYER_COVER_OVERLAY: 1-1");
+  });
+
+  it("accepts a frame after the activation gesture hides its cover", async () => {
+    const frame = await captureFixture({
+      overlayHtml: '<button class="ytp-large-play-button">Play</button>', clearOverlayOnClick: true
+    });
+    expect(frame).toMatchObject({ playerState: "paused", reportedSeconds: 20, width: 640, height: 360 });
+    expect(frame.lumaStandardDeviation).toBeGreaterThan(5);
+  });
+
+  it("accepts invisible overlays, including an overlay with a transparent ancestor", async () => {
+    const frame = await captureFixture({ overlayHtml:
+      '<div style="opacity: 0"><button class="ytp-large-play-button">Play</button></div>' +
+      '<div class="ytp-cued-thumbnail-overlay" style="display: none">Cover</div>'
+    });
+    expect(frame).toMatchObject({ playerState: "paused", width: 640, height: 360 });
+    expect(frame.lumaStandardDeviation).toBeGreaterThan(5);
+  });
+
+  it("allows a cover only before activation while still rejecting ads", async () => {
+    const browser = await chromium.launch({ channel: "chrome", headless: true });
+    try {
+      const page = await browser.newPage();
+      await page.setContent('<button class="ytp-large-play-button">Play</button>');
+      await expect(assertPlayerUnobscured(page, target(), { allowCover: true })).resolves.toBeUndefined();
+      await expect(assertPlayerUnobscured(page, target())).rejects.toThrow("COVER_OVERLAY");
+      await page.setContent('<div class="ytp-ad-text">Advertisement</div>');
+      await expect(assertPlayerUnobscured(page, target(), { allowCover: true })).rejects.toThrow("AD_ACTIVE");
+    } finally {
+      await browser.close();
+    }
+  });
+
+  it("bounds and identifies a screenshot transport failure after player readiness", async () => {
+    await expect(captureFixture({ hideAfterCapture: true }, { timeoutMs: 500 }))
+      .rejects.toThrow("EXERCISE_MEDIA_PLAYER_SCREENSHOT_FAILED: 1-1");
+  }, 5000);
+
+  it.each([
+    [{ overlayHtml: '<button class="ytp-large-play-button">Play</button>' }, "COVER_OVERLAY"],
+    [{ hideAfterCapture: true }, "SCREENSHOT_FAILED"]
+  ])("stops the real filesystem batch on a browser readiness failure %#", async (fixture, code) => {
+    const rootDir = await mkdtemp(join(tmpdir(), "gym-player-batch-"));
+    try {
+      const routine = routineFixture({ status: "published", id: "player-batch" });
+      const exercise = routine.blocks[0].exercises[0];
+      routine.blocks[0].exercises = [1, 2, 3].map(order => ({
+        ...structuredClone(exercise), order, evidence: { ...exercise.evidence, startSeconds: 10, endSeconds: 30 }
+      }));
+      await mkdir(join(rootDir, "data", "routines"), { recursive: true });
+      await writeFile(join(rootDir, "data", "routines", `${routine.id}.json`), JSON.stringify(routine));
+      const pageUrl = await serveFixture(fixture);
+      const calls = [];
+      const error = await captureExerciseMediaCandidates({
+        rootDir, routineId: routine.id, permissionConfirmed: true, authorizationRef: "local-player-fixture",
+        expectedWidth: 640, expectedHeight: 360,
+        captureFrame: async target => {
+          calls.push(target.target);
+          return captureVisiblePlayerFrame({ pageUrl, target, headless: true, inspectYouTubeFrame: false, timeoutMs: 500 });
+        }
+      }).catch(error => error);
+      expect(error.message).toContain(code);
+      expect(error.result).toMatchObject({ captured: 0, failed: 1, attempted: 1, skippedTargets: ["1-2", "1-3"] });
+      expect(calls).toEqual(["1-1"]);
+      const directory = join(rootDir, "private-inputs", "exercise-media-candidates", routine.id);
+      expect(await readdir(directory)).toEqual(["manifest.json"]);
+      const manifest = JSON.parse(await readFile(join(directory, "manifest.json")));
+      expect(manifest.entries).toEqual([]);
+      expect(manifest.captureAttempts[0]).toMatchObject({ failures: error.result.failures, skippedTargets: ["1-2", "1-3"] });
+    } finally {
+      await rm(rootDir, { recursive: true, force: true });
+    }
+  }, 10000);
 
   it("waits for a real video stream to decode the required native resolution", async () => {
     const browser = await chromium.launch({ channel: "chrome", headless: true });
