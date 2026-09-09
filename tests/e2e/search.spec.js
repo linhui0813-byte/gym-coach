@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures.js";
 import { routineFixture } from "../helpers/routine-fixtures.js";
 
 function catalog() {

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures.js";
 import { resolve } from "node:path";
 import { routineFixture } from "../helpers/routine-fixtures.js";
 

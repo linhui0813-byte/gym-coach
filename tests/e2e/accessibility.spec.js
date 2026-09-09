@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures.js";
 import { routineFixture } from "../helpers/routine-fixtures.js";
 
 async function expectNoHighImpactViolations(page) {

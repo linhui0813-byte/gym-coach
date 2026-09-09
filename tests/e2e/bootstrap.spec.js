@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures.js";
 
 test("serves a semantic application shell with a restrictive CSP", async ({ page }) => {
   await page.goto("/");

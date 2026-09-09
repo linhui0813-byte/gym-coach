@@ -1,4 +1,8 @@
 import { defineConfig } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+
+const runId = process.env.GYM_COACH_E2E_RUN_ID ??= randomUUID();
+if (!/^[a-f0-9-]{36}$/.test(runId)) throw new Error("E2E_RUN_ID_INVALID");
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -6,15 +10,9 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   retries: 0,
   reporter: "list",
+  outputDir: `test-results/${runId}`,
   use: {
-    baseURL: "http://127.0.0.1:4173",
     trace: "retain-on-failure"
-  },
-  webServer: {
-    command: "npm run build && npm run preview -- --host 127.0.0.1 --port 4173",
-    url: "http://127.0.0.1:4173",
-    reuseExistingServer: false,
-    timeout: 120000
   },
   projects: [
     {

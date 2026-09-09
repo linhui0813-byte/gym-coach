@@ -47,7 +47,6 @@ describe("project bootstrap", () => {
 
   it("documents local operation and runs browser tests against a production build", async () => {
     const readme = await readFile("README.md", "utf8");
-    const playwrightConfig = await readFile("playwright.config.mjs", "utf8");
 
     for (const requiredTopic of [
       "Generated data",
@@ -58,6 +57,7 @@ describe("project bootstrap", () => {
     ]) {
       expect(readme).toContain(requiredTopic);
     }
-    expect(playwrightConfig).toContain("npm run build && npm run preview");
+    // e2e-preview-isolation.test.js exercises the production build and browser
+    // fixtures together, including occupied ports and simultaneous runs.
   });
 });

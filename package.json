@@ -36,6 +36,7 @@
     "media:replace-supplied": "node scripts/replace-hui-media.mjs",
     "media:approve": "node scripts/approve-exercise-media.mjs",
     "prepublish:prepare": "node scripts/prepare-prepublish-preview.mjs",
+    "prepublish:serve": "node scripts/serve-preview.mjs",
     "prepublish:approve": "node scripts/approve-prepublish-preview.mjs",
     "routine:promote": "node scripts/promote-routine.mjs",
     "content:validate": "node scripts/validate-routines.mjs",

@@ -3,6 +3,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     environment: "node",
+    maxWorkers: 2,
     include: ["tests/integration/**/*.test.js"],
     coverage: {
       provider: "v8",
@@ -13,6 +14,8 @@ export default defineConfig({
         "scripts/lib/captured-frame-semantic-correction.mjs",
         "scripts/lib/content-pipeline.mjs",
         "scripts/lib/grok-review.mjs",
+        "scripts/lib/isolated-site-build.mjs",
+        "scripts/lib/local-preview-server.mjs",
         "scripts/lib/exercise-media-capture.mjs",
         "scripts/lib/exercise-media-player.mjs",
         "scripts/lib/hui-media-replacement.mjs",

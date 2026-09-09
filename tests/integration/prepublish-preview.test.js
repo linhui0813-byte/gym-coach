@@ -2,17 +2,20 @@ import { createHash } from "node:crypto";
 import {
   access,
   cp,
+  chmod,
   mkdir,
   mkdtemp,
   readFile,
   realpath,
   readdir,
   rename,
+  rm,
   writeFile
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { rendererWorkspace } from "../helpers/renderer-workspace.js";
 import {
   approvePrepublishPreview,
   preparePrepublishPreview
@@ -1093,6 +1096,78 @@ describe("production-faithful prepublication preview", () => {
     expect(firstManifest.rendererInputs.length).toBeGreaterThan(5);
     expect(firstManifest.builtClientFiles.length).toBeGreaterThan(3);
     expect(firstManifest.compositeDigest).toMatch(/^[a-f0-9]{64}$/);
+  }, 30_000);
+
+  it("isolates simultaneous preview builds from the renderer's tool state and output", async () => {
+    const left = await previewWorkspace();
+    const right = await previewWorkspace();
+    const projectRoot = await rendererWorkspace();
+    const deploymentState = join(projectRoot, ".wrangler", "deploy", "config.json");
+    const before = await readFile(deploymentState);
+    const productionHtml = await readFile(join(projectRoot, "dist/client/index.html"));
+    try {
+      const results = await Promise.all([left, right].map(workspace =>
+        preparePrepublishPreview({ ...workspace, projectRoot })
+      ));
+      for (const [index, workspace] of [left, right].entries()) {
+        const result = results[index];
+        const catalog = JSON.parse(await readFile(join(workspace.rootDir, result.siteRelativePath, "data/catalog.json")));
+        expect(catalog.routines[0].id).toBe(workspace.routine.id);
+        const repeated = await preparePrepublishPreview({ ...workspace, projectRoot });
+        expect(repeated.compositeDigest).toBe(result.compositeDigest);
+      }
+      expect(await readFile(deploymentState)).toEqual(before);
+      expect(await readFile(join(projectRoot, "dist/client/index.html"))).toEqual(productionHtml);
+    } finally {
+      await rm(projectRoot, { recursive: true, force: true });
+    }
+  }, 30_000);
+
+  it("preserves the last complete preview when a rebuild fails", async () => {
+    const workspace = await previewWorkspace();
+    const prepared = await preparePrepublishPreview({ ...workspace, projectRoot: process.cwd() });
+    const manifestPath = join(workspace.rootDir, prepared.manifestRelativePath);
+    const htmlPath = join(workspace.rootDir, prepared.siteRelativePath, "index.html");
+    const before = [await readFile(manifestPath), await readFile(htmlPath)];
+    const brokenRenderer = await mkdtemp(join(tmpdir(), "gym-broken-renderer-"));
+    for (const path of ["index.html", "package.json", "package-lock.json"]) {
+      await cp(join(process.cwd(), path), join(brokenRenderer, path));
+    }
+    await cp("src", join(brokenRenderer, "src"), { recursive: true });
+    await writeFile(join(brokenRenderer, "vite.config.mjs"), 'throw new Error("fixture build failure");');
+    await expect(preparePrepublishPreview({ ...workspace, projectRoot: brokenRenderer })).rejects.toThrow();
+    expect(await readFile(manifestPath)).toEqual(before[0]);
+    expect(await readFile(htmlPath)).toEqual(before[1]);
+  }, 30_000);
+
+  it("keeps simultaneous builds of the same routine deterministic", async () => {
+    const workspace = await previewWorkspace();
+    const options = { ...workspace, projectRoot: process.cwd() };
+    const results = await Promise.all([preparePrepublishPreview(options), preparePrepublishPreview(options)]);
+    expect(results[0]).toEqual(results[1]);
+    const manifest = JSON.parse(await readFile(join(workspace.rootDir, results[0].manifestRelativePath)));
+    expect((await readdir(join(workspace.rootDir, "private-inputs/prepublish-previews", workspace.routine.id))).sort())
+      .toEqual(["manifest.json", "site"]);
+    for (const file of manifest.builtClientFiles) {
+      expect(sha256(await readFile(join(workspace.rootDir, manifest.siteRoot, file.path)))).toBe(file.sha256);
+    }
+  }, 30_000);
+
+  it("does not read the generated public image cache when preparing a preview", async () => {
+    const workspace = await previewWorkspace();
+    const projectRoot = await rendererWorkspace();
+    const generated = join(projectRoot, "public/media/exercises");
+    await mkdir(generated, { recursive: true });
+    await chmod(generated, 0);
+    try {
+      const result = await preparePrepublishPreview({ ...workspace, projectRoot });
+      const catalog = JSON.parse(await readFile(join(workspace.rootDir, result.siteRelativePath, "data/catalog.json")));
+      expect(catalog.routines[0].id).toBe(workspace.routine.id);
+      expect(result.imageCount).toBe(2);
+    } finally {
+      await chmod(generated, 0o700);
+      await rm(projectRoot, { recursive: true, force: true });
+    }
   }, 30_000);
 
   it("records only a direct Hui approval for the exact current digest", async () => {

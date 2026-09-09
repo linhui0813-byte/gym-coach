@@ -31,6 +31,8 @@ npm run youtube:collect -- --url 'https://www.youtube.com/watch?v=<video-id>'
 npm run media:capture -- --input private-inputs/<authorized-file> --review data/reviews/<video-id>--<routine-id>.json --draft data/drafts/<video-id>--<routine-id>.json --permission-confirmed --authorization-ref <opaque-ref>
 ```
 
+Browser tests create isolated production builds and use automatically assigned loopback ports. Each worker verifies its preview's session identity and closes its own server; failure evidence stays under `test-results/<run-id>/`. The on-demand CI command remains `npm run test:e2e`.
+
 Content-maintenance commands are described in [docs/content-workflow.md](docs/content-workflow.md):
 
 ```sh

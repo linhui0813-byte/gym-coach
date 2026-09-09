@@ -1,13 +1,15 @@
 import { createHash } from "node:crypto";
 import { verifyAdditionalCapture } from "./additional-capture.mjs";
-import { spawn } from "node:child_process";
+import { setTimeout as delay } from "node:timers/promises";
+import { buildIsolatedSite, copyStaticPublic } from "./isolated-site-build.mjs";
 import {
   access,
-  cp,
   mkdir,
+  mkdtemp,
   readFile,
   readdir,
   realpath,
+  rename,
   rm,
   writeFile
 } from "node:fs/promises";
@@ -537,30 +539,54 @@ function publicationShapedRoutine(routine, images) {
   return preview;
 }
 
-async function runViteBuild({ projectRoot, publicDirectory, outputDirectory }) {
-  const vite = join(projectRoot, "node_modules", "vite", "bin", "vite.js");
-  await new Promise((resolvePromise, rejectPromise) => {
-    const child = spawn(process.execPath, [vite, "build"], {
-      cwd: projectRoot,
-      env: {
-        ...process.env,
-        GYM_COACH_PREVIEW_PUBLIC_DIR: publicDirectory,
-        GYM_COACH_PREVIEW_OUT_DIR: outputDirectory
-      },
-      stdio: ["ignore", "pipe", "pipe"]
-    });
-    let stdout = "";
-    let stderr = "";
-    child.stdout.setEncoding("utf8");
-    child.stderr.setEncoding("utf8");
-    child.stdout.on("data", (chunk) => { stdout += chunk; });
-    child.stderr.on("data", (chunk) => { stderr += chunk; });
-    child.on("error", rejectPromise);
-    child.on("close", (code) => {
-      if (code === 0) resolvePromise();
-      else rejectPromise(new Error(`PREPUBLISH_BUILD_FAILED: exit ${code}: ${stderr || stdout}`));
-    });
-  });
+async function withPreviewWorkspace(previewDirectory, operation) {
+  const lock = join(previewDirectory, ".build-lock");
+  const deadline = Date.now() + 120000;
+  while (true) {
+    try { await mkdir(lock); break; }
+    catch (error) {
+      if (error.code !== "EEXIST") throw error;
+      if (Date.now() >= deadline) throw new Error("PREPUBLISH_BUILD_BUSY: another build owns this preview");
+      await delay(100);
+    }
+  }
+  let workspace;
+  let preserve = false;
+  try {
+    workspace = await mkdtemp(join(previewDirectory, ".build-"));
+    return await operation(workspace);
+  } catch (error) {
+    preserve = error.preserveWorkspace === true;
+    throw error;
+  } finally {
+    try {
+      if (workspace && !preserve) await rm(workspace, { recursive: true, force: true });
+    } finally {
+      await rm(lock, { recursive: true });
+    }
+  }
+}
+
+async function installPreview(workspace, previewDirectory) {
+  const site = join(previewDirectory, "site");
+  const stagedSite = join(workspace, "site");
+  const backup = join(workspace, "previous-site");
+  const hadSite = await pathExists(site);
+  if (hadSite) await rename(site, backup);
+  let installed = false;
+  try {
+    await rename(stagedSite, site);
+    installed = true;
+    await rename(join(workspace, "manifest.json"), join(previewDirectory, "manifest.json"));
+  } catch (error) {
+    try {
+      if (installed) await rename(site, stagedSite);
+      if (hadSite) await rename(backup, site);
+    } catch (rollbackError) {
+      throw Object.assign(new AggregateError([error, rollbackError], `PREPUBLISH_ROLLBACK_FAILED: preserved ${workspace}`), { preserveWorkspace: true });
+    }
+    throw error;
+  }
 }
 
 function manifestDigest(manifestWithoutDigest) {
@@ -583,78 +609,79 @@ export async function preparePrepublishPreview({
     resolvedRoot,
     join("private-inputs", "prepublish-previews", triple.routine.id)
   );
-  const publicDirectory = join(previewDirectory, ".staged-public");
-  const outputDirectory = join(previewDirectory, "site");
-  await rm(publicDirectory, { recursive: true, force: true });
-  await rm(outputDirectory, { recursive: true, force: true });
-  await mkdir(publicDirectory, { recursive: true });
-  const projectPublic = join(resolvedProjectRoot, "public");
-  if (await pathExists(projectPublic)) await cp(projectPublic, publicDirectory, { recursive: true });
-  await rm(join(publicDirectory, "data", "catalog.json"), { force: true });
-  await rm(join(publicDirectory, "media", "exercises"), { recursive: true, force: true });
+  return withPreviewWorkspace(previewDirectory, async workspace => {
+    const publicDirectory = join(workspace, ".staged-public");
+    const outputDirectory = join(workspace, "site");
+    await mkdir(publicDirectory, { recursive: true });
+    const projectPublic = join(resolvedProjectRoot, "public");
+    await copyStaticPublic(projectPublic, publicDirectory);
 
-  const previewRoutine = publicationShapedRoutine(triple.routine, candidates.images);
-  const catalog = {
-    catalogVersion: 4,
-    schemaVersion: 3,
-    count: 1,
-    routines: [previewRoutine]
-  };
-  await mkdir(join(publicDirectory, "data"), { recursive: true });
-  await writeFile(join(publicDirectory, "data", "catalog.json"), stableJsonStringify(catalog));
-  for (const image of candidates.images) {
-    const output = join(publicDirectory, "media", "exercises", triple.routine.id, `${image.target}.png`);
-    await mkdir(join(output, ".."), { recursive: true });
-    await writeFile(output, image.bytes, { flag: "wx" });
-  }
+    const previewRoutine = publicationShapedRoutine(triple.routine, candidates.images);
+    const catalog = {
+      catalogVersion: 4,
+      schemaVersion: 3,
+      count: 1,
+      routines: [previewRoutine]
+    };
+    await mkdir(join(publicDirectory, "data"), { recursive: true });
+    await writeFile(join(publicDirectory, "data", "catalog.json"), stableJsonStringify(catalog));
+    for (const image of candidates.images) {
+      const output = join(publicDirectory, "media", "exercises", triple.routine.id, `${image.target}.png`);
+      await mkdir(join(output, ".."), { recursive: true });
+      await writeFile(output, image.bytes, { flag: "wx" });
+    }
 
-  await runViteBuild({
-    projectRoot: resolvedProjectRoot,
-    publicDirectory,
-    outputDirectory
+    await buildIsolatedSite({
+      projectRoot: resolvedProjectRoot,
+      publicDirectory,
+      outputDirectory
+    });
+    await rm(publicDirectory, { recursive: true, force: true });
+    const clientDirectory = join(outputDirectory, "client");
+    const builtRoot = await pathExists(clientDirectory) ? clientDirectory : outputDirectory;
+    const builtClientFiles = await hashedFiles(
+      builtRoot,
+      (await filesUnder(builtRoot)).map((path) => portablePath(relative(builtRoot, path)))
+    );
+    const inputs = await rendererInputs(resolvedProjectRoot);
+    const installedRoot = join(previewDirectory, "site", relative(outputDirectory, builtRoot));
+    const manifestWithoutDigest = {
+      prepublishManifestVersion: 1,
+      state: "AWAITING_HUI_PREVIEW_APPROVAL",
+      routineId: triple.routine.id,
+      videoId: triple.routine.source.videoId,
+      inputPath: triple.inputRelativePath,
+      inputSha256: sha256(triple.inputBytes),
+      draftPath: triple.draftRelativePath,
+      draftSha256: sha256(triple.draftBytes),
+      reviewPath: triple.reviewRelativePath,
+      reviewSha256: sha256(triple.reviewBytes),
+      candidateManifestPath: candidates.manifestRelativePath,
+      candidateManifestSha256: sha256(candidates.manifestBytes),
+      siteRoot: portablePath(relative(resolvedRoot, installedRoot)),
+      images: candidates.images.map(({ bytes: _bytes, ...image }) => image),
+      rendererInputs: inputs,
+      builtClientFiles
+    };
+    const manifest = {
+      ...manifestWithoutDigest,
+      compositeDigest: manifestDigest(manifestWithoutDigest)
+    };
+    const manifestPath = join(previewDirectory, "manifest.json");
+    const manifestBytes = stableJsonStringify(manifest);
+    const stagedManifest = join(workspace, "manifest.json");
+    await writeFile(stagedManifest, manifestBytes, { flag: "wx" });
+    if (await readFile(stagedManifest, "utf8") !== manifestBytes) {
+      throw new Error("PREPUBLISH_MANIFEST_WRITE_FAILED");
+    }
+    await installPreview(workspace, previewDirectory);
+    return {
+      manifestRelativePath: portablePath(relative(resolvedRoot, manifestPath)),
+      siteRelativePath: portablePath(relative(resolvedRoot, installedRoot)),
+      compositeDigest: manifest.compositeDigest,
+      imageCount: manifest.images.length
+    };
   });
-  await rm(publicDirectory, { recursive: true, force: true });
-  const clientDirectory = join(outputDirectory, "client");
-  const builtRoot = await pathExists(clientDirectory) ? clientDirectory : outputDirectory;
-  const builtClientFiles = await hashedFiles(
-    builtRoot,
-    (await filesUnder(builtRoot)).map((path) => portablePath(relative(builtRoot, path)))
-  );
-  const inputs = await rendererInputs(resolvedProjectRoot);
-  const manifestWithoutDigest = {
-    prepublishManifestVersion: 1,
-    state: "AWAITING_HUI_PREVIEW_APPROVAL",
-    routineId: triple.routine.id,
-    videoId: triple.routine.source.videoId,
-    inputPath: triple.inputRelativePath,
-    inputSha256: sha256(triple.inputBytes),
-    draftPath: triple.draftRelativePath,
-    draftSha256: sha256(triple.draftBytes),
-    reviewPath: triple.reviewRelativePath,
-    reviewSha256: sha256(triple.reviewBytes),
-    candidateManifestPath: candidates.manifestRelativePath,
-    candidateManifestSha256: sha256(candidates.manifestBytes),
-    siteRoot: portablePath(relative(resolvedRoot, builtRoot)),
-    images: candidates.images.map(({ bytes: _bytes, ...image }) => image),
-    rendererInputs: inputs,
-    builtClientFiles
-  };
-  const manifest = {
-    ...manifestWithoutDigest,
-    compositeDigest: manifestDigest(manifestWithoutDigest)
-  };
-  const manifestPath = join(previewDirectory, "manifest.json");
-  const manifestBytes = stableJsonStringify(manifest);
-  await writeFile(manifestPath, manifestBytes, { flag: "w" });
-  if (await readFile(manifestPath, "utf8") !== manifestBytes) {
-    throw new Error("PREPUBLISH_MANIFEST_WRITE_FAILED");
-  }
-  return {
-    manifestRelativePath: portablePath(relative(resolvedRoot, manifestPath)),
-    siteRelativePath: portablePath(relative(resolvedRoot, builtRoot)),
-    compositeDigest: manifest.compositeDigest,
-    imageCount: manifest.images.length
-  };
 }
 
 async function verifyManifestFiles(rootDir, projectRoot, manifest) {

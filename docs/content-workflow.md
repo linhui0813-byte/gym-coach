@@ -199,7 +199,17 @@ npm run prepublish:prepare -- --input private-inputs/<authorized-file> --review 
 
 The command writes only under `private-inputs/prepublish-previews/<routine-id>/`. The isolated `site/` is built with the real application components, CSS, production catalog shape, exact exercise order, and exact candidate bytes. The sibling manifest binds input, draft, review, ordered media and crop descriptors, renderer inputs, and built client file hashes in one composite SHA-256. It modifies no approved registry, tracked media asset, published routine, generated public catalog, or normal production output. Run it twice unchanged and require byte-identical manifest output.
 
-Serve only the isolated built `site/client/` directory. Use Ego Browser to verify desktop and 390-pixel layouts, exercise/image order, captions, lightbox interaction, responsive behavior, and console errors. Then hand the task space to Hui and pause at the one designated Hui checkpoint, `AWAITING_HUI_PREVIEW_APPROVAL`.
+Builds use separate temporary Vite and Cloudflare workspaces. Updates to the same routine's canonical preview wait for its active build; a failed rebuild preserves the last complete preview.
+
+Serve the exact manifest-bound public files on an automatically assigned loopback port:
+
+```sh
+npm run prepublish:serve -- --manifest private-inputs/prepublish-previews/<routine-id>/manifest.json --digest '<manifest-composite-sha256>'
+```
+
+Use the returned `url`. In Ego Browser, fetch `/__gym_preview_session.json` from that page and compare the entire response with the command's returned `identity` before QA. A mismatched identity stops QA; never attach to an unrelated existing server. The server holds an immutable snapshot, so another build cannot change the page being reviewed. Stop this command with Ctrl-C after closing the task space; it closes only its own listener.
+
+Use Ego Browser to verify desktop and 390-pixel layouts, exercise/image order, captions, lightbox interaction, responsive behavior, and console errors. Then hand the task space to Hui and pause at the one designated Hui checkpoint, `AWAITING_HUI_PREVIEW_APPROVAL`.
 
 Treat a screenshot timeout or missing screencast frame as a `capture-only failure` only after that task space has proved the exact page URL, a nonzero viewport, the semantic snapshot, requested interactions, preview assets, and console state. Close that agent-owned failed task space in a dedicated operation, create one fresh replacement task space in the same Ego Browser for the same preview URL, and repeat the complete desktop and 390 CSS-pixel QA from the beginning. This is the run's only automatic browser retry. Hand the replacement task space to Hui only after every repeated check passes. On a second capture-only failure, return `BLOCKED` with both observed errors. User-controlled, inactive, or unassigned task spaces follow Ego Browser's explicit confirmation rules and never enter this retry. Use no other browser fallback and never treat semantic checks as visual QA.
 
