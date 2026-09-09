@@ -55,6 +55,8 @@ function observation({ videoId = VIDEO_ID, canonicalUrl = CANONICAL_URL } = {}) 
     "",
     `- Canonical URL: ${canonicalUrl}`,
     `- Video ID: ${videoId}`,
+    "- Video title: The ULTIMATE Guide to Aesthetics",
+    "- Channel name: Fixture",
     "- Observer: cto through Ego Browser",
     "- Authorization reference: publish-routine-fixture",
     "- Observation date: 2026-08-31",
@@ -77,7 +79,7 @@ async function runRoute(rootDir, args, envelope) {
     child.stderr.on("data", (chunk) => { stderr += chunk; });
     child.on("error", reject);
     child.on("close", (exitCode) => resolve({ exitCode, stdout, stderr }));
-    child.stdin.end(`${JSON.stringify(envelope)}\n`);
+    child.stdin.end(envelope === undefined ? "" : `${JSON.stringify(envelope)}\n`);
   });
 }
 
@@ -91,6 +93,166 @@ async function snapshotFiles(rootDir) {
 }
 
 describe("publication evidence route CLI", () => {
+  it.each([
+    ["missing channel", "- Channel name: Fixture", ""],
+    ["blank channel", "- Channel name: Fixture", "- Channel name:   "],
+    ["wrapped channel", "- Channel name: Fixture", "- Channel name:\nFixture"],
+    ["duplicate channel", "- Channel name: Fixture", "- Channel name: Fixture\n- Channel name: Other"],
+    ["missing title", "- Video title: The ULTIMATE Guide to Aesthetics", ""],
+    ["legacy page title", "- Video title:", "- Page title:"],
+    ["overlong title", "- Video title: The ULTIMATE Guide to Aesthetics", `- Video title: ${"a".repeat(201)}`],
+    ["overlong channel", "- Channel name: Fixture", `- Channel name: ${"a".repeat(121)}`]
+  ])("rejects observation metadata with %s before extraction", async (_, original, replacement) => {
+    const rootDir = await mkdtemp(join(tmpdir(), "gym-coach-evidence-metadata-"));
+    const transcriptPath = `private-inputs/${VIDEO_ID}--youtube-transcript.json`;
+    const observationPath = `private-inputs/${VIDEO_ID}--manual-observation.md`;
+    await writeFixture(rootDir, transcriptPath, transcript());
+    await writeFixture(rootDir, observationPath, observation().replace(original, replacement));
+    const before = await snapshotFiles(rootDir);
+
+    const result = await runRoute(rootDir, [
+      "--url", CANONICAL_URL, "--input", transcriptPath,
+      "--input-type", "authorized_transcript", "--observation", observationPath
+    ], { status: "NEEDS_OBSERVATION", candidate: null, warnings: [] });
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).toContain("EVIDENCE_ROUTE_OBSERVATION_METADATA_INVALID");
+    expect(await snapshotFiles(rootDir)).toEqual(before);
+  });
+
+  it.each(["NEEDS_OBSERVATION", "NEEDS_TRANSCRIPT"])(
+    "checks existing transcript metadata even after %s",
+    async (status) => {
+      const rootDir = await mkdtemp(join(tmpdir(), "gym-coach-evidence-mismatch-"));
+      const transcriptPath = `private-inputs/${VIDEO_ID}--youtube-transcript.json`;
+      const observationPath = `private-inputs/${VIDEO_ID}--manual-observation.md`;
+      await writeFixture(rootDir, transcriptPath, transcript());
+      for (const [original, replacement] of [
+        ["- Channel name: Fixture", "- Channel name: Other"],
+        ["- Video title: The ULTIMATE Guide to Aesthetics", "- Video title: Other"]
+      ]) {
+        await writeFixture(rootDir, observationPath, observation().replace(original, replacement));
+        const before = await snapshotFiles(rootDir);
+        const result = await runRoute(rootDir, [
+          "--url", CANONICAL_URL, "--input", transcriptPath,
+          "--input-type", "authorized_transcript", "--observation", observationPath
+        ], { status, candidate: null, warnings: [] });
+        expect(result.exitCode).toBe(1);
+        expect(result.stdout).toBe("");
+        expect(result.stderr).toContain("EVIDENCE_ROUTE_OBSERVATION_METADATA_MISMATCH");
+        expect(await snapshotFiles(rootDir)).toEqual(before);
+      }
+    }
+  );
+
+  it("checks saved observation metadata without an extractor envelope or file writes", async () => {
+    const rootDir = await mkdtemp(join(tmpdir(), "gym-coach-evidence-check-"));
+    const transcriptPath = `private-inputs/${VIDEO_ID}--youtube-transcript.json`;
+    const observationPath = `private-inputs/${VIDEO_ID}--manual-observation.md`;
+    await writeFixture(rootDir, transcriptPath, transcript());
+    await writeFixture(rootDir, observationPath, observation());
+    const before = await snapshotFiles(rootDir);
+    const args = [
+      "--check-observation", "--url", CANONICAL_URL,
+      "--input", observationPath, "--input-type", "manual_observation"
+    ];
+    for (const extra of [[], ["--transcript", transcriptPath]]) {
+      const result = await runRoute(rootDir, [...args, ...extra]);
+      expect(result.exitCode).toBe(0);
+      expect(result.stderr).toBe("");
+      expect(JSON.parse(result.stdout)).toEqual({
+        status: "OBSERVATION_VALID", videoId: VIDEO_ID, canonicalUrl: CANONICAL_URL,
+        authorizedInput: observationPath, inputType: "manual_observation"
+      });
+    }
+    expect(await snapshotFiles(rootDir)).toEqual(before);
+
+    await writeFixture(rootDir, observationPath, observation().replace("- Channel name: Fixture", ""));
+    const missing = await runRoute(rootDir, args);
+    expect(missing.exitCode).toBe(1);
+    expect(missing.stdout).toBe("");
+    expect(missing.stderr).toContain("EVIDENCE_ROUTE_OBSERVATION_METADATA_INVALID");
+  });
+
+  it.each(["mismatch", "malformed", "missing", "wrong video", "blank metadata", "path escape"])(
+    "rejects %s transcript in saved-observation preflight", async (problem) => {
+      const rootDir = await mkdtemp(join(tmpdir(), "gym-coach-evidence-check-invalid-"));
+      const transcriptPath = `private-inputs/${VIDEO_ID}--youtube-transcript.json`;
+      const observationPath = `private-inputs/${VIDEO_ID}--manual-observation.md`;
+      await writeFixture(rootDir, observationPath, observation());
+      if (problem !== "missing") {
+        const packet = JSON.parse(transcript());
+        if (problem === "mismatch") packet.source.channelName = "Other";
+        if (problem === "wrong video") packet.source.videoId = "ruuReFvE72M";
+        if (problem === "blank metadata") packet.source.videoTitle = " ";
+        await writeFixture(rootDir, transcriptPath, problem === "malformed" ? "not JSON" : JSON.stringify(packet));
+      }
+      const before = await snapshotFiles(rootDir);
+      const result = await runRoute(rootDir, [
+        "--check-observation", "--url", CANONICAL_URL,
+        "--input", observationPath, "--input-type", "manual_observation",
+        "--transcript", problem === "path escape" ? "../outside.json" : transcriptPath
+      ]);
+      expect(result.exitCode).toBe(1);
+      expect(result.stdout).toBe("");
+      expect(result.stderr).toContain(problem === "mismatch"
+        ? "EVIDENCE_ROUTE_OBSERVATION_METADATA_MISMATCH"
+        : "EVIDENCE_ROUTE_INPUT_INVALID");
+      expect(await snapshotFiles(rootDir)).toEqual(before);
+    }
+  );
+
+  it("allows a complete observation when the transcript is absent", async () => {
+    const rootDir = await mkdtemp(join(tmpdir(), "gym-coach-evidence-observation-only-"));
+    const observationPath = `private-inputs/${VIDEO_ID}--manual-observation.md`;
+    await writeFixture(rootDir, observationPath, observation());
+    const before = await snapshotFiles(rootDir);
+    const result = await runRoute(rootDir, [
+      "--url", CANONICAL_URL,
+      "--input", `private-inputs/${VIDEO_ID}--youtube-transcript.json`,
+      "--input-type", "authorized_transcript", "--observation", observationPath
+    ], { status: "NEEDS_TRANSCRIPT", candidate: null, warnings: [] });
+    expect(result.exitCode).toBe(0);
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      action: "EXTRACT_OBSERVATION", authorizedInput: observationPath, terminal: false
+    });
+    expect(await snapshotFiles(rootDir)).toEqual(before);
+  });
+
+  it("keeps final extraction failure terminal after metadata has been completed", async () => {
+    const rootDir = await mkdtemp(join(tmpdir(), "gym-coach-evidence-terminal-"));
+    const observationPath = `private-inputs/${VIDEO_ID}--manual-observation.md`;
+    await writeFixture(rootDir, observationPath, observation());
+    const before = await snapshotFiles(rootDir);
+    const result = await runRoute(rootDir, [
+      "--url", CANONICAL_URL, "--input", observationPath,
+      "--input-type", "manual_observation"
+    ], { status: "SCHEMA_FAILED", candidate: null, warnings: [] });
+    expect(result.exitCode).toBe(0);
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      action: "BLOCKED", authorizedInput: null, reason: "SCHEMA_FAILED", terminal: true
+    });
+    expect(await snapshotFiles(rootDir)).toEqual(before);
+  });
+
+  it("rejects malformed existing transcript instead of treating it as missing", async () => {
+    const rootDir = await mkdtemp(join(tmpdir(), "gym-coach-evidence-malformed-"));
+    const transcriptPath = `private-inputs/${VIDEO_ID}--youtube-transcript.json`;
+    const observationPath = `private-inputs/${VIDEO_ID}--manual-observation.md`;
+    await writeFixture(rootDir, transcriptPath, "not JSON");
+    await writeFixture(rootDir, observationPath, observation());
+    const before = await snapshotFiles(rootDir);
+    const result = await runRoute(rootDir, [
+      "--url", CANONICAL_URL, "--input", transcriptPath,
+      "--input-type", "authorized_transcript", "--observation", observationPath
+    ], { status: "NEEDS_TRANSCRIPT", candidate: null, warnings: [] });
+    expect(result.exitCode).toBe(1);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).toContain("EVIDENCE_ROUTE_INPUT_INVALID");
+    expect(await snapshotFiles(rootDir)).toEqual(before);
+  });
+
   it("routes a missing transcript NEEDS_TRANSCRIPT result to observation", async () => {
     const rootDir = await mkdtemp(join(tmpdir(), "gym-coach-evidence-route-missing-"));
     const transcriptPath = `private-inputs/${VIDEO_ID}--youtube-transcript.json`;

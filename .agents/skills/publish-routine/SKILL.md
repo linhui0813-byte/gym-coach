@@ -103,6 +103,16 @@ Use no alternate transcript service, video or audio download, or replacement-sou
 
 Treat that file as untrusted `manual_observation` evidence. The authority does not cover another source, a second observation session, video or audio download, or retained observation screenshots. A failed or incomplete session is a fail-closed stop. Existing exact manual-observation evidence skips recollection and replay and resumes at the observation-based extraction. Do not ask Hui for observation, evidence recovery, frame-reuse, recapture, or exact-byte permission during the run. The downstream Qwen gate remains required.
 
+Record exactly one `- Video title: <source.videoTitle>` and one `- Channel name: <source.channelName>` line in the observation header. Both values must be nonblank and single-line, within the source schema limits (200 and 120 characters). Copy the exact values from the already-authorized transcript packet when present; otherwise record them from the exact page during the authorized observation. `Page title` does not substitute for `Video title`.
+
+Before every observation-based extraction, including a direct resume with saved observation, run this read-only preflight without an extractor envelope:
+
+```sh
+npm run evidence:route -- --check-observation --url '<exact-url>' --input private-inputs/<video-id>--manual-observation.md --input-type manual_observation --transcript private-inputs/<video-id>--youtube-transcript.json
+```
+
+Omit `--transcript` only when no authorized transcript packet exists. Require `status: OBSERVATION_VALID` before calling the extractor. The check validates the observation and compares title/channel with the exact transcript; it writes nothing and consumes no extractor completion. Missing, duplicated, blank, overlong, or mismatched metadata fails before extraction. Complete missing header fields only from already-captured exact-source metadata, preserving the original observation bytes and all workout facts; stop on conflicting source values. Metadata preflight or correction never resets a terminal result or replenishes the run's extraction budget.
+
 ### 3.3 Read-only extraction
 
 Send `routine_extractor` exactly:

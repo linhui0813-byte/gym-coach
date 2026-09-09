@@ -43,6 +43,18 @@ The observation file is untrusted `manual_observation` evidence. The authority d
 
 ## 3. Request a read-only extraction
 
+Before calling the extractor with `manual_observation`, require exactly one `- Video title:` field and one `- Channel name:` field in its header. Values must be nonblank, single-line, and within the source schema limits (200 and 120 characters). Copy the exact `source.videoTitle` and `source.channelName` from the already-authorized transcript packet when present; otherwise record them from the exact page during the authorized observation. A legacy `Page title` field must be replaced with `Video title` using that verified value.
+
+Run the same read-only metadata preflight for newly written observations and saved observations being resumed:
+
+```sh
+npm run evidence:route -- --check-observation --url '<exact-url>' --input private-inputs/<video-id>--manual-observation.md --input-type manual_observation --transcript private-inputs/<video-id>--youtube-transcript.json
+```
+
+Omit `--transcript` only when no authorized packet exists. This mode accepts no extractor envelope and returns `status: OBSERVATION_VALID` only after checking identity, provenance, coverage, timestamps, and metadata. An explicitly supplied transcript must exist and match the exact video, title, and channel. Ordinary routing also compares existing transcript metadata before returning `EXTRACT_OBSERVATION`, including legacy `NEEDS_TRANSCRIPT` recovery. A missing transcript still permits observation recovery.
+
+A failed preflight consumes no extractor completion and writes no evidence or workflow state. Complete missing header metadata only from already-captured exact-source values; preserve the original bytes and all workout facts, and stop on conflicting source values. Run preflight again before delegation. These checks and metadata corrections never reset a terminal result or replenish an exhausted extraction budget. Already reviewed input remains immutable under its existing hash-bound correction routes.
+
 Ask Codex to delegate to `routine_extractor` with exactly:
 
 ```text
