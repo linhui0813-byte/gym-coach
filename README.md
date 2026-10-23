@@ -1,12 +1,12 @@
 # Gym Coach Routine Library
 
-Gym Coach is a static, responsive routine catalog built with vanilla HTML, CSS, JavaScript, and Vite. Users can browse reviewed routines, search with ordinary keywords, combine filters, and open source-attributed routine details.
+Gym Coach is a static, responsive exercise and routine library built with vanilla HTML, CSS, JavaScript, and Vite. Browse individual exercises by muscle group, select cards, click **Save workout**, name the selection, and reopen it under **My Workouts**. Personal workouts are saved in the current browser and do not automatically synchronize between devices.
 
-The public catalog contains one extracted, Qwen-reviewed, deterministically promoted pilot routine. Feature validation still requires three routines with materially different workout structures, so one published pilot is not a launch-ready catalog.
+The original video notebook remains available under **Video notes**, with reviewed source-attributed routines, keyword search, combined filters, and routine details. See [CHANGELOG.md](CHANGELOG.md) for upgrade versions and the [exercise-library guide](plans/exercise-library-spike.md) for the current workflow. Personal selections preserve the original exercise demonstrations and do not change source programming or content-publication gates.
 
 ## Requirements and setup
 
-- Node.js `^20.19.0` or `>=22.12.0`
+- Node.js `>=22.13.0`
 - npm
 - A locally installed Chromium-based Chrome channel for Playwright tests
 

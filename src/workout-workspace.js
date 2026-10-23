@@ -1,0 +1,344 @@
+import { buildExerciseLibrary, EXERCISE_GROUPS, filterExercises } from "./exercise-library.js";
+import { youtubeTimestampUrl, youtubeEmbedUrl } from "./detail.js";
+import { publicPath } from "./public-path.js";
+import { createWorkout, updateWorkout, loadWorkoutState, persistWorkoutState } from "./workout-plan.js";
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function button(text, attributes = {}, secondary = true) {
+  const node = el("button", `button button--${secondary ? "secondary" : "primary"}`, text);
+  node.type = "button";
+  Object.entries(attributes).forEach(([name, value]) => node.setAttribute(name, value));
+  return node;
+}
+function sourceTargets(entry) {
+  const p = entry.prescription;
+  const parts = [];
+  if (p.sets !== null) parts.push(`${p.sets} sets`);
+  if (p.value !== null) parts.push(`${p.value} ${p.unit}${p.perSide ? " per side" : ""}`);
+  if (entry.restAfterSeconds !== null) parts.push(`${entry.restAfterSeconds}s rest`);
+  return parts.length ? `Source entry: ${parts.join(" · ")}` : "Targets not specified in this source entry.";
+}
+function sourceLinks(entry) {
+  const links = el("div", "exercise-links");
+  const timestampUrl = youtubeTimestampUrl(entry.source.videoId, entry.source.startSeconds);
+  const videoUrl = youtubeEmbedUrl(entry.source.videoId) ? `https://www.youtube.com/watch?v=${entry.source.videoId}` : null;
+  if (timestampUrl || videoUrl) {
+    const link = el("a", "source-link", timestampUrl ? "Watch demonstration ↗" : "Open video ↗");
+    link.href = timestampUrl || videoUrl; link.target = "_blank"; link.rel = "noopener noreferrer";
+    link.dataset.demonstration = ""; links.append(link);
+  }
+  const original = el("a", "source-link", "Source routine");
+  original.href = `?routine=${encodeURIComponent(entry.source.routineId)}#videos`;
+  links.append(original);
+  return links;
+}
+function sourceNotes(entry) {
+  const notes = el("details", "exercise-source-notes");
+  notes.append(el("summary", "", "Source notes"),
+    el("p", "", entry.notes || "Movement cue not recorded. Open the source routine for context."),
+    el("p", "", sourceTargets(entry)), sourceLinks(entry));
+  return notes;
+}
+function image(entry, className = "library-card__image") {
+  const placeholder = () => el("div", `${className} image-placeholder`, "Image not available");
+  if (!entry.image) return placeholder();
+  const node = el("img", className);
+  node.src = publicPath(entry.image.src, import.meta.env.BASE_URL); node.alt = entry.image.alt;
+  node.loading = "lazy"; node.decoding = "async"; node.width = 640; node.height = 360;
+  node.addEventListener("error", () => node.replaceWith(placeholder()), { once: true });
+  return node;
+}
+
+export function mountWorkoutWorkspace(root, routines, options = {}) {
+  const entries = buildExerciseLibrary(routines, options.classifications);
+  const byId = new Map(entries.map(entry => [entry.id, entry]));
+  let storage;
+  try { storage = options.storage ?? window.localStorage; } catch { storage = null; }
+  const loaded = loadWorkoutState(storage);
+  let state = loaded.state;
+  let storageReadable = !loaded.error;
+  let storageMessage = loaded.error;
+  state.active.items = state.active.items.filter(item => byId.has(item.exerciseId));
+  let query = "", view = "exercises", message = "", newlySavedId = null;
+  const groups = new Set();
+
+  const dialog = el("dialog", "workout-name-dialog");
+  dialog.setAttribute("aria-labelledby", "name-workout-title");
+  dialog.setAttribute("aria-describedby", "name-workout-description");
+  const title = el("h2", "", "Name your workout");
+  title.id = "name-workout-title";
+  const description = el("p");
+  description.id = "name-workout-description";
+  const form = el("form");
+  form.dataset.nameWorkout = "";
+  form.noValidate = true;
+  const nameLabel = el("label", "workspace-field", "Workout name");
+  const nameInput = el("input");
+  nameInput.type = "text";
+  nameInput.maxLength = 80;
+  nameInput.required = true;
+  nameInput.autofocus = true;
+  nameInput.autocomplete = "off";
+  nameInput.placeholder = "e.g. Chest + Back";
+  nameInput.dataset.workoutName = "";
+  nameLabel.append(nameInput);
+  const saveError = el("p", "save-error");
+  saveError.dataset.saveError = "";
+  saveError.setAttribute("role", "alert");
+  nameInput.addEventListener("input", () => { saveError.textContent = ""; });
+  const dialogActions = el("div", "dialog-actions");
+  const cancel = button("Cancel", { "data-cancel-save": "" });
+  const confirm = button("Save workout", { "data-confirm-save": "" }, false);
+  confirm.type = "submit";
+  dialogActions.append(cancel, confirm);
+  form.append(nameLabel, saveError, dialogActions);
+  dialog.append(title, description, form);
+
+  function closeDialog() { dialog.close(); }
+  cancel.addEventListener("click", closeDialog);
+  dialog.addEventListener("cancel", event => { event.preventDefault(); closeDialog(); });
+  dialog.addEventListener("close", () => root.querySelector("[data-open-save]")?.focus({ preventScroll: true }));
+  form.addEventListener("submit", event => { event.preventDefault(); saveSelection(); });
+
+  function selected(id) { return state.active.items.some(item => item.exerciseId === id); }
+
+  function updateNotices() {
+    root.querySelector("[data-workspace-message]").textContent = message;
+    const existing = root.querySelector(".storage-notice");
+    if (!storageMessage) { existing?.remove(); return; }
+    const notice = existing ?? el("p", "storage-notice");
+    notice.setAttribute("role", "alert");
+    notice.textContent = storageMessage;
+    if (!existing) root.querySelector("[data-workspace-message]").after(notice);
+  }
+
+  function updateSelection() {
+    root.querySelectorAll("[data-exercise-card]").forEach(card => {
+      const checked = selected(card.dataset.exerciseCard);
+      card.classList.toggle("library-card--selected", checked);
+      card.querySelector("[data-select-exercise]").checked = checked;
+      card.querySelector(".card-selection span").textContent = checked ? "Selected" : "Select";
+    });
+    const count = state.active.items.length;
+    root.querySelector("[data-selection-count]").textContent = count + (count === 1 ? " exercise selected" : " exercises selected");
+    root.querySelector("[data-open-save]").disabled = count === 0;
+    updateNotices();
+  }
+
+  function toggleSelection(id) {
+    if (!byId.has(id)) return;
+    try {
+      state.active = updateWorkout(state.active, { type: selected(id) ? "remove" : "add", exerciseId: id });
+      state.activeId = null;
+      message = "";
+      if (storageReadable) {
+        const latest = loadWorkoutState(storage);
+        if (latest.error) { storageMessage = latest.error; storageReadable = false; }
+        else {
+          state.workouts = latest.state.workouts;
+          storageMessage = persistWorkoutState(storage, state);
+        }
+      }
+    } catch (error) { message = error.message; }
+    updateSelection();
+  }
+
+  function openSaveDialog() {
+    if (!state.active.items.length) return;
+    nameInput.value = "";
+    saveError.textContent = "";
+    description.textContent = state.active.items.length + " selected exercises. Saved in this browser.";
+    dialog.showModal();
+    nameInput.focus();
+  }
+
+  function saveSelection() {
+    if (!nameInput.value.trim()) { saveError.textContent = "Give your workout a name."; nameInput.focus(); return; }
+    if (!state.active.items.length) { saveError.textContent = "Select at least one exercise."; return; }
+    try {
+      if (!storageReadable) throw new Error(storageMessage);
+      const latest = loadWorkoutState(storage);
+      if (latest.error) throw new Error(latest.error);
+      if (latest.state.workouts.length >= 30) throw new Error("You can save up to 30 workouts.");
+      const workout = updateWorkout(state.active, { type: "rename", name: nameInput.value });
+      const id = crypto.randomUUID();
+      const next = {
+        ...latest.state, activeId: null, active: createWorkout(),
+        workouts: [...latest.state.workouts, { id, workout }]
+      };
+      const failure = persistWorkoutState(storage, next);
+      if (failure) throw new Error(failure);
+      state = next;
+      storageMessage = null;
+      message = "Saved “" + workout.name + "”.";
+      newlySavedId = id;
+      closeDialog();
+      view = "workouts";
+      render();
+      options.onNavigate?.("workouts");
+    } catch (error) { saveError.textContent = error.message; }
+  }
+
+  function render() {
+    if (dialog.open) closeDialog();
+    const fragment = document.createDocumentFragment();
+    const header = el("header", "workspace-header");
+    header.append(
+      el("p", "eyebrow", "Your exercise notebook"),
+      el("h1", "workspace-title", view === "workouts" ? "My Workouts" : "Your exercise library"),
+      el("p", "workspace-lede", view === "workouts"
+        ? "Your saved exercise selections, kept in this browser."
+        : "Select exercise cards, then save your selection as a workout.")
+    );
+    header.querySelector("h1").tabIndex = -1;
+    const status = el("p", "workspace-message");
+    status.dataset.workspaceMessage = "";
+    status.setAttribute("role", "status");
+    fragment.append(header, status, view === "workouts" ? renderSavedWorkouts() : renderLibrary(), dialog);
+    root.replaceChildren(fragment);
+    updateNotices();
+    if (view === "exercises") updateSelection();
+  }
+
+  function renderLibrary() {
+    const section = el("section", "exercise-browser");
+    section.setAttribute("aria-label", "Exercise library");
+    const controls = el("div", "exercise-controls");
+    const searchLabel = el("label", "workspace-field", "Search exercises");
+    const search = el("input");
+    search.type = "search"; search.value = query;
+    search.placeholder = "Find a movement or source routine";
+    search.dataset.exerciseSearch = "";
+    searchLabel.append(search);
+    controls.append(searchLabel);
+    const fieldset = el("fieldset", "muscle-picker");
+    fieldset.append(el("legend", "", "Choose muscle groups"));
+    const chips = el("div", "muscle-chips");
+    for (const [group, label] of EXERCISE_GROUPS) {
+      const count = entries.filter(entry => entry.group === group).length;
+      chips.append(button(label + " " + count, { "data-group": group, "aria-pressed": String(groups.has(group)) }));
+    }
+    fieldset.append(chips);
+    const count = el("p", "exercise-count");
+    count.setAttribute("role", "status");
+    controls.append(fieldset,
+      el("p", "classification-note", "Browsing groups are cto’s classifications. Each card keeps its original source demonstration."), count);
+    const cards = el("div", "exercise-card-grid");
+    section.append(controls, cards);
+    const bar = el("div", "selection-bar");
+    bar.setAttribute("aria-label", "Workout selection");
+    const selectedCount = el("p");
+    selectedCount.dataset.selectionCount = "";
+    selectedCount.setAttribute("role", "status");
+    bar.append(selectedCount, button("Save workout", { "data-open-save": "" }, false));
+    section.append(bar);
+    renderCardsInto(cards, count);
+    return section;
+  }
+
+  function renderCardsInto(cards, count) {
+    const filtered = filterExercises(entries, { query, groups: [...groups] });
+    count.textContent = filtered.length + " of " + entries.length + " exercises";
+    const fragment = document.createDocumentFragment();
+    if (!filtered.length) fragment.append(el("p", "catalog-state", "No exercises match. Try another muscle group or search term."));
+    for (const entry of filtered) {
+      const card = el("article", "library-card");
+      card.dataset.exerciseCard = entry.id;
+      const selection = el("label", "card-selection");
+      const checkbox = el("input");
+      checkbox.type = "checkbox";
+      checkbox.dataset.selectExercise = entry.id;
+      checkbox.setAttribute("aria-label", "Select " + entry.name);
+      selection.append(checkbox, el("span", "", "Select"));
+      card.append(selection, image(entry));
+      const body = el("div", "library-card__body");
+      const groupLabel = EXERCISE_GROUPS.find(([id]) => id === entry.group)[1];
+      body.append(
+        el("p", "exercise-category", groupLabel + " · " + entry.equipment),
+        el("h2", "", entry.name), el("p", "exercise-source-title", entry.source.title),
+        el("p", "exercise-authority", entry.source.authority === "curator_authored" ? "Curator-authored source routine" : "Source-evidenced routine"),
+        sourceNotes(entry)
+      );
+      card.append(body); fragment.append(card);
+    }
+    cards.replaceChildren(fragment);
+  }
+
+  function refreshCards() {
+    renderCardsInto(root.querySelector(".exercise-card-grid"), root.querySelector(".exercise-count"));
+    updateSelection();
+  }
+
+  function renderSavedWorkouts() {
+    const section = el("section", "saved-workouts");
+    section.setAttribute("aria-label", "Saved workouts");
+    if (!state.workouts.length) {
+      section.append(el("p", "catalog-state", loaded.error ? "Your saved workouts are unavailable." : "No saved workouts yet. Select exercise cards to create your first one."));
+    }
+    section.append(button("Browse exercises", { "data-browse-exercises": "" }));
+    for (const saved of state.workouts) {
+      const card = el("details", "saved-workout-card");
+      card.dataset.savedWorkout = saved.id;
+      card.open = saved.id === newlySavedId;
+      const summary = el("summary");
+      const name = el("span", "saved-workout-name", saved.workout.name);
+      name.dataset.savedName = "";
+      summary.append(name, el("span", "saved-workout-count", saved.workout.items.length + " exercises"));
+      const list = el("ol", "saved-exercise-list");
+      for (const item of saved.workout.items) {
+        const row = el("li", "saved-exercise");
+        row.dataset.savedExercise = item.exerciseId;
+        const entry = byId.get(item.exerciseId);
+        if (entry) {
+          row.append(image(entry, "saved-exercise__image"));
+          const body = el("div", "saved-exercise__body");
+          body.append(el("h3", "", entry.name), el("p", "exercise-source-title", entry.source.title), sourceNotes(entry));
+          row.append(body);
+        } else {
+          row.append(el("h3", "", "Exercise unavailable"), el("p", "", "This movement is no longer in the current library."));
+        }
+        list.append(row);
+      }
+      card.append(summary, list); section.append(card);
+    }
+    return section;
+  }
+
+  root.addEventListener("click", event => {
+    const target = event.target;
+    const groupButton = target.closest("button[data-group]");
+    if (groupButton && root.contains(groupButton)) {
+      const group = groupButton.dataset.group;
+      groups.has(group) ? groups.delete(group) : groups.add(group);
+      groupButton.setAttribute("aria-pressed", String(groups.has(group)));
+      refreshCards(); return;
+    }
+    if (target.closest("[data-open-save]")) { openSaveDialog(); return; }
+    if (target.closest("[data-browse-exercises]")) {
+      view = "exercises"; render(); options.onNavigate?.("exercises"); return;
+    }
+    const card = target.closest("[data-exercise-card]");
+    if (card && root.contains(card) && !target.closest("a,button,input,label,details")) {
+      toggleSelection(card.dataset.exerciseCard);
+    }
+  });
+  root.addEventListener("change", event => {
+    if (event.target.matches("[data-select-exercise]")) toggleSelection(event.target.dataset.selectExercise);
+  });
+  root.addEventListener("input", event => {
+    if (event.target.matches("[data-exercise-search]")) {
+      query = event.target.value; refreshCards();
+    }
+  });
+
+  return { show(nextView) {
+    view = nextView === "workouts" ? "workouts" : "exercises";
+    render();
+    if (view === "workouts") root.querySelector("h1").focus({ preventScroll: true });
+  } };
+}

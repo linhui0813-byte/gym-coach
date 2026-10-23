@@ -24,12 +24,19 @@
   <body>
     <header class="site-header">
       <a class="brand" href="./">Gym Coach</a>
+      <nav class="primary-nav" aria-label="Main navigation">
+        <a href="#exercises" data-view="exercises">Exercises</a>
+        <a href="#workouts" data-view="workouts">My Workouts</a>
+        <a href="#videos" data-view="videos">Video notes</a>
+      </nav>
     </header>
     <main id="app" tabindex="-1">
+      <section id="exercise-workspace" hidden></section>
       <section class="hero" aria-labelledby="page-title">
         <p class="eyebrow">Source-attributed training</p>
         <h1 id="page-title">Find a routine that fits today</h1>
         <p class="hero__lede">Browse exercise plans that retain their original source and Qwen evidence-review status.</p>
+        <a class="button button--primary workspace-entry" href="#exercises" data-view="exercises">Browse exercises →</a>
       </section>
 
       <section class="catalog" aria-labelledby="catalog-heading">

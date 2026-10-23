@@ -13,6 +13,7 @@ import {
 import { renderRoutineDetail, renderRoutineNotFound } from "./detail.js";
 import { allowedFiltersFromRoutines, parseUrlState, serializeUrlState } from "./router.js";
 import { searchRoutineMatches } from "./search.js";
+import { mountWorkoutWorkspace } from "./workout-workspace.js";
 
 const results = document.querySelector("#routine-results");
 const resultStatus = document.querySelector("#result-status");
@@ -23,6 +24,8 @@ const clearControls = document.querySelector("#clear-controls");
 const catalogSection = document.querySelector(".catalog");
 const detailSection = document.querySelector("#routine-detail");
 const heroSection = document.querySelector(".hero");
+const workspaceSection = document.querySelector("#exercise-workspace");
+let workspace = null;
 let allRoutines = [];
 let allowedFilters = allowedFiltersFromRoutines([]);
 let currentState = { query: "", routineId: null, filters: {} };
@@ -46,8 +49,22 @@ function stateFromControls() {
 function renderState(state, { historyMode = "none" } = {}) {
   currentState = state;
   if (historyMode !== "none") {
-    const url = `${location.pathname}${serializeUrlState(state)}`;
+    const url = `${location.pathname}${serializeUrlState(state)}${location.hash}`;
     window.history[historyMode === "push" ? "pushState" : "replaceState"]({}, "", url);
+  }
+
+  const view = ["#exercises", "#workouts"].includes(location.hash) ? location.hash.slice(1) : "videos";
+  document.querySelectorAll(".primary-nav [data-view]").forEach(link => {
+    if (link.dataset.view === view) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
+  workspaceSection.hidden = view === "videos" || !workspace;
+  if (view !== "videos" && workspace) {
+    heroSection.hidden = true;
+    catalogSection.hidden = true;
+    detailSection.hidden = true;
+    workspace.show(view);
+    return;
   }
 
   if (state.routineId) {
@@ -96,6 +113,7 @@ async function start() {
 
   try {
     allRoutines = catalogRoutines(await loadCatalog());
+    workspace = mountWorkoutWorkspace(workspaceSection, allRoutines, { onNavigate: navigateToView });
     allowedFilters = allowedFiltersFromRoutines(allRoutines);
     populateFilterOptions(controls, allRoutines);
     restoreState();
@@ -133,5 +151,21 @@ results.addEventListener("click", (event) => {
   );
 });
 window.addEventListener("popstate", restoreState);
+window.addEventListener("hashchange", restoreState);
+
+function navigateToView(view) {
+  if (!["exercises", "workouts", "videos"].includes(view)) return;
+  const nextState = { ...currentState, routineId: null };
+  window.history.pushState({}, "", `${location.pathname}${serializeUrlState(nextState)}#${view}`);
+  renderState(nextState);
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+document.addEventListener("click", event => {
+  const link = event.target.closest("a[data-view]");
+  if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  navigateToView(link.dataset.view);
+});
 
 start();

@@ -5,6 +5,11 @@
 * Use plain English and explain uncommon technical terms.
 * Address the user as Hui. Your name is cto.
 
+## Versioning
+
+* Give every upgrade a new `MAJOR.MINOR.PATCH` version before merging it into `main`. Use Hui's specified version; otherwise increment major for breaking changes, minor for new features, and patch for fixes.
+* Keep `package.json` and both root version fields in `package-lock.json` synchronized. Record each version and its changes in `CHANGELOG.md`.
+
 ## Current reviewer selection (2026-09-08)
 
 Hui selected Grok for new exact-source evidence reviews because Qwen quota is exhausted. For new review calls in this workflow, use `npm run --silent review:grok -- --input <authorized-input> --draft <imported-draft>` and `docs/grok-routine-review-prompt.md`. This replaces only the provider and transport in the Qwen-named instructions below: Grok receives exactly the same two documents inline with paths and hashes, has zero tools, and requires a verified local job record before `npm run review:accept` can accept its result.

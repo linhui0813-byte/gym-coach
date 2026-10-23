@@ -18,7 +18,8 @@ const acceptedDecisionFiles = [
   "0022-repair-one-unaccepted-semantic-correction.md",
   "0023-amend-one-rejected-preview-after-bounded-reobservation.md",
   "0024-preserve-unrepresentable-source-goals.md",
-  "0025-amend-one-rejected-preview-with-missing-leading-exercise.md"
+  "0025-amend-one-rejected-preview-with-missing-leading-exercise.md",
+  "0028-build-personal-workouts-from-source-exercises.md"
 ];
 const supersededDecisionFiles = [
   "0003-keep-fitness-extraction-read-only.md",
@@ -102,7 +103,7 @@ describe("architecture decision record policy", () => {
     for (const file of acceptedDecisionFiles) {
       const record = await readFile(`docs/decisions/${file}`, "utf8");
       expect(record).toContain("status: accepted");
-      expect(record).toMatch(/date: 2026-(08-(21|22|23|24|27|30|31)|09-(01|02|03))/);
+      expect(record).toMatch(/^date: \d{4}-\d{2}-\d{2}$/m);
       expect(record).toContain("decision-makers: Hui");
       expect(record).toContain("## Context and Problem Statement");
       expect(record).toContain("## Considered Options");

@@ -1,0 +1,422 @@
+{
+  "classificationVersion": 1,
+  "author": "cto",
+  "basis": "Editorial browsing labels checked against published exercise names and movement cues; not source-prescribed programming. Equipment stays Not specified when the published entry does not identify it. One broad primary group per entry; secondary muscle involvement is not represented.",
+  "entries": {
+    "chris-bumstead-shoulders-and-arms-donut-pump:1:1": {
+      "sourceName": "Standing dumbbell front raise",
+      "group": "shoulders",
+      "equipment": "Dumbbells"
+    },
+    "chris-bumstead-shoulders-and-arms-donut-pump:1:2": {
+      "sourceName": "Standing dumbbell lateral raise",
+      "group": "shoulders",
+      "equipment": "Dumbbells"
+    },
+    "chris-bumstead-shoulders-and-arms-donut-pump:1:3": {
+      "sourceName": "Bent-over dumbbell rear-delt raise",
+      "group": "shoulders",
+      "equipment": "Dumbbells"
+    },
+    "chris-bumstead-shoulders-and-arms-donut-pump:2:1": {
+      "sourceName": "Seated plate-loaded machine shoulder press",
+      "group": "shoulders",
+      "equipment": "Machine"
+    },
+    "chris-bumstead-shoulders-and-arms-donut-pump:2:2": {
+      "sourceName": "Seated dumbbell shoulder press",
+      "group": "shoulders",
+      "equipment": "Dumbbells"
+    },
+    "chris-bumstead-shoulders-and-arms-donut-pump:2:3": {
+      "sourceName": "Standing dumbbell lateral raise",
+      "group": "shoulders",
+      "equipment": "Dumbbells"
+    },
+    "chris-bumstead-shoulders-and-arms-donut-pump:2:4": {
+      "sourceName": "Standing single-arm machine front raise",
+      "group": "shoulders",
+      "equipment": "Machine"
+    },
+    "chris-bumstead-shoulders-and-arms-donut-pump:2:5": {
+      "sourceName": "Upright seated machine biceps curl",
+      "group": "arms",
+      "equipment": "Machine"
+    },
+    "chris-bumstead-shoulders-and-arms-donut-pump:2:6": {
+      "sourceName": "Seated single-arm arm-supported machine curl",
+      "group": "arms",
+      "equipment": "Machine"
+    },
+    "chris-bumstead-shoulders-and-arms-donut-pump:2:7": {
+      "sourceName": "Chest-supported EZ-bar spider curl",
+      "group": "arms",
+      "equipment": "EZ-bar"
+    },
+    "chris-bumstead-shoulders-and-arms-donut-pump:2:8": {
+      "sourceName": "Standing dumbbell hammer curl",
+      "group": "arms",
+      "equipment": "Dumbbells"
+    },
+    "chris-bumstead-shoulders-and-arms-donut-pump:2:9": {
+      "sourceName": "Standing EZ-bar reverse curl",
+      "group": "arms",
+      "equipment": "EZ-bar"
+    },
+    "curator-arm-session-8lcdvhptc8q:1:1": {
+      "sourceName": "Standing bilateral low-cable curl with individual handles",
+      "group": "arms",
+      "equipment": "Cable machine"
+    },
+    "curator-arm-session-8lcdvhptc8q:1:2": {
+      "sourceName": "Bent-over high-cable triceps pushdown with angled bar",
+      "group": "arms",
+      "equipment": "Cable machine"
+    },
+    "curator-arm-session-8lcdvhptc8q:2:1": {
+      "sourceName": "Seated low-cable biceps curl with straight bar",
+      "group": "arms",
+      "equipment": "Cable machine"
+    },
+    "curator-arm-session-8lcdvhptc8q:2:2": {
+      "sourceName": "Cable rope triceps pushdown",
+      "group": "arms",
+      "equipment": "Cable machine"
+    },
+    "curator-arm-session-8lcdvhptc8q:2:3": {
+      "sourceName": "Standing low-cable rope hammer curl",
+      "group": "arms",
+      "equipment": "Cable machine"
+    },
+    "curator-arm-session-8lcdvhptc8q:2:4": {
+      "sourceName": "Lying EZ-bar skull crusher",
+      "group": "arms",
+      "equipment": "EZ-bar"
+    },
+    "curator-back-and-biceps-session-lohmzh-qoe8:1:1": {
+      "sourceName": "Pull-up",
+      "group": "back",
+      "equipment": "Pull-up bar"
+    },
+    "curator-back-and-biceps-session-lohmzh-qoe8:1:2": {
+      "sourceName": "Chest-supported plate-loaded row",
+      "group": "back",
+      "equipment": "Machine"
+    },
+    "curator-back-and-biceps-session-lohmzh-qoe8:1:3": {
+      "sourceName": "EZ-bar preacher curl",
+      "group": "arms",
+      "equipment": "EZ-bar"
+    },
+    "curator-back-and-biceps-session-lohmzh-qoe8:1:4": {
+      "sourceName": "Incline dumbbell curl",
+      "group": "arms",
+      "equipment": "Dumbbells"
+    },
+    "first-arm-day-in-a-long-time-road-to-4-nzqqs6nxrwa:1:1": {
+      "sourceName": "Machine preacher curl",
+      "group": "arms",
+      "equipment": "Machine"
+    },
+    "first-arm-day-in-a-long-time-road-to-4-nzqqs6nxrwa:1:2": {
+      "sourceName": "Standing cable overhead triceps extension",
+      "group": "arms",
+      "equipment": "Cable machine"
+    },
+    "first-arm-day-in-a-long-time-road-to-4-nzqqs6nxrwa:1:3": {
+      "sourceName": "Standing cable EZ-bar curl",
+      "group": "arms",
+      "equipment": "Cable machine"
+    },
+    "first-arm-day-in-a-long-time-road-to-4-nzqqs6nxrwa:1:4": {
+      "sourceName": "Seated dip machine",
+      "group": "arms",
+      "equipment": "Machine"
+    },
+    "first-arm-day-in-a-long-time-road-to-4-nzqqs6nxrwa:1:5": {
+      "sourceName": "Single-arm machine preacher curl",
+      "group": "arms",
+      "equipment": "Machine"
+    },
+    "first-arm-day-in-a-long-time-road-to-4-nzqqs6nxrwa:1:6": {
+      "sourceName": "Cable triceps pushdown",
+      "group": "arms",
+      "equipment": "Cable machine"
+    },
+    "first-arm-day-in-a-long-time-road-to-4-nzqqs6nxrwa:1:7": {
+      "sourceName": "Alternating dumbbell curl",
+      "group": "arms",
+      "equipment": "Dumbbells"
+    },
+    "first-arm-day-in-a-long-time-road-to-4-nzqqs6nxrwa:1:8": {
+      "sourceName": "Single-arm machine shoulder press",
+      "group": "shoulders",
+      "equipment": "Machine"
+    },
+    "first-arm-day-in-a-long-time-road-to-4-nzqqs6nxrwa:1:9": {
+      "sourceName": "Seated machine shoulder press",
+      "group": "shoulders",
+      "equipment": "Machine"
+    },
+    "full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k:1:1": {
+      "sourceName": "Machine chest fly",
+      "group": "chest",
+      "equipment": "Machine"
+    },
+    "full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k:1:2": {
+      "sourceName": "Plate-loaded incline chest press",
+      "group": "chest",
+      "equipment": "Machine"
+    },
+    "full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k:1:3": {
+      "sourceName": "Seated machine chest press",
+      "group": "chest",
+      "equipment": "Machine"
+    },
+    "full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k:1:4": {
+      "sourceName": "Plate-loaded decline chest press",
+      "group": "chest",
+      "equipment": "Machine"
+    },
+    "full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k:1:5": {
+      "sourceName": "Standing high-to-low cable fly",
+      "group": "chest",
+      "equipment": "Cable machine"
+    },
+    "full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k:1:6": {
+      "sourceName": "Standing machine lateral raise",
+      "group": "shoulders",
+      "equipment": "Machine"
+    },
+    "full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k:1:7": {
+      "sourceName": "Seated machine dip",
+      "group": "arms",
+      "equipment": "Machine"
+    },
+    "full-chest-workout-ramon-dino-matt-greggo-2uly1tj1w7k:1:8": {
+      "sourceName": "Seated machine abdominal crunch",
+      "group": "core",
+      "equipment": "Machine"
+    },
+    "intense-back-workout-with-fousey-bil4phx-lq4:1:1": {
+      "sourceName": "Standing rope straight-arm cable pulldown",
+      "group": "back",
+      "equipment": "Cable machine"
+    },
+    "intense-back-workout-with-fousey-bil4phx-lq4:1:2": {
+      "sourceName": "Seated wide-grip lat pulldown",
+      "group": "back",
+      "equipment": "Cable machine"
+    },
+    "intense-back-workout-with-fousey-bil4phx-lq4:1:3": {
+      "sourceName": "Chest-supported plate-loaded row",
+      "group": "back",
+      "equipment": "Machine"
+    },
+    "intense-back-workout-with-fousey-bil4phx-lq4:1:4": {
+      "sourceName": "Seated single-arm high-cable pulldown",
+      "group": "back",
+      "equipment": "Cable machine"
+    },
+    "intense-back-workout-with-fousey-bil4phx-lq4:1:5": {
+      "sourceName": "Standing bent-over low-cable rope row",
+      "group": "back",
+      "equipment": "Cable machine"
+    },
+    "mike-sommerfeld-high-volume-push:1:1": {
+      "sourceName": "Standing cable fly",
+      "group": "chest",
+      "equipment": "Cable machine"
+    },
+    "mike-sommerfeld-high-volume-push:1:2": {
+      "sourceName": "Plate-loaded incline chest press",
+      "group": "chest",
+      "equipment": "Machine"
+    },
+    "mike-sommerfeld-high-volume-push:1:3": {
+      "sourceName": "Plate-loaded flat chest press",
+      "group": "chest",
+      "equipment": "Machine"
+    },
+    "mike-sommerfeld-high-volume-push:1:4": {
+      "sourceName": "Dumbbell lateral raise",
+      "group": "shoulders",
+      "equipment": "Dumbbells"
+    },
+    "mike-sommerfeld-high-volume-push:1:5": {
+      "sourceName": "Plate-loaded shoulder press",
+      "group": "shoulders",
+      "equipment": "Machine"
+    },
+    "mike-sommerfeld-high-volume-push:1:6": {
+      "sourceName": "Smith-machine JM press",
+      "group": "arms",
+      "equipment": "Smith machine"
+    },
+    "mike-sommerfeld-high-volume-push:1:7": {
+      "sourceName": "Single-arm cable triceps extension",
+      "group": "arms",
+      "equipment": "Cable machine"
+    },
+    "my-biggest-battle-big-back-day:1:1": {
+      "sourceName": "Plate-loaded unilateral lat pulldown",
+      "group": "back",
+      "equipment": "Machine"
+    },
+    "my-biggest-battle-big-back-day:1:2": {
+      "sourceName": "Plate-loaded high row",
+      "group": "back",
+      "equipment": "Machine"
+    },
+    "my-biggest-battle-big-back-day:1:3": {
+      "sourceName": "Seated low cable row",
+      "group": "back",
+      "equipment": "Cable machine"
+    },
+    "my-biggest-battle-big-back-day:1:4": {
+      "sourceName": "Plate-loaded chest-supported row",
+      "group": "back",
+      "equipment": "Machine"
+    },
+    "my-biggest-battle-big-back-day:1:5": {
+      "sourceName": "45-degree back extension",
+      "group": "back",
+      "equipment": "Back-extension bench"
+    },
+    "my-biggest-battle-big-back-day:1:6": {
+      "sourceName": "Arm curl",
+      "group": "arms",
+      "equipment": "Not specified"
+    },
+    "nick-walker-chest-biceps-6ex43ugbqx4:1:1": {
+      "sourceName": "Seated plate-loaded chest fly",
+      "group": "chest",
+      "equipment": "Machine"
+    },
+    "nick-walker-chest-biceps-6ex43ugbqx4:1:2": {
+      "sourceName": "Plate-loaded incline chest press",
+      "group": "chest",
+      "equipment": "Machine"
+    },
+    "nick-walker-chest-biceps-6ex43ugbqx4:1:3": {
+      "sourceName": "Seated plate-loaded chest press with neutral grip",
+      "group": "chest",
+      "equipment": "Machine"
+    },
+    "nick-walker-chest-biceps-6ex43ugbqx4:1:4": {
+      "sourceName": "Plate-loaded standing lateral raise",
+      "group": "shoulders",
+      "equipment": "Machine"
+    },
+    "nick-walker-chest-biceps-6ex43ugbqx4:1:5": {
+      "sourceName": "Standing low-cable curl",
+      "group": "arms",
+      "equipment": "Cable machine"
+    },
+    "nick-walker-chest-biceps-6ex43ugbqx4:1:6": {
+      "sourceName": "Seated leg extension",
+      "group": "legs",
+      "equipment": "Machine"
+    },
+    "scientifically-effective-full-body-workout-ynrqlqvqfv8:1:1": {
+      "sourceName": "Stiff-Legged Deadlift",
+      "group": "legs",
+      "equipment": "Not specified"
+    },
+    "scientifically-effective-full-body-workout-ynrqlqvqfv8:1:2": {
+      "sourceName": "Seated Machine Chest Press",
+      "group": "chest",
+      "equipment": "Machine"
+    },
+    "scientifically-effective-full-body-workout-ynrqlqvqfv8:2:1": {
+      "sourceName": "Plate-Loaded Leg Press",
+      "group": "legs",
+      "equipment": "Machine"
+    },
+    "scientifically-effective-full-body-workout-ynrqlqvqfv8:2:2": {
+      "sourceName": "Cable Pulldown",
+      "group": "back",
+      "equipment": "Cable machine"
+    },
+    "scientifically-effective-full-body-workout-ynrqlqvqfv8:3:1": {
+      "sourceName": "Dumbbell Upright Row",
+      "group": "shoulders",
+      "equipment": "Dumbbells"
+    },
+    "scientifically-effective-full-body-workout-ynrqlqvqfv8:3:2": {
+      "sourceName": "Curl",
+      "group": "arms",
+      "equipment": "Not specified"
+    },
+    "scientifically-effective-full-body-workout-ynrqlqvqfv8:3:3": {
+      "sourceName": "Cable Triceps Pushdown",
+      "group": "arms",
+      "equipment": "Cable machine"
+    },
+    "shoulder-chest-olympia-prep:1:1": {
+      "sourceName": "Machine Rear-Delt Fly",
+      "group": "shoulders",
+      "equipment": "Machine"
+    },
+    "shoulder-chest-olympia-prep:1:2": {
+      "sourceName": "Seated Bent-Over Dumbbell Reverse Fly",
+      "group": "shoulders",
+      "equipment": "Dumbbells"
+    },
+    "shoulder-chest-olympia-prep:1:3": {
+      "sourceName": "Standing Dumbbell Lateral Raise",
+      "group": "shoulders",
+      "equipment": "Dumbbells"
+    },
+    "shoulder-chest-olympia-prep:1:4": {
+      "sourceName": "Dual-Cable Front Raise",
+      "group": "shoulders",
+      "equipment": "Cable machine"
+    },
+    "shoulder-chest-olympia-prep:2:1": {
+      "sourceName": "Seated Machine Chest Fly",
+      "group": "chest",
+      "equipment": "Machine"
+    },
+    "shoulder-chest-olympia-prep:2:2": {
+      "sourceName": "Incline Plate-Loaded Chest Press",
+      "group": "chest",
+      "equipment": "Machine"
+    },
+    "the-smart-way-to-train-4-weeks-out-from-olympia-leg-day-lfxhmcofmqw:1:1": {
+      "sourceName": "Standing machine calf raise",
+      "group": "legs",
+      "equipment": "Machine"
+    },
+    "the-smart-way-to-train-4-weeks-out-from-olympia-leg-day-lfxhmcofmqw:1:2": {
+      "sourceName": "Standing single-leg curl",
+      "group": "legs",
+      "equipment": "Machine"
+    },
+    "the-smart-way-to-train-4-weeks-out-from-olympia-leg-day-lfxhmcofmqw:1:3": {
+      "sourceName": "Seated leg extension",
+      "group": "legs",
+      "equipment": "Machine"
+    },
+    "the-smart-way-to-train-4-weeks-out-from-olympia-leg-day-lfxhmcofmqw:1:4": {
+      "sourceName": "Belt squat",
+      "group": "legs",
+      "equipment": "Machine"
+    },
+    "the-smart-way-to-train-4-weeks-out-from-olympia-leg-day-lfxhmcofmqw:1:5": {
+      "sourceName": "Seated machine hip adduction",
+      "group": "legs",
+      "equipment": "Machine"
+    },
+    "the-smart-way-to-train-4-weeks-out-from-olympia-leg-day-lfxhmcofmqw:1:6": {
+      "sourceName": "Single-leg 45-degree leg press",
+      "group": "legs",
+      "equipment": "Machine"
+    },
+    "the-smart-way-to-train-4-weeks-out-from-olympia-leg-day-lfxhmcofmqw:1:7": {
+      "sourceName": "Plate-loaded seated calf raise",
+      "group": "legs",
+      "equipment": "Machine"
+    }
+  }
+}

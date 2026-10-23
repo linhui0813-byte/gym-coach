@@ -16,6 +16,9 @@ export default defineConfig({
         "scripts/lib/youtube-evidence.mjs",
         "src/catalog.js",
         "src/detail.js",
+        "src/exercise-library.js",
+        "src/workout-plan.js",
+        "src/workout-workspace.js",
         "src/filters.js",
         "src/router.js",
         "src/search.js"
