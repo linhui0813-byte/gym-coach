@@ -9,6 +9,6 @@ Use the work items and acceptance criteria in `plans/google-workout-sync-2.1.0.m
 | WI-3 state controller | implemented; failure and account-switch tests verified | unit, paired with emulator integration |
 | WI-4 workspace | implemented; desktop and 390px UI verified | jsdom behavior tests, Ego Browser |
 | WI-5 live setup | complete: Spark/Taiwan project, rules, web app, domains, approved support contact, enabled Google provider and public client config verified | provider readback and documented commands |
-| WI-6 handoff | local verification complete: 679 tests and coverage pass; browser QA complete; live OAuth/physical-phone validation pending setup | commit lanes, build/content, emulator, Ego Browser |
+| WI-6 handoff | 679 tests/coverage pass; real OAuth, save, reload and independent-session receive verified; authenticated screenshot QA BLOCKED after two capture timeouts; phone/deployment pending | commit lanes, build/content, emulator, Ego Browser |
 
-Both enforcement switches remain false. The new Firebase commit lane runs real Auth/Firestore emulator tests, not a substituted SDK. Hui approved the public support contact; Google activation and client configuration are complete. Google's first real consent awaits Hui's click before authenticated live verification can finish.
+Both enforcement switches remain false. The new Firebase commit lane runs real Auth/Firestore emulator tests, not a substituted SDK. Hui approved the public support contact and completed Google consent. Functional live sync is verified. The second screenshot timeout closes automatic capture; no full authenticated visual-QA pass is claimed. Test data was removed and prior storage/window state restored.

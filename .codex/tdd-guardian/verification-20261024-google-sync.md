@@ -33,3 +33,18 @@ Hui subsequently approved using the current account's email as the public suppor
 All three commit lanes passed again at `2026-10-24T08:50:17.412Z`: 266 unit, 397 integration and 16 real emulator tests. Approximate weighted coverage remains lines/statements 91.44%, functions 96.04%, branches 85.94%. Both enforcement switches remain false; no push lane was run.
 
 An isolated production Vite build using that real config rendered the login button at 1440×1000 and 390×844 with no observed application exceptions, console errors or horizontal overflow. Screenshots were inspected. Explicit local guest saving still works with Google configured. A real Google popup reaches the account consent page requesting only name/profile picture and email. Hui's required consent click is pending; no authenticated live cloud save or physical-phone sync is claimed. The existing browser task space 8 and local preview remain open for that handoff.
+
+## Completed consent and real sync; capture blocker
+
+Hui completed Google consent. The real Auth session loaded successfully, Firestore acknowledged a two-exercise save, and a separate `localhost` browser session retrieved the exact same document ID, name and ordered exercise references as the `127.0.0.1` session. The primary login and saved data survived reload. A fresh task later repeated a chest-plus-back save successfully. This is independent browser-origin verification on one computer, not physical-phone verification.
+
+Authenticated screenshot capture failed twice:
+
+1. Task space 8: `CdpRequestTimeoutError: CDP request timed out: Page.captureScreenshot`.
+2. Sole replacement task space 9: `CdpRequestTimeoutError: CDP request timed out: Page.captureScreenshot`.
+
+Before replacing task space 8, the exact URL, nonzero viewport, semantic snapshot, requested interactions, loaded image assets and zero recorded application/console errors were verified; its window was restored and dedicated cleanup returned `done: true`. Task 9 restarted desktop QA and repeated the requested save, with 1440×1000 viewport, loaded assets, zero application/console errors and no horizontal overflow before the second capture failed. No third capture or other browser fallback was used. Result: **BLOCKED for full authenticated visual QA**, while real login/save/receive checks pass.
+
+The two exact agent-created QA documents were removed through the project console, their disappearance was verified through the real app listener, all pre-existing cloud records were preserved, both app-storage backups were restored, and the secondary session was signed out. Primary sign-in and the local preview remain available for Hui's review. The retry window was restored. Detailed receipts are ignored under `private-inputs/qa/google-workout-sync-2.1.0/`.
+
+Runtime code/config remains commit `6b24ebe`; no software behavior changed during these live checks. No test rerun was needed for this documentation-only receipt. Remote `main` was refreshed and still matches `b9e20d670f412112f28eac9bda036ad4e45e014a`. No push or deployment occurred. Deployment with the capture check incomplete requires Hui's explicit exception, and physical-phone verification remains unverified.
