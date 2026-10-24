@@ -48,3 +48,24 @@ Before replacing task space 8, the exact URL, nonzero viewport, semantic snapsho
 The two exact agent-created QA documents were removed through the project console, their disappearance was verified through the real app listener, all pre-existing cloud records were preserved, both app-storage backups were restored, and the secondary session was signed out. Primary sign-in and the local preview remain available for Hui's review. The retry window was restored. Detailed receipts are ignored under `private-inputs/qa/google-workout-sync-2.1.0/`.
 
 Runtime code/config remains commit `6b24ebe`; no software behavior changed during these live checks. No test rerun was needed for this documentation-only receipt. Remote `main` was refreshed and still matches `b9e20d670f412112f28eac9bda036ad4e45e014a`. No push or deployment occurred. Deployment with the capture check incomplete requires Hui's explicit exception, and physical-phone verification remains unverified.
+
+## Hui-authorized fresh visual QA — passed
+
+After the automatic retry stopped, Hui explicitly requested: “Why our visual QA is blocked? Can you retry and do the QA again?” This authorized a fresh QA run, reclaiming task space 9. The two timeouts above remain historical results rather than a reset of the automatic retry budget.
+
+The fresh run kept Ego Browser on its current visible external display and used normal screenshot mode, omitting `raw: true`. Desktop emulation was 1440×900 and phone-width emulation was 390×844, fitting the visible window. The earlier attempts had moved the browser to another display and used raw capture. Changing those capture settings resolved the issue; this run does not isolate either setting as the sole cause. No application or machine-wide setting changed.
+
+Eleven QA screenshots and one initial capture diagnostic succeeded with zero screenshot failures. All were visually inspected and retained with SHA-256 hashes in ignored `private-inputs/qa/google-workout-sync-2.1.0/fresh-visual-run.json`. The production build identity remains `f23c53a5-c06b-4dc6-b0e0-aa5d7eec6b87`, files hash `e68facd7bb71494b7473aaf20bcf529307322442ad58ab32a23b422f3303ce9d`; runtime/config is unchanged from `6b24ebe`.
+
+Verified behavior:
+
+- Desktop library and six-card mixed selection: two chest, two back and two leg exercises. Searching and clearing the search retained the selection. Naming and saving produced a server-confirmed private workout.
+- A separate localhost-origin session signed in through real Google and received the exact document ID, name and ordered six exercise references. An instrumented reload preserved the session and record with zero application/console errors and no horizontal overflow. The first hash-only navigation did not initialize error counters; only the subsequent instrumented reload supplies that error evidence.
+- Desktop and 390px routine detail, source notes, a safe YouTube demonstration link, mobile image enlargement and Escape focus restoration passed. Screenshot layout checks found no horizontal overflow.
+- Sign-out removed the cloud list immediately. A single agent-created guest workout saved locally, appeared in the explicit named-account import preview, imported successfully, and retained byte-identical local storage. Repeating import reported `Imported 0; 1 already online`.
+
+All three configured commit lanes were rerun and passed at `2026-10-24T09:41:55.215Z`: 266 unit, 397 integration and 16 real Firebase emulator tests, 679 total. Approximate weighted coverage is lines/statements 91.44%, functions 96.04%, branches 85.95%, above the configured thresholds. Both enforcement switches remain false. The push/E2E lane was not run because no push was requested.
+
+Only the two exact fresh-run QA documents were deleted through the Firebase console; the app listener confirmed restoration to the pre-test empty cloud baseline. Both app-storage backups and the original browser-window bounds were restored. The secondary app was signed out while the primary sign-in was preserved. After an earlier browser operation confirmed QA complete, dedicated final task-space cleanup returned `done: true`. The exact agent-owned preview process was stopped and its exit verified.
+
+Current result: **authenticated desktop and 390px visual QA PASS**. No screenshot exception is needed. Independent origins on one computer do not establish physical-phone readiness. Public Cloudflare-origin login, physical-phone verification and production deployment remain pending. No push or deployment occurred.
