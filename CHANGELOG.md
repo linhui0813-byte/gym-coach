@@ -1,13 +1,13 @@
 # Changelog
 
-## 2.1.0 — unreleased
+## 2.1.0 — 2026-10-24
 
 * Add Google sign-in and private named workout snapshots through Firebase Auth and Firestore.
 * Show server-confirmed workouts across signed-in clients, with separate account views and recoverable per-account selections.
 * Preview existing browser-local workouts before importing; retries skip existing records and preserve local originals.
 * Keep guest saving available and show connection, save, cancellation, and retry states explicitly.
 * Add real Auth/Firestore emulator tests and bind public Firebase configuration into preview approval hashes.
-* Configure the dedicated Spark project, Taiwan Firestore database, private ownership rules and Google provider. Production deployment remains pending.
+* Configure the dedicated Spark project, Taiwan Firestore database, private ownership rules and Google provider.
 
 ## 2.0.0 — 2026-10-23
 

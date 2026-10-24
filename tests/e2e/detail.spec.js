@@ -43,7 +43,7 @@ test("completes the reviewed cue and source-demonstration journey", async ({ con
     "src",
     "https://www.youtube.com/embed/a1B2c3D4e5F"
   );
-  await expect(page.getByText("Stand tall with the dumbbell at your chest, then sit your hips down and back.")).toBeVisible();
+  await expect(page.locator("#routine-detail").getByText("Stand tall with the dumbbell at your chest, then sit your hips down and back.")).toBeVisible();
 
   const demonstration = page.getByRole("link", { name: "Watch demonstration at 1:23" });
   await expect(demonstration).toHaveAttribute(
