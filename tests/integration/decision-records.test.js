@@ -20,7 +20,8 @@ const acceptedDecisionFiles = [
   "0024-preserve-unrepresentable-source-goals.md",
   "0025-amend-one-rejected-preview-with-missing-leading-exercise.md",
   "0028-build-personal-workouts-from-source-exercises.md",
-  "0029-sync-private-workouts-with-google-and-firebase.md"
+  "0029-sync-private-workouts-with-google-and-firebase.md",
+  "0030-allow-owner-confirmed-workout-deletion.md"
 ];
 const supersededDecisionFiles = [
   "0003-keep-fitness-extraction-read-only.md",
@@ -35,8 +36,7 @@ const supersededDecisionFiles = [
 const proposedDecisionFiles = [
   "0005-capture-official-youtube-transcripts-with-ego-browser.md",
   "0026-capture-reviewed-point-timestamps.md",
-  "0027-use-grok-for-new-evidence-reviews.md",
-  "0030-allow-owner-confirmed-workout-deletion.md"
+  "0027-use-grok-for-new-evidence-reviews.md"
 ];
 const expectedDecisionFiles = [
   ...acceptedDecisionFiles,

@@ -41,3 +41,7 @@ After that completed functional task, final review identified the nested-interac
 ## Release boundary
 
 This proves local/emulator feature readiness, including phone-width layout. It does not claim the new Delete action is deployed or physically tested on a phone. Following Hui's final decision, record ADR acceptance/supersession metadata, publish and read back the tested owner-only rules to the exact live project, run the push gate, and deploy the matching frontend through the authorized main push. Verify the exact Cloudflare commit and public Delete behavior using agent-owned test data only.
+
+## Approved demo and release
+
+Hui tried the separate demo in task space 13 and confirmed, “Good, it is working. Deploy it.” This accepts ADR 0030's demonstrated owner-only deletion design and authorizes the v2.2.0 release. The record now partially supersedes only ADR 0029's deletion restriction; ADR 0029's accepted body is unchanged. Release preparation updates lifecycle metadata, the decision inventory test and release documentation without changing the reviewed application, rules, public configuration or content from feature commit `27eb80f`. The targeted decision-record suite passed all three tests. Preserve the final push gate, rule readback, Cloudflare commit and temporary-sample cleanup evidence under ignored `private-inputs/qa/delete-workouts-2.2.0/deployment-20261024.json`.

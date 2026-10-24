@@ -1,6 +1,6 @@
 # Delete saved workouts — 2.2.0
 
-Hui requested a Delete button for saved workouts. Proposed security change: [ADR 0030](../docs/decisions/0030-allow-owner-confirmed-workout-deletion.md). Use project-local TDD Guardian; both enforcement switches stay off.
+Hui requested a Delete button for saved workouts and approved its demo and deployment on 2026-10-24. Accepted security change: [ADR 0030](../docs/decisions/0030-allow-owner-confirmed-workout-deletion.md). Use project-local TDD Guardian; both enforcement switches stay off.
 
 ### WI-1: Owner-only cloud deletion
 

@@ -1,16 +1,17 @@
 ---
-status: proposed
+status: accepted
 date: 2026-10-24
 decision-makers: Hui
 consulted: cto
 informed: Project contributors
+partially-supersedes: 0029-sync-private-workouts-with-google-and-firebase.md
 ---
 
 # Allow owner-confirmed deletion of saved workouts
 
 ## Context and Problem Statement
 
-After confirming version 2.1.0 works on phone and PC, Hui requested a Delete button in My Workouts. ADR 0029 and the deployed rules currently allow creating and reading private snapshots but deny deletion. This proposal changes only that deletion restriction; the snapshot format, prohibition on updates, Google ownership, public catalog and static hosting stay unchanged. Hui's feature request authorizes implementation and local verification; this record remains proposed until Hui accepts it.
+After confirming version 2.1.0 works on phone and PC, Hui requested a Delete button in My Workouts. ADR 0029 allowed creating and reading private snapshots but denied deletion. This decision changes only that deletion restriction; the snapshot format, prohibition on updates, Google ownership, public catalog and static hosting stay unchanged. On 2026-10-24 Hui tried the isolated demo and said, “Good, it is working. Deploy it.” This accepts the demonstrated owner-only deletion design and authorizes its release.
 
 ## Considered Options
 
@@ -20,7 +21,7 @@ After confirming version 2.1.0 works on phone and PC, Hui requested a Delete but
 
 ## Decision Outcome
 
-Proposed option: "Delete one owner-selected snapshot after a named confirmation", because it directly implements the requested action without retaining hidden workouts or adding a data migration. A signed-in Google user may delete only `users/{their uid}/workouts/{selected id}`. All updates and other-account deletions remain denied. Success is shown only after the server acknowledges deletion; failures/timeouts retain the last confirmed list and allow retry. Account changes invalidate old confirmations and results. Connected clients observe deletion through the existing listener.
+Chosen option: "Delete one owner-selected snapshot after a named confirmation", because it directly implements the requested action without retaining hidden workouts or adding a data migration. A signed-in Google user may delete only `users/{their uid}/workouts/{selected id}`. All updates and other-account deletions remain denied. Success is shown only after the server acknowledges deletion; failures/timeouts retain the last confirmed list and allow retry. Account changes invalidate old confirmations and results. Connected clients observe deletion through the existing listener.
 
 Browser-only deletion affects only the selected local snapshot, preserving the current selection and other local workouts. Cloud deletion leaves local import originals untouched. Confirmation explains that distinction and that deletion cannot be undone. Explicitly importing a retained local original later can recreate its online copy; nothing imports automatically.
 

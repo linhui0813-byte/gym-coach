@@ -1,11 +1,11 @@
 # Changelog
 
-## 2.2.0 — unreleased
+## 2.2.0 — 2026-10-24
 
 * Add Delete to collapsed and expanded saved-workout cards, with a named confirmation and Cancel action.
 * Remove confirmed online workouts across connected devices while keeping browser-only import originals.
 * Support browser-only deletion, retry failed online deletion, preserve unfinished selections, and invalidate confirmations when accounts change.
-* Permit only Google-authenticated owners to delete their own cloud snapshots; updates and cross-account access remain denied. Production activation is pending approval.
+* Permit only Google-authenticated owners to delete their own cloud snapshots; updates and cross-account access remain denied.
 
 ## 2.1.0 — 2026-10-24
 

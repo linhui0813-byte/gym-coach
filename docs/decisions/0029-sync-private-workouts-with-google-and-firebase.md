@@ -5,6 +5,7 @@ decision-makers: Hui
 consulted: Qwen Code through cc-suite; cto
 informed: Project contributors
 partially-supersedes: 0001-use-static-vite-client-architecture.md, 0004-enforce-source-and-embed-security-boundaries.md, 0017-publish-static-app-with-cloudflare-pages.md, 0028-build-personal-workouts-from-source-exercises.md
+partially-superseded-by: 0030-allow-owner-confirmed-workout-deletion.md
 ---
 
 # Sync private personal workouts with Google sign-in and Firebase
