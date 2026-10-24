@@ -36,12 +36,30 @@ describe("real Firestore private-workout rules", () => {
     const anonymous = env.authenticatedContext("alice", { firebase: { sign_in_provider: "anonymous" } }).firestore();
     await assertFails(setDoc(doc(anonymous, "users/alice/workouts/first"), record()));
   });
-  it("rejects replacing or deleting an existing snapshot", async () => {
+  it("rejects replacing an existing snapshot", async () => {
     const ref = doc(database("alice"), "users/alice/workouts/first");
     await setDoc(ref, record());
     await assertFails(setDoc(ref, { ...record(), name: "Replace" }));
-    await assertFails(deleteDoc(ref));
     expect((await getDoc(ref)).data().name).toBe("Chest + Back");
+  });
+  it("lets only the Google owner delete one snapshot and safely repeat deletion", async () => {
+    const db = database("alice"), ref = doc(db, "users/alice/workouts/first");
+    await setDoc(ref, record());
+    await setDoc(doc(db, "users/alice/workouts/keep"), record());
+    await assertSucceeds(deleteDoc(ref));
+    await assertSucceeds(deleteDoc(ref));
+    expect((await getDoc(ref)).exists()).toBe(false);
+    expect((await getDocs(collection(db, "users/alice/workouts"))).docs.map(x => x.id)).toEqual(["keep"]);
+  });
+  it("rejects cross-account, guest and non-Google deletion without removing the owner's data", async () => {
+    const path = "users/alice/workouts/first";
+    await setDoc(doc(database("alice"), path), record());
+    await assertFails(deleteDoc(doc(database("bob"), path)));
+    await assertFails(deleteDoc(doc(env.unauthenticatedContext().firestore(), path)));
+    const otherProvider = env.authenticatedContext("alice", { firebase: { sign_in_provider: "password" } }).firestore();
+    await assertFails(deleteDoc(doc(otherProvider, path)));
+    await assertFails(deleteDoc(doc(database("alice"), "users/alice/unrelated/first")));
+    expect((await getDoc(doc(database("alice"), path))).data().name).toBe(workout.name);
   });
   it("rejects malformed, oversized or forged envelope fields", async () => {
     const db = database("alice");

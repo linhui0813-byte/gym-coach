@@ -71,6 +71,7 @@ Keep at most three proposed ADRs awaiting review. Do not store transcripts, cred
 | [0027](0027-use-grok-for-new-evidence-reviews.md) | proposed | Use Grok for new exact-source evidence reviews |
 | [0028](0028-build-personal-workouts-from-source-exercises.md) | accepted | Build personal workouts from separately classified source exercises |
 | [0029](0029-sync-private-workouts-with-google-and-firebase.md) | accepted | Sync private personal workouts with Google sign-in and Firebase |
+| [0030](0030-allow-owner-confirmed-workout-deletion.md) | proposed | Allow owner-confirmed deletion of saved workouts |
 
 ## Future decision triggers
 

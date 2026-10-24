@@ -35,7 +35,8 @@ const supersededDecisionFiles = [
 const proposedDecisionFiles = [
   "0005-capture-official-youtube-transcripts-with-ego-browser.md",
   "0026-capture-reviewed-point-timestamps.md",
-  "0027-use-grok-for-new-evidence-reviews.md"
+  "0027-use-grok-for-new-evidence-reviews.md",
+  "0030-allow-owner-confirmed-workout-deletion.md"
 ];
 const expectedDecisionFiles = [
   ...acceptedDecisionFiles,

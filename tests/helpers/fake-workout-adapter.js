@@ -12,6 +12,7 @@ export function fakeWorkoutAdapter() {
     listen(uid, onData, onError) { const item = { uid, onData, onError, active: true }; listeners.push(item); queueMicrotask(() => { if (item.active) publish(uid); }); return () => { item.active = false; }; },
     async signIn() { const user = { uid: "alice", displayName: "Alice", email: "alice@example.test" }; authCallback(user); return { user }; },
     async signOut() { authCallback(null); },
+    async remove(uid, id) { records.get(uid)?.delete(id); publish(uid); },
     async create(uid, id, workout) {
       if (!records.has(uid)) records.set(uid, new Map());
       const previous = records.get(uid).has(id);

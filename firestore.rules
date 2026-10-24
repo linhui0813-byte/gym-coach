@@ -17,7 +17,8 @@ service cloud.firestore {
     match /users/{uid}/workouts/{workoutId} {
       allow read: if owns(uid);
       allow create: if owns(uid) && workoutId.matches('^[a-zA-Z0-9-]{1,128}$') && validSnapshot();
-      allow update, delete: if false;
+      allow delete: if owns(uid);
+      allow update: if false;
     }
     match /{document=**} { allow read, write: if false; }
   }

@@ -1,4 +1,4 @@
-import { collection, doc, onSnapshot, orderBy, query, runTransaction, serverTimestamp } from "firebase/firestore";
+import { collection, deleteDoc, doc, onSnapshot, orderBy, query, runTransaction, serverTimestamp } from "firebase/firestore";
 import { assertCloudId, decodeCloudWorkout, encodeCloudWorkout, sameCloudWorkout } from "./cloud-workout.js";
 
 function userPath(uid) {
@@ -8,6 +8,9 @@ function userPath(uid) {
 
 export function createFirestoreWorkoutStore(db) {
   return {
+    async remove(uid, id) {
+      await deleteDoc(doc(db, ...userPath(uid), assertCloudId(id)));
+    },
     listen(uid, onData, onError) {
       return onSnapshot(query(collection(db, ...userPath(uid)), orderBy("createdAt", "desc")), { includeMetadataChanges: true }, snapshot => {
         // Cache estimates, including pending server timestamps, are not a cloud

@@ -8,9 +8,9 @@ export function cloudDraftKey(uid) {
 const normalized = workout => parseWorkout(serializeWorkout(workout));
 const identical = (a, b) => serializeWorkout(a) === serializeWorkout(b);
 
-function bounded(promise, milliseconds) {
+function bounded(promise, milliseconds, message = "Saving is taking too long. Your selection is kept. Retry when connected.") {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error("Saving is taking too long. Your selection is kept. Retry when connected.")), milliseconds);
+    const timer = setTimeout(() => reject(Object.assign(new Error(message), { code: "workout/timeout" })), milliseconds);
     Promise.resolve(promise).then(value => { clearTimeout(timer); resolve(value); }, error => { clearTimeout(timer); reject(error); });
   });
 }
@@ -81,7 +81,7 @@ export function createWorkoutSync({ adapter = null, storage, makeId = () => cryp
     }
   }
   function requireUser() {
-    if (!state.user || disposed) throw new Error("Sign in with Google before saving online.");
+    if (!state.user || disposed) throw new Error("Sign in with Google before managing online workouts.");
     return { uid: state.user.uid, token: generation };
   }
 
@@ -128,7 +128,7 @@ export function createWorkoutSync({ adapter = null, storage, makeId = () => cryp
     },
     async save(workout) {
       const { uid, token } = requireUser();
-      if (busy?.token === token) throw new Error("Wait for the current save or import to finish.");
+      if (busy?.token === token) throw new Error("Wait for the current workout action to finish.");
       const prepared = normalized(workout); encodeCloudWorkout(prepared);
       if (!state.pending || !identical(state.pending.workout, prepared)) state.pending = { id: assertCloudId(makeId()), workout: prepared };
       const ticket = structuredClone(state.pending);
@@ -149,9 +149,31 @@ export function createWorkoutSync({ adapter = null, storage, makeId = () => cryp
         state.phase = "error"; state.error = error.message || "Your workout could not be saved online. Your selection is kept."; publish(); throw error;
       } finally { if (busy === operation) busy = null; }
     },
+    async remove(id) {
+      const { uid, token } = requireUser();
+      assertCloudId(id);
+      if (busy?.token === token) throw new Error("Wait for the current workout action to finish.");
+      const operation = { token }; busy = operation;
+      state.phase = "deleting"; state.error = ""; publish();
+      try {
+        await bounded(adapter.remove(uid, id), saveTimeoutMs, "Deletion is taking too long. It is not confirmed. Check your connection and retry.");
+        requireCurrent(uid, token);
+        state.workouts = state.workouts.filter(saved => saved.id !== id);
+        if (state.lastSavedId === id) state.lastSavedId = null;
+        if (state.pending?.id === id) {
+          state.pending = null;
+          try { persist(); } catch (error) { state.warning = error.message; }
+        }
+        state.phase = "ready"; publish();
+      } catch (error) {
+        requireCurrent(uid, token);
+        const friendly = new Error(error?.code === "workout/timeout" ? error.message : "Your workout could not be deleted. Check your connection and try again.");
+        state.phase = "error"; state.error = friendly.message; publish(); throw friendly;
+      } finally { if (busy === operation) busy = null; }
+    },
     async importWorkouts(records) {
       const { uid, token } = requireUser();
-      if (busy?.token === token) throw new Error("Wait for the current save or import to finish.");
+      if (busy?.token === token) throw new Error("Wait for the current workout action to finish.");
       if (!Array.isArray(records) || records.length > 30) throw new Error("Invalid local workout import.");
       const prepared = records.map(saved => ({ id: cloudImportId(saved.id), workout: normalized(saved.workout) }));
       prepared.forEach(saved => encodeCloudWorkout(saved.workout));

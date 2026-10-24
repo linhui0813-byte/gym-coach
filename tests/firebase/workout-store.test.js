@@ -23,6 +23,34 @@ function waitForSnapshot(store, uid, predicate) {
 }
 
 describe("real Firebase workout store", () => {
+  it("deletes only the selected snapshot, acknowledges the server and preserves other snapshots", async () => {
+    const db = database("alice"), store = createFirestoreWorkoutStore(db);
+    await store.create("alice", "delete-me", workout);
+    await store.create("alice", "keep", { ...workout, name: "Keep" });
+    await store.remove("alice", "delete-me");
+    await store.remove("alice", "delete-me");
+    expect((await getDoc(doc(db, "users/alice/workouts/delete-me"))).exists()).toBe(false);
+    expect((await getDocs(collection(db, "users/alice/workouts"))).docs.map(x => x.id)).toEqual(["keep"]);
+  });
+  it("propagates deletion to an independent client through a confirmed snapshot", async () => {
+    const first = createFirestoreWorkoutStore(database("alice"));
+    const second = createFirestoreWorkoutStore(database("alice"));
+    await first.create("alice", "one", workout);
+    const present = waitForSnapshot(second, "alice", value => value.workouts.length === 1);
+    try { expect((await present.promise).workouts[0].id).toBe("one"); }
+    finally { present.close(); }
+    const gone = waitForSnapshot(second, "alice", value => value.workouts.length === 0);
+    try { await first.remove("alice", "one"); expect((await gone.promise).workouts).toEqual([]); }
+    finally { gone.close(); }
+  });
+  it("rejects another user's deletion and invalid delete identities", async () => {
+    const db = database("alice"), owner = createFirestoreWorkoutStore(db);
+    await owner.create("alice", "one", workout);
+    await expect(createFirestoreWorkoutStore(database("bob")).remove("alice", "one")).rejects.toBeDefined();
+    await expect(owner.remove("alice", "../one")).rejects.toThrow(/identity/);
+    await expect(owner.remove("../alice", "one")).rejects.toThrow(/identity/);
+    expect((await getDoc(doc(db, "users/alice/workouts/one"))).data().name).toBe(workout.name);
+  });
   it("retries an identical save without duplicating or changing its server timestamp", async () => {
     const db = database("alice"), store = createFirestoreWorkoutStore(db);
     expect(await store.create("alice", "one", workout)).toEqual({ id: "one", created: true });

@@ -71,9 +71,10 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
   let sync = options.sync ?? null;
   let syncState = sync?.getSnapshot() ?? null;
   let importPreview = null;
+  let deletePreview = null, deleteFocusId = null;
   let renderedUid = null;
   let expandedWorkouts = new Map();
-  const busy = () => ["checking", "signing-in", "signing-out", "saving", "importing"].includes(syncState?.phase);
+  const busy = () => ["checking", "signing-in", "signing-out", "saving", "importing", "deleting"].includes(syncState?.phase);
 
   const dialog = el("dialog", "workout-name-dialog");
   dialog.setAttribute("aria-labelledby", "name-workout-title");
@@ -121,6 +122,55 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
   importDialog.setAttribute("aria-labelledby", "import-workout-title");
   importDialog.addEventListener("cancel", event => { event.preventDefault(); if (!busy()) { importPreview = null; importDialog.close(); } });
 
+  const deleteDialog = el("dialog", "workout-name-dialog delete-dialog");
+  deleteDialog.dataset.deleteDialog = "";
+  deleteDialog.setAttribute("aria-labelledby", "delete-workout-title");
+  deleteDialog.setAttribute("aria-describedby", "delete-workout-description");
+  const deleteTitle = el("h2", "", "Delete workout?"); deleteTitle.id = "delete-workout-title";
+  const deleteDescription = el("p"); deleteDescription.id = "delete-workout-description";
+  const deleteError = el("p", "save-error"); deleteError.dataset.deleteError = ""; deleteError.setAttribute("role", "alert");
+  const deleteActions = el("div", "dialog-actions");
+  const cancelDelete = button("Cancel", { "data-cancel-delete": "" });
+  const confirmDelete = button("Delete workout", { "data-confirm-delete": "" }); confirmDelete.classList.add("button--danger");
+  deleteActions.append(cancelDelete, confirmDelete); deleteDialog.append(deleteTitle, deleteDescription, deleteError, deleteActions);
+  function restoreDeleteFocus() {
+    (root.querySelector('[data-delete-workout="' + deleteFocusId + '"]') ?? root.querySelector("[data-browse-exercises]"))?.focus({ preventScroll: true });
+  }
+  function cancelDeletion() { if (!busy()) { deletePreview = null; deleteDialog.close(); } }
+  cancelDelete.addEventListener("click", cancelDeletion);
+  deleteDialog.addEventListener("cancel", event => { event.preventDefault(); cancelDeletion(); });
+  deleteDialog.addEventListener("close", restoreDeleteFocus);
+  function openDeleteDialog(saved) {
+    if (busy()) return;
+    const uid = syncState?.user?.uid ?? null;
+    deletePreview = { id: saved.id, name: saved.workout.name, uid }; deleteFocusId = saved.id;
+    deleteDescription.textContent = uid
+      ? `Delete “${saved.workout.name}” from your Google account and all synced devices? This cannot be undone. Browser-only copies are kept.`
+      : `Delete “${saved.workout.name}” from this browser? This cannot be undone. Any online copy is kept.`;
+    deleteError.textContent = ""; updateAccount(); deleteDialog.showModal(); cancelDelete.focus();
+  }
+  confirmDelete.addEventListener("click", async () => {
+    const preview = deletePreview;
+    if (!preview || busy() || preview.uid !== (syncState?.user?.uid ?? null)) return;
+    deleteError.textContent = "";
+    try {
+      if (preview.uid) await sync.remove(preview.id);
+      else {
+        const latest = loadWorkoutState(storage);
+        if (latest.error) throw new Error(latest.error);
+        const next = { ...latest.state, activeId: latest.state.activeId === preview.id ? null : latest.state.activeId,
+          workouts: latest.state.workouts.filter(saved => saved.id !== preview.id) };
+        const failure = persistWorkoutState(storage, next);
+        if (failure) throw new Error(failure);
+        state = next;
+      }
+      if (deletePreview !== preview || preview.uid !== (syncState?.user?.uid ?? null)) return;
+      message = `Deleted “${preview.name}”.`; deletePreview = null; deleteDialog.close(); render(); restoreDeleteFocus();
+    } catch (error) {
+      if (deletePreview === preview) deleteError.textContent = error.message || "The workout could not be deleted. Please try again.";
+    } finally { updateAccount(); }
+  });
+
   function localWorkouts() { return loadWorkoutState(storage).state.workouts; }
   function updateAccount() {
     if (!syncState) return;
@@ -136,6 +186,9 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
     confirm.textContent = syncState.phase === "saving" ? "Saving…" : syncState.phase === "signing-in" ? "Signing in…" : syncState.configured && !syncState.user ? "Sign in and save" : "Save workout";
     localSave.hidden = !syncState.configured || Boolean(syncState.user);
     importDialog.querySelectorAll("button").forEach(node => { node.disabled = busy(); });
+    confirmDelete.disabled = busy(); cancelDelete.disabled = busy();
+    confirmDelete.textContent = syncState.phase === "deleting" ? "Deleting…" : "Delete workout";
+    root.querySelectorAll("[data-delete-workout]").forEach(node => { node.disabled = busy(); });
   }
 
   function openImportDialog() {
@@ -301,7 +354,7 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
     const status = el("p", "workspace-message");
     status.dataset.workspaceMessage = "";
     status.setAttribute("role", "status");
-    fragment.append(header, status, view === "workouts" ? renderSavedWorkouts() : renderLibrary(), dialog, importDialog);
+    fragment.append(header, status, view === "workouts" ? renderSavedWorkouts() : renderLibrary(), dialog, importDialog, deleteDialog);
     root.replaceChildren(fragment);
     updateAccount();
     updateNotices();
@@ -393,6 +446,7 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
       section.append(notice);
     }
     for (const saved of savedWorkouts) {
+      const shell = el("article", "saved-workout-shell");
       const card = el("details", "saved-workout-card");
       card.dataset.savedWorkout = saved.id;
       card.open = expandedWorkouts.get(saved.id) ?? saved.id === newlySavedId;
@@ -400,6 +454,9 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
       const name = el("span", "saved-workout-name", saved.workout.name);
       name.dataset.savedName = "";
       summary.append(name, el("span", "saved-workout-count", saved.workout.items.length + (saved.workout.items.length === 1 ? " exercise" : " exercises")));
+      const remove = button("Delete", { "data-delete-workout": saved.id, "aria-label": "Delete " + saved.workout.name });
+      remove.classList.add("saved-workout-delete"); remove.disabled = busy();
+      remove.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); openDeleteDialog(saved); });
       const list = el("ol", "saved-exercise-list");
       for (const item of saved.workout.items) {
         const row = el("li", "saved-exercise");
@@ -415,7 +472,7 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
         }
         list.append(row);
       }
-      card.append(summary, list); section.append(card);
+      card.append(summary, list); shell.append(card, remove); section.append(shell);
     }
     return section;
   }
@@ -455,9 +512,11 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
     syncState = next;
     if (previousUid !== nextUid) {
       const guestSelection = state.active;
-      newlySavedId = null; message = ""; importPreview = null;
+      newlySavedId = null; message = ""; importPreview = null; deletePreview = null;
+      deleteDescription.textContent = ""; deleteError.textContent = ""; deleteFocusId = null;
       if (dialog.open) closeDialog();
       if (importDialog.open) importDialog.close();
+      if (deleteDialog.open) deleteDialog.close();
       if (nextUid) {
         state.active = next.draft;
         if (!previousUid && !next.draft.items.length && guestSelection.items.length) {
@@ -469,7 +528,7 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
       render();
     } else {
       if (nextUid) state.active = next.draft;
-      if (!root.querySelector(".workspace-header") || view === "workouts" && !importDialog.open && !dialog.open) render();
+      if (!root.querySelector(".workspace-header") || view === "workouts" && !importDialog.open && !dialog.open && !deleteDialog.open) render();
       else { updateAccount(); if (view === "exercises") updateSelection(); else updateNotices(); }
     }
   }
