@@ -12,7 +12,11 @@ Existing local workouts are not uploaded automatically. In **My Workouts**, choo
 
 ## Firebase setup
 
-Live setup is pending Hui's confirmation of project ownership, plan, and Firestore location. Do not select an irreversible database region on the owner's behalf.
+Live setup started on 2026-10-24 after Hui requested Taiwan instead of Singapore. Project `hui-gym-coach-sync` is on Spark ($0/month), with the Standard `(default)` Firestore database in `asia-east1` (Taiwan). The console's database metadata confirms that location. The tested repository rules were published and matched exactly after reloading the console. Analytics, Gemini, developer-program enrollment and paid backups were left off.
+
+`Gym Coach Web` is registered. Authorized domains were saved and reloaded: `hui-gym-coach-routine.pages.dev`, `localhost`, `127.0.0.1`, and the two default Firebase project domains. The four public web-config fields are captured under ignored `private-inputs/firebase-live-setup/`; source `public/firebase-config.json` remains `{}` until Google provider activation is complete.
+
+Google sign-in is waiting for explicit approval of its public support-email contact. Automatic approval review rejected saving the current account's email because app users could see it and that disclosure had not been explicitly approved. No support email was selected or published by the rejected action. Live sign-in, physical-phone verification and deployment remain pending.
 
 1. Create or select the approved Firebase project. Do not enable Analytics or billing for this feature unless separately authorized.
 2. Register a web application. Enable Authentication's Google provider and configure the approved support contact. Request only basic Google identity; no Drive, Gmail, or other Google API access is used.

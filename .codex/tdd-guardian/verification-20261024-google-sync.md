@@ -19,3 +19,9 @@ Six screenshots were inspected and retained under ignored `private-inputs/qa/goo
 The source Firebase config remains `{}`. Live project ownership, plan and database region await Hui's choice; no Firebase project, database, provider or web app was created. Live Google OAuth, physical-phone retrieval and production deployment remain pending. Separate loopback origins model independent browser storage/login sessions, not separate physical devices.
 
 Version fields match 2.1.0. Existing dependency versions were preserved; Firebase packages and tooling add new lockfile entries. Published routines/media were not changed. Earlier accepted ADR bodies are unchanged; only supersession metadata links them to ADR 0029.
+
+## Live setup follow-up
+
+Hui requested Taiwan instead of Singapore. Ego Browser task space 8 created `hui-gym-coach-sync` on Spark and provisioned the Standard default database with private initialization rules, no paid backups, and location `asia-east1`. The console metadata read back `Database location: asia-east1`. Repository ownership rules were then published and matched byte-for-byte after normalizing the final newline on reload (repository SHA-256 `8d0df5fb587c1c4b6d3b0f38e3da387438a66d7600a34e1fcfd6221ddb84d27a`).
+
+The web app is registered, its four public client-config fields are captured privately, and production/loopback authorized domains were reloaded and verified. Automatic approval review rejected selecting and publishing the current Google account's email as the support contact, because that disclosure to app users needs explicit approval. The rejected command did not execute. An approval question is pending; Google provider save, live OAuth, phone retrieval and production deployment remain unfinished. No application behavior or source Firebase config changed during this infrastructure setup, so the 679-test implementation receipt above remains the software verification result.
