@@ -102,6 +102,12 @@ async function hashedFiles(directory, paths) {
 
 async function rendererInputs(projectRoot) {
   const fixed = ["index.html", "package.json", "package-lock.json", "vite.config.mjs"];
+  try {
+    await access(join(projectRoot, "public/firebase-config.json"));
+    fixed.push("public/firebase-config.json");
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
   const sourceFiles = (await filesUnder(join(projectRoot, "src")))
     .map((path) => portablePath(relative(projectRoot, path)));
   return hashedFiles(projectRoot, [...fixed, ...sourceFiles]);

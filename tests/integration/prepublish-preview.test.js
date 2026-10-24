@@ -1066,6 +1066,32 @@ describe("production-faithful prepublication preview", () => {
     }
   });
 
+  it("invalidates preview approval when the public Firebase configuration changes", async () => {
+    const workspace = await previewWorkspace();
+    const projectRoot = await rendererWorkspace();
+    try {
+      const prepared = await preparePrepublishPreview({ ...workspace, projectRoot });
+      const manifestPath = join(workspace.rootDir, prepared.manifestRelativePath);
+      const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+      expect(manifest.rendererInputs.map(input => input.path)).toContain("public/firebase-config.json");
+      const approved = await approvePrepublishPreview({
+        rootDir: workspace.rootDir, projectRoot, manifestPath,
+        compositeDigest: prepared.compositeDigest,
+        approvalRef: "preview-approval:firebase-config-fixture",
+        approvedAt: "2026-10-24T11:00:00+08:00"
+      });
+      await writeFile(join(projectRoot, "public/firebase-config.json"), "{}\n\n");
+      await expect(promoteApprovedPreview({
+        ...workspace, projectRoot, manifestPath,
+        approvalPath: join(workspace.rootDir, approved.approvalRelativePath)
+      })).rejects.toThrow("PREPUBLISH_PROMOTION_MANIFEST_MISMATCH");
+      await expect(access(join(workspace.rootDir, "data/routines", `${workspace.routine.id}.json`)))
+        .rejects.toThrow();
+    } finally {
+      await rm(projectRoot, { recursive: true, force: true });
+    }
+  }, 30_000);
+
   it("builds the real Vite preview twice with the exact staged images and stable manifest", async () => {
     const workspace = await previewWorkspace();
     const options = {

@@ -1,6 +1,6 @@
 # Gym Coach Routine Library
 
-Gym Coach is a static, responsive exercise and routine library built with vanilla HTML, CSS, JavaScript, and Vite. Browse individual exercises by muscle group, select cards, click **Save workout**, name the selection, and reopen it under **My Workouts**. Personal workouts are saved in the current browser and do not automatically synchronize between devices.
+Gym Coach is a static, responsive exercise and routine library built with vanilla HTML, CSS, JavaScript, and Vite. Browse individual exercises by muscle group, select cards, click **Save workout**, name the selection, and reopen it under **My Workouts**. Version 2.1.0 adds Google sign-in and private Firebase workout sync when configured. Guest saves remain local to the current browser. Existing local workouts move online only after an explicit import preview and confirmation.
 
 The original video notebook remains available under **Video notes**, with reviewed source-attributed routines, keyword search, combined filters, and routine details. See [CHANGELOG.md](CHANGELOG.md) for upgrade versions and the [exercise-library guide](plans/exercise-library-spike.md) for the current workflow. Personal selections preserve the original exercise demonstrations and do not change source programming or content-publication gates.
 
@@ -9,6 +9,7 @@ The original video notebook remains available under **Video notes**, with review
 - Node.js `>=22.13.0`
 - npm
 - A locally installed Chromium-based Chrome channel for Playwright tests
+- Java 21 or later for the Firebase Auth/Firestore emulator test lane
 
 ```sh
 npm install
@@ -24,6 +25,7 @@ npm run build
 npm run preview
 npm run test:unit:coverage
 npm run test:integration:coverage
+npm run test:firebase:coverage
 npm run test:e2e
 npm run content:validate
 npm run catalog:build
@@ -32,6 +34,8 @@ npm run media:capture -- --input private-inputs/<authorized-file> --review data/
 ```
 
 Browser tests create isolated production builds and use automatically assigned loopback ports. Each worker verifies its preview's session identity and closes its own server; failure evidence stays under `test-results/<run-id>/`. The on-demand CI command remains `npm run test:e2e`.
+
+See [Google sign-in and workout sync](docs/google-workout-sync.md) for Firebase setup, emulator testing, account isolation, imports, and live-release checks. The checked-in empty `public/firebase-config.json` keeps cloud sync off until Hui's project and database region are confirmed and setup is verified.
 
 For an interrupted exact-source publication, run `npm run --silent publication:resume -- --url '<exact-youtube-url>'`. It checks saved artifacts without writing or replaying external work and reports the next safe step. See the [resumption procedure](docs/content-workflow.md#12-resume-and-report-the-orchestrated-workflow) for bounded local continuation.
 

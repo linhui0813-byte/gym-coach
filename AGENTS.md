@@ -18,7 +18,7 @@ Preserve completed Qwen approvals and their real reviewer identity. Keep the exi
 
 ## Architecture and content boundaries
 
-* Keep the public application static: Vite, semantic HTML, CSS, and modular vanilla JavaScript. The browser uses no backend, database, account system, or runtime AI service.
+* Keep the public frontend static: Vite, semantic HTML, CSS, and modular vanilla JavaScript. ADR 0029 permits Firebase Authentication with Google and Cloud Firestore only for private personal workouts. Keep the reviewed public catalog separate, use per-user ownership rules, and add no runtime AI or custom application backend.
 * Treat published files under `data/routines/` as the public-content source of truth. Regenerate `public/data/catalog.json`; never edit or commit it as source data.
 * Keep `private-inputs/`, `data/drafts/`, and `data/reviews/` outside Git and production builds.
 * Keep fitness extraction draft-only. The read-only extractor returns one candidate envelope; deterministic import, Qwen evidence review, and promotion control publication.

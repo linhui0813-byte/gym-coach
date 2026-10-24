@@ -1,0 +1,79 @@
+# Google sign-in and private workout sync — 2.1.0
+
+Architecture and scope: [ADR 0029](decisions/0029-sync-private-workouts-with-google-and-firebase.md). The public catalog remains static on Cloudflare Pages. Only private personal workout snapshots use Firebase.
+
+## User flow
+
+Select exercise cards, choose **Save workout**, and name the selection. **Sign in and save** opens Google's account chooser. A successful server acknowledgement opens the saved workout under **My Workouts**. A canceled sign-in or failed save keeps the name and selected exercises. Guest users can choose **Save in this browser** explicitly.
+
+Signed-in users see only the current account's online workouts. Use the same Google account on another device to retrieve them. Signing out immediately removes that account's workouts from the screen. Completed snapshots are immutable in this release; workout editing, deletion, sharing, and full offline startup are outside its scope.
+
+Existing local workouts are not uploaded automatically. In **My Workouts**, choose **Review local workouts**, check the named destination account and list, then choose **Import workouts**. Imports preserve local originals and skip records already online, including a record with the same import ID but different contents. Partial imports can be retried safely. Changing accounts closes and invalidates an open import preview.
+
+## Firebase setup
+
+Live setup is pending Hui's confirmation of project ownership, plan, and Firestore location. Do not select an irreversible database region on the owner's behalf.
+
+1. Create or select the approved Firebase project. Do not enable Analytics or billing for this feature unless separately authorized.
+2. Register a web application. Enable Authentication's Google provider and configure the approved support contact. Request only basic Google identity; no Drive, Gmail, or other Google API access is used.
+3. Add `hui-gym-coach-routine.pages.dev` to Firebase Authentication's authorized domains. Add development origins only when needed. An authorized-domain entry is a hostname, without a path or protocol.
+4. Create Firestore in the owner-approved location, initially denying public access. Deploy the repository's `firestore.rules` to this exact project. Verify the active rules after deployment.
+5. Replace `public/firebase-config.json` with the web app's four **public client configuration** values, as below. Never place service-account keys, OAuth client secrets, admin tokens, or browser credentials in the repository. The API key identifies the Firebase project; security rules enforce access.
+6. Build again. Vite validates the config and generates a Content Security Policy allowing only the selected auth host and the required Google/Firebase endpoints. A config change requires a rebuild; local preview approval hashes also bind its bytes.
+7. Verify real Google popup login on the intended desktop and phone browsers, server-confirmed save, reload, independent-device retrieval, import, and sign-out. Emulator or viewport tests alone do not establish live OAuth or physical-phone readiness. If a browser blocks the popup, show the existing actionable message and keep the selection; do not silently switch authentication methods.
+8. Commit only reviewed files. Obtain Hui's deployment approval before pushing that commit to `main`, then verify Cloudflare's exact deployed commit and public behavior.
+
+```json
+{
+  "apiKey": "PUBLIC_FIREBASE_WEB_API_KEY",
+  "authDomain": "APPROVED_PROJECT_ID.firebaseapp.com",
+  "projectId": "APPROVED_PROJECT_ID",
+  "appId": "1:PROJECT_NUMBER:web:WEB_APP_ID"
+}
+```
+
+The example is a template, not valid runnable configuration. `{}` disables sync without blocking the catalog or existing local saves. Malformed config fails the build; an unavailable runtime config gives a visible local-mode warning.
+
+Deploy rules using an already authenticated owner-approved Firebase CLI session:
+
+```sh
+npm exec firebase -- deploy --only firestore:rules --project APPROVED_PROJECT_ID
+```
+
+## Automated verification
+
+Install dependencies with `npm install`. The real emulator lane requires Java 21 or later and downloads its Firestore emulator on the first run. Set `JAVA_HOME` to an existing runtime if Java is not on `PATH`; a temporary project runtime is sufficient and needs no global installation.
+
+```sh
+npm run test:unit:coverage
+npm run test:integration:coverage
+npm run test:firebase:coverage
+npm run build
+npm run content:validate
+```
+
+The Firebase command starts and stops Auth on `127.0.0.1:9099` and Firestore on `127.0.0.1:9080`, using `demo-gym-coach` only. It never accesses a live Firebase database. Tests use independent real SDK clients, emulator Google identities, actual security rules, and confirmed database snapshots. Expected permission-denied logs are assertions of account isolation, not production failures.
+
+For interactive local QA, use an isolated build with this configuration; leave production configuration untouched:
+
+```json
+{
+  "apiKey": "demo-public-key",
+  "authDomain": "demo-gym-coach.firebaseapp.com",
+  "projectId": "demo-gym-coach",
+  "appId": "1:123456789:web:abcdef123456",
+  "emulators": { "authPort": 9099, "firestorePort": 9080 }
+}
+```
+
+Run `npm exec firebase -- emulators:start --project demo-gym-coach --only auth,firestore` and serve the isolated Vite build on loopback. Use Ego Browser for interactive QA at desktop and 390 CSS pixels. The emulator's fake Google-account window is safe to automate with synthetic identities. Real browser-owned login or consent prompts belong to Hui. Emulator config is rejected on public hostnames and must never be deployed.
+
+## Data and failure behavior
+
+Firestore stores snapshots under `/users/{authenticated UID}/workouts/{snapshot ID}`. Rules require the matching Google-authenticated user, validate the bounded envelope and server timestamp, and deny updates and deletes. The client also strictly parses workout JSON before writing or displaying it. Malformed records are isolated with a warning. The rules do not parse JSON inside the bounded payload.
+
+Firestore caches data in memory, avoiding an account's persistent database cache being reused by another account. Firebase persists the login session in the browser. A separate `gym-coach.cloud-draft.v1.<UID>` recovery key retains only that account's unfinished selection and stable retry ID. This recovery data is local, not a sync source, and remains on the device after sign-out. Do not use a shared browser profile when device-local recovery data must be inaccessible to other device users.
+
+A save is announced only after the server accepts it. A timeout retains the draft and reuses its snapshot ID on retry, preventing duplicate records if a late acknowledgement arrives. Account changes invalidate stale listeners and pending results. Legacy `gym-coach.workouts.v1` records stay separate, and unreadable existing storage is not overwritten.
+
+Google popup authentication is the initial transport. Real Cloudflare-origin and phone-browser compatibility must be checked before release. Firebase quotas, project ownership, and provider settings remain operational dependencies even though the public catalog continues to work independently.

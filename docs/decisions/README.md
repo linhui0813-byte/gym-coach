@@ -70,6 +70,7 @@ Keep at most three proposed ADRs awaiting review. Do not store transcripts, cred
 | [0026](0026-capture-reviewed-point-timestamps.md) | proposed | Capture reviewed point timestamps without inventing exercise ends |
 | [0027](0027-use-grok-for-new-evidence-reviews.md) | proposed | Use Grok for new exact-source evidence reviews |
 | [0028](0028-build-personal-workouts-from-source-exercises.md) | accepted | Build personal workouts from separately classified source exercises |
+| [0029](0029-sync-private-workouts-with-google-and-firebase.md) | accepted | Sync private personal workouts with Google sign-in and Firebase |
 
 ## Future decision triggers
 

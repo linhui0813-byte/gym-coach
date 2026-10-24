@@ -97,7 +97,7 @@ main {
 .workout-name-dialog::backdrop { background: rgb(8 12 9 / 60%); }
 .workout-name-dialog h2 { margin: 0; font-size: 1.6rem; letter-spacing: -0.035em; }
 .workout-name-dialog > p { color: var(--muted); line-height: 1.5; }
-.dialog-actions { display: flex; justify-content: end; gap: 0.65rem; margin-top: 1.25rem; }
+.dialog-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: 0.65rem; margin-top: 1.25rem; }
 .dialog-actions .button { margin: 0; }
 .save-error { margin: 0.75rem 0 0; color: #8d251e; font-size: 0.9rem; line-height: 1.5; }
 .saved-workouts { display: grid; gap: 1rem; padding-bottom: 2rem; }
@@ -115,6 +115,20 @@ main {
 .saved-exercise h3 { margin-top: 0; font-size: 1.05rem; }
 .saved-exercise h3::before { content: counter(saved-movement) ". "; color: var(--muted); }
 summary:focus-visible { outline: 3px solid #245f31; outline-offset: 3px; }
+.account-panel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin: 0 0 1.5rem; padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: 1rem; background: rgb(255 255 255 / 75%); }
+.account-panel > div { min-width: 0; }
+.account-detail { margin: 0.35rem 0 0; max-width: 39rem; color: var(--muted); font-size: 0.88rem; line-height: 1.5; overflow-wrap: anywhere; }
+.account-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: 0.65rem; }
+.account-actions .button { margin: 0; }
+.button--google { color: #1f1f1f; background: white; border: 1px solid #8e918f; }
+.button--google:hover { background: #edf1ec; }
+.sync-status { color: var(--muted); font-size: 0.82rem; }
+.account-notice { flex-basis: 100%; margin: 0; color: #8d251e; font-size: 0.88rem; line-height: 1.5; }
+.local-import-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem; padding: 1rem; border: 1px solid var(--line); border-radius: 0.8rem; background: #f2f7ea; }
+.local-import-notice p { flex: 1; min-width: 13rem; margin: 0; color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
+.local-import-notice .button { margin: 0; }
+.import-dialog > p { overflow-wrap: anywhere; }
+.import-preview-list { max-height: 15rem; overflow: auto; padding-left: 1.3rem; line-height: 1.7; overflow-wrap: anywhere; }
 
 @media (max-width: 56rem) {
   .exercise-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -127,6 +141,8 @@ summary:focus-visible { outline: 3px solid #245f31; outline-offset: 3px; }
   .saved-exercise { grid-template-columns: minmax(0, 1fr); }
   .selection-bar { gap: 0.5rem; padding: 0.65rem 0.8rem; }
   .selection-bar p, .selection-bar .button { font-size: 0.8rem; }
+  .account-actions { width: 100%; justify-content: space-between; }
+  .account-panel { gap: 0.8rem; }
 }
 
 .brand {

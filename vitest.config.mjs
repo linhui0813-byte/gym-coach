@@ -19,6 +19,11 @@ export default defineConfig({
         "src/exercise-library.js",
         "src/workout-plan.js",
         "src/workout-workspace.js",
+        "src/cloud-workout.js",
+        "src/firebase-config.mjs",
+        "src/workout-account-view.js",
+        "src/workout-cloud-boot.js",
+        "src/workout-sync.js",
         "src/filters.js",
         "src/router.js",
         "src/search.js"

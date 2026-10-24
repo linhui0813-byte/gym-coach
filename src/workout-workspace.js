@@ -1,7 +1,9 @@
 import { buildExerciseLibrary, EXERCISE_GROUPS, filterExercises } from "./exercise-library.js";
 import { youtubeTimestampUrl, youtubeEmbedUrl } from "./detail.js";
 import { publicPath } from "./public-path.js";
-import { createWorkout, updateWorkout, loadWorkoutState, persistWorkoutState } from "./workout-plan.js";
+import { createWorkout, updateWorkout, loadWorkoutState, persistWorkoutState, serializeWorkout } from "./workout-plan.js";
+import { renderWorkoutAccount } from "./workout-account-view.js";
+import { cloudImportId } from "./cloud-workout.js";
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -66,6 +68,12 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
   state.active.items = state.active.items.filter(item => byId.has(item.exerciseId));
   let query = "", view = "exercises", message = "", newlySavedId = null;
   const groups = new Set();
+  let sync = options.sync ?? null;
+  let syncState = sync?.getSnapshot() ?? null;
+  let importPreview = null;
+  let renderedUid = null;
+  let expandedWorkouts = new Map();
+  const busy = () => ["checking", "signing-in", "signing-out", "saving", "importing"].includes(syncState?.phase);
 
   const dialog = el("dialog", "workout-name-dialog");
   dialog.setAttribute("aria-labelledby", "name-workout-title");
@@ -95,15 +103,68 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
   const cancel = button("Cancel", { "data-cancel-save": "" });
   const confirm = button("Save workout", { "data-confirm-save": "" }, false);
   confirm.type = "submit";
-  dialogActions.append(cancel, confirm);
+  const localSave = button("Save in this browser", { "data-save-local": "" });
+  localSave.hidden = true;
+  localSave.addEventListener("click", () => saveSelection(true));
+  dialogActions.append(cancel, localSave, confirm);
   form.append(nameLabel, saveError, dialogActions);
   dialog.append(title, description, form);
 
   function closeDialog() { dialog.close(); }
   cancel.addEventListener("click", closeDialog);
-  dialog.addEventListener("cancel", event => { event.preventDefault(); closeDialog(); });
+  dialog.addEventListener("cancel", event => { event.preventDefault(); if (!busy()) closeDialog(); });
   dialog.addEventListener("close", () => root.querySelector("[data-open-save]")?.focus({ preventScroll: true }));
-  form.addEventListener("submit", event => { event.preventDefault(); saveSelection(); });
+  form.addEventListener("submit", event => { event.preventDefault(); saveSelection(false); });
+
+  const importDialog = el("dialog", "workout-name-dialog import-dialog");
+  importDialog.dataset.importDialog = "";
+  importDialog.setAttribute("aria-labelledby", "import-workout-title");
+  importDialog.addEventListener("cancel", event => { event.preventDefault(); if (!busy()) { importPreview = null; importDialog.close(); } });
+
+  function localWorkouts() { return loadWorkoutState(storage).state.workouts; }
+  function updateAccount() {
+    if (!syncState) return;
+    const previous = root.querySelector("[data-account-panel]");
+    const next = renderWorkoutAccount(syncState, {
+      signIn: () => { sync.signIn().catch(error => { message = error.message; updateNotices(); }); },
+      signOut: () => { sync.signOut().catch(error => { message = error.message; updateNotices(); }); },
+      refresh: () => sync.refresh()
+    });
+    if (previous) previous.replaceWith(next);
+    else root.querySelector(".workspace-header").after(next);
+    confirm.disabled = busy(); cancel.disabled = busy(); localSave.disabled = busy();
+    confirm.textContent = syncState.phase === "saving" ? "Saving…" : syncState.phase === "signing-in" ? "Signing in…" : syncState.configured && !syncState.user ? "Sign in and save" : "Save workout";
+    localSave.hidden = !syncState.configured || Boolean(syncState.user);
+    importDialog.querySelectorAll("button").forEach(node => { node.disabled = busy(); });
+  }
+
+  function openImportDialog() {
+    if (!syncState?.user || busy()) return;
+    importPreview = { uid: syncState.user.uid, records: structuredClone(localWorkouts()) };
+    const title = el("h2", "", "Import local workouts"); title.id = "import-workout-title";
+    const account = syncState.user.email || syncState.user.displayName || "your Google account";
+    const description = el("p", "", "Save these workouts to " + account + ". Local originals stay in this browser. Existing online workouts will not be replaced.");
+    const list = el("ul", "import-preview-list");
+    for (const saved of importPreview.records) {
+      const exists = syncState.workouts.some(record => record.id === cloudImportId(saved.id));
+      list.append(el("li", "", saved.workout.name + (exists ? " — already online; will be skipped" : "")));
+    }
+    const error = el("p", "save-error"); error.dataset.importError = ""; error.setAttribute("role", "alert");
+    const actions = el("div", "dialog-actions");
+    const cancel = button("Cancel"); cancel.addEventListener("click", () => { importPreview = null; importDialog.close(); });
+    const confirm = button("Import workouts", { "data-confirm-import": "" }, false);
+    confirm.addEventListener("click", async () => {
+      const preview = importPreview;
+      if (!preview || preview.uid !== sync.getSnapshot().user?.uid) return;
+      try {
+        const result = await sync.importWorkouts(preview.records);
+        if (sync.getSnapshot().user?.uid !== preview.uid) return;
+        message = `Imported ${result.created}; ${result.skipped} already online. Local originals are unchanged.`;
+        importPreview = null; importDialog.close(); render();
+      } catch (failure) { if (importPreview === preview) error.textContent = failure.message || "Import could not finish. Your local workouts are unchanged."; }
+    });
+    actions.append(cancel, confirm); importDialog.replaceChildren(title, description, list, error, actions); importDialog.showModal();
+  }
 
   function selected(id) { return state.active.items.some(item => item.exerciseId === id); }
 
@@ -126,7 +187,7 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
     });
     const count = state.active.items.length;
     root.querySelector("[data-selection-count]").textContent = count + (count === 1 ? " exercise selected" : " exercises selected");
-    root.querySelector("[data-open-save]").disabled = count === 0;
+    root.querySelector("[data-open-save]").disabled = count === 0 || busy();
     updateNotices();
   }
 
@@ -136,7 +197,8 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
       state.active = updateWorkout(state.active, { type: selected(id) ? "remove" : "add", exerciseId: id });
       state.activeId = null;
       message = "";
-      if (storageReadable) {
+      if (syncState?.user) sync.setDraft(state.active);
+      else if (storageReadable) {
         const latest = loadWorkoutState(storage);
         if (latest.error) { storageMessage = latest.error; storageReadable = false; }
         else {
@@ -150,16 +212,51 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
 
   function openSaveDialog() {
     if (!state.active.items.length) return;
-    nameInput.value = "";
+    nameInput.value = state.active.name === "Today's workout" ? "" : state.active.name;
     saveError.textContent = "";
-    description.textContent = state.active.items.length + " selected exercises. Saved in this browser.";
+    const count = state.active.items.length;
+    description.textContent = count + (count === 1 ? " selected exercise. " : " selected exercises. ") + (syncState?.configured ? "Save to your Google account to use it on another device." : "Saved in this browser.");
+    updateAccount();
     dialog.showModal();
     nameInput.focus();
   }
 
-  function saveSelection() {
+  async function saveSelection(forceLocal = false) {
     if (!nameInput.value.trim()) { saveError.textContent = "Give your workout a name."; nameInput.focus(); return; }
     if (!state.active.items.length) { saveError.textContent = "Select at least one exercise."; return; }
+    if (syncState?.configured && !forceLocal) {
+      let account;
+      const workout = updateWorkout(state.active, { type: "rename", name: nameInput.value });
+      state.active = workout;
+      try {
+        if (!syncState.user) {
+          const guest = loadWorkoutState(storage);
+          if (guest.error) throw new Error(guest.error);
+          const failure = persistWorkoutState(storage, { ...guest.state, active: workout });
+          if (failure) throw new Error(failure);
+          closeDialog();
+          await sync.signIn();
+        }
+        account = sync.getSnapshot().user?.uid;
+        if (!account) throw new Error("Sign in to save this workout online.");
+        sync.setDraft(workout);
+        const saved = await sync.save(workout);
+        if (sync.getSnapshot().user?.uid !== account) return;
+        const guest = loadWorkoutState(storage);
+        if (!guest.error && serializeWorkout(guest.state.active) === serializeWorkout(workout)) {
+          persistWorkoutState(storage, { ...guest.state, active: createWorkout() });
+        }
+        state.active = sync.getSnapshot().draft;
+        newlySavedId = saved.id; message = "Saved “" + workout.name + "” online.";
+        if (dialog.open) closeDialog();
+        view = "workouts"; render(); options.onNavigate?.("workouts");
+      } catch (error) {
+        if (account && sync.getSnapshot().user?.uid !== account) return;
+        if (!dialog.open && state.active.items.length) openSaveDialog();
+        nameInput.value = workout.name; saveError.textContent = error.message || "Your workout could not be saved online. Your selection is kept.";
+      }
+      return;
+    }
     try {
       if (!storageReadable) throw new Error(storageMessage);
       const latest = loadWorkoutState(storage);
@@ -186,21 +283,27 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
 
   function render() {
     if (dialog.open) closeDialog();
+    const uid = syncState?.user?.uid ?? null;
+    expandedWorkouts = renderedUid === uid
+      ? new Map([...root.querySelectorAll("[data-saved-workout]")].map(card => [card.dataset.savedWorkout, card.open]))
+      : new Map();
+    renderedUid = uid;
     const fragment = document.createDocumentFragment();
     const header = el("header", "workspace-header");
     header.append(
       el("p", "eyebrow", "Your exercise notebook"),
       el("h1", "workspace-title", view === "workouts" ? "My Workouts" : "Your exercise library"),
       el("p", "workspace-lede", view === "workouts"
-        ? "Your saved exercise selections, kept in this browser."
+        ? syncState?.user ? "Your private workouts, synced to your Google account." : "Your saved exercise selections, kept in this browser."
         : "Select exercise cards, then save your selection as a workout.")
     );
     header.querySelector("h1").tabIndex = -1;
     const status = el("p", "workspace-message");
     status.dataset.workspaceMessage = "";
     status.setAttribute("role", "status");
-    fragment.append(header, status, view === "workouts" ? renderSavedWorkouts() : renderLibrary(), dialog);
+    fragment.append(header, status, view === "workouts" ? renderSavedWorkouts() : renderLibrary(), dialog, importDialog);
     root.replaceChildren(fragment);
+    updateAccount();
     updateNotices();
     if (view === "exercises") updateSelection();
   }
@@ -277,18 +380,26 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
   function renderSavedWorkouts() {
     const section = el("section", "saved-workouts");
     section.setAttribute("aria-label", "Saved workouts");
-    if (!state.workouts.length) {
-      section.append(el("p", "catalog-state", loaded.error ? "Your saved workouts are unavailable." : "No saved workouts yet. Select exercise cards to create your first one."));
+    const savedWorkouts = syncState?.user ? syncState.workouts : state.workouts;
+    if (!savedWorkouts.length) {
+      const loading = syncState?.user && syncState.phase === "loading";
+      section.append(el("p", "catalog-state", loading ? "Loading your online workouts…" : !syncState?.user && loaded.error ? "Your saved workouts are unavailable." : "No saved workouts yet. Select exercise cards to create your first one."));
     }
     section.append(button("Browse exercises", { "data-browse-exercises": "" }));
-    for (const saved of state.workouts) {
+    if (syncState?.user && localWorkouts().length) {
+      const notice = el("aside", "local-import-notice");
+      const count = localWorkouts().length;
+      notice.append(el("p", "", `${count} ${count === 1 ? "workout is" : "workouts are"} saved only in this browser. Review them before importing to this Google account.`), button("Review local workouts", { "data-open-import": "" }));
+      section.append(notice);
+    }
+    for (const saved of savedWorkouts) {
       const card = el("details", "saved-workout-card");
       card.dataset.savedWorkout = saved.id;
-      card.open = saved.id === newlySavedId;
+      card.open = expandedWorkouts.get(saved.id) ?? saved.id === newlySavedId;
       const summary = el("summary");
       const name = el("span", "saved-workout-name", saved.workout.name);
       name.dataset.savedName = "";
-      summary.append(name, el("span", "saved-workout-count", saved.workout.items.length + " exercises"));
+      summary.append(name, el("span", "saved-workout-count", saved.workout.items.length + (saved.workout.items.length === 1 ? " exercise" : " exercises")));
       const list = el("ol", "saved-exercise-list");
       for (const item of saved.workout.items) {
         const row = el("li", "saved-exercise");
@@ -319,6 +430,7 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
       refreshCards(); return;
     }
     if (target.closest("[data-open-save]")) { openSaveDialog(); return; }
+    if (target.closest("[data-open-import]")) { openImportDialog(); return; }
     if (target.closest("[data-browse-exercises]")) {
       view = "exercises"; render(); options.onNavigate?.("exercises"); return;
     }
@@ -336,7 +448,39 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
     }
   });
 
-  return { show(nextView) {
+  let unsubscribe = () => {};
+  function onSyncChange(next) {
+    const previousUid = syncState?.user?.uid ?? null;
+    const nextUid = next.user?.uid ?? null;
+    syncState = next;
+    if (previousUid !== nextUid) {
+      const guestSelection = state.active;
+      newlySavedId = null; message = ""; importPreview = null;
+      if (dialog.open) closeDialog();
+      if (importDialog.open) importDialog.close();
+      if (nextUid) {
+        state.active = next.draft;
+        if (!previousUid && !next.draft.items.length && guestSelection.items.length) {
+          state.active = guestSelection;
+          try { sync.setDraft(guestSelection); } catch (error) { message = error.message; }
+        }
+      } else state = loadWorkoutState(storage).state;
+      syncState = sync.getSnapshot();
+      render();
+    } else {
+      if (nextUid) state.active = next.draft;
+      if (!root.querySelector(".workspace-header") || view === "workouts" && !importDialog.open && !dialog.open) render();
+      else { updateAccount(); if (view === "exercises") updateSelection(); else updateNotices(); }
+    }
+  }
+  function connectSync(next) {
+    unsubscribe();
+    sync = next;
+    unsubscribe = sync.subscribe(onSyncChange);
+  }
+  if (sync) connectSync(sync);
+
+  return { connectSync, destroy() { unsubscribe(); }, show(nextView) {
     view = nextView === "workouts" ? "workouts" : "exercises";
     render();
     if (view === "workouts") root.querySelector("h1").focus({ preventScroll: true });

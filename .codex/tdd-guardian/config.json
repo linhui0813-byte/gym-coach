@@ -30,6 +30,16 @@
       "timeoutMs": 600000
     },
     {
+      "name": "firebase",
+      "description": "Real Google-provider Auth and Firestore emulator tests for private workout sync.",
+      "command": "npm run test:firebase:coverage",
+      "gateOn": ["commit"],
+      "coverage": "include",
+      "coverageSummaryPath": "coverage-firebase/coverage-summary.json",
+      "probeCommand": "npm exec vitest -- list --config vitest.firebase.config.mjs",
+      "timeoutMs": 600000
+    },
+    {
       "name": "e2e",
       "description": "Browser flows against the local Vite application using installed Google Chrome.",
       "command": "npm exec playwright -- test --project=chromium",

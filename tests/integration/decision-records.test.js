@@ -19,7 +19,8 @@ const acceptedDecisionFiles = [
   "0023-amend-one-rejected-preview-after-bounded-reobservation.md",
   "0024-preserve-unrepresentable-source-goals.md",
   "0025-amend-one-rejected-preview-with-missing-leading-exercise.md",
-  "0028-build-personal-workouts-from-source-exercises.md"
+  "0028-build-personal-workouts-from-source-exercises.md",
+  "0029-sync-private-workouts-with-google-and-firebase.md"
 ];
 const supersededDecisionFiles = [
   "0003-keep-fitness-extraction-read-only.md",

@@ -4,6 +4,7 @@ date: 2026-08-30
 decision-makers: Hui
 consulted: Qwen Code through cc-suite; cto
 informed: Project contributors and coding agents
+partially-superseded-by: 0029-sync-private-workouts-with-google-and-firebase.md
 supersedes: 0015-publish-static-app-publicly-with-sites.md
 ---
 

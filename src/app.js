@@ -14,6 +14,8 @@ import { renderRoutineDetail, renderRoutineNotFound } from "./detail.js";
 import { allowedFiltersFromRoutines, parseUrlState, serializeUrlState } from "./router.js";
 import { searchRoutineMatches } from "./search.js";
 import { mountWorkoutWorkspace } from "./workout-workspace.js";
+import { loadWorkoutSync } from "./workout-cloud-boot.js";
+import { publicPath } from "./public-path.js";
 
 const results = document.querySelector("#routine-results");
 const resultStatus = document.querySelector("#result-status");
@@ -117,6 +119,10 @@ async function start() {
     allowedFilters = allowedFiltersFromRoutines(allRoutines);
     populateFilterOptions(controls, allRoutines);
     restoreState();
+    let storage = null;
+    try { storage = window.localStorage; } catch { /* Browsing still works when storage is blocked. */ }
+    loadWorkoutSync({ storage, configUrl: publicPath("firebase-config.json", import.meta.env.BASE_URL) })
+      .then(sync => workspace.connectSync(sync));
   } catch (error) {
     announceSearchResult({ routines: [], matchKind: "none" });
     renderCatalogState(results, error instanceof CatalogDataError ? "data-error" : "unexpected-error");

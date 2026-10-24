@@ -4,6 +4,7 @@ date: 2026-10-23
 decision-makers: Hui
 consulted: Qwen Code through cc-suite; cto
 informed: Project contributors
+partially-superseded-by: 0029-sync-private-workouts-with-google-and-firebase.md
 ---
 
 # Build personal workouts from separately classified source exercises

@@ -3,6 +3,7 @@ node_modules/
 dist/
 coverage/
 coverage-integration/
+coverage-firebase/
 playwright-report/
 test-results/
 
@@ -30,3 +31,7 @@ public/media/exercises/
 *.bak
 *.backup
 *~
+
+# Firebase emulator output; personal data and local configuration stay private.
+.firebase/
+*-debug.log
