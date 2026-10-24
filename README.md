@@ -35,7 +35,7 @@ npm run media:capture -- --input private-inputs/<authorized-file> --review data/
 
 Browser tests create isolated production builds and use automatically assigned loopback ports. Each worker verifies its preview's session identity and closes its own server; failure evidence stays under `test-results/<run-id>/`. The on-demand CI command remains `npm run test:e2e`.
 
-See [Google sign-in and workout sync](docs/google-workout-sync.md) for Firebase setup, emulator testing, account isolation, imports, and live-release checks. The checked-in empty `public/firebase-config.json` keeps cloud sync off until Hui's project and database region are confirmed and setup is verified.
+See [Google sign-in and workout sync](docs/google-workout-sync.md) for Firebase setup, emulator testing, account isolation, imports, and live-release checks. Public web configuration connects version 2.1.0 to the dedicated Spark project and Taiwan Firestore database. Google sign-in is enabled; the operating guide tracks live consent, device verification and deployment readiness.
 
 For an interrupted exact-source publication, run `npm run --silent publication:resume -- --url '<exact-youtube-url>'`. It checks saved artifacts without writing or replaying external work and reports the next safe step. See the [resumption procedure](docs/content-workflow.md#12-resume-and-report-the-orchestrated-workflow) for bounded local continuation.
 
