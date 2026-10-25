@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.4.0 — 2026-10-25
+
+* Add mouse/touch dragging and keyboard/click alternatives for reordering saved exercises.
+* Reorder whole saved workout cards with their own floating grip, keyboard controls, and persisted browser order.
+* Put newly saved workouts at the top while preserving the chosen order of older workouts.
+* Prepare revision-checked private account preferences for syncing workout-card order without rewriting workout snapshots.
+* Lift the full exercise card under the pointer, show its landing space, and smoothly shift neighboring cards while respecting reduced-motion preferences.
+* Keep the page at its current reading position when move arrows rearrange exercises.
+* Preserve workout contents and identity; persist browser-only order and prepare order-only cloud sync with conflict detection.
+* Include the image-viewer and card-selection polish prepared for 2.3.0.
+
+## 2.3.0 — Included in 2.4.0
+
+* Add a magnifying-glass “View larger” button to exercise-library images without changing card selection.
+* Show card selection through its background and border, with no visible Select control, while preserving keyboard and screen-reader selection.
+* Keep View larger compact with smaller padding, text, and icon sizes.
+* Simplify exercise-library enlargement controls to a circular magnifying-glass icon.
+* Open saved exercise images in My Workouts using the same enlarged image viewer as Video notes.
+* Support Close, Escape, backdrop dismissal, and keyboard focus restoration; preserve saved data and selections.
+* Keep open images stable during cloud updates, refresh workouts on close, and clear images when accounts change.
+
 ## 2.2.0 — 2026-10-24
 
 * Add Delete to collapsed and expanded saved-workout cards, with a named confirmation and Cancel action.

@@ -26,15 +26,15 @@ function button(text, onClick) {
   return node;
 }
 
-function createExerciseLightbox() {
+export function createExerciseLightbox(id = "exercise-lightbox") {
   const dialog = element("dialog", { className: "exercise-lightbox" });
-  dialog.id = "exercise-lightbox";
-  dialog.setAttribute("aria-labelledby", "exercise-lightbox-title");
+  dialog.id = id;
+  dialog.setAttribute("aria-labelledby", `${id}-title`);
 
   const surface = element("div", { className: "exercise-lightbox__surface" });
   const header = element("div", { className: "exercise-lightbox__header" });
   const title = element("h2", { className: "exercise-lightbox__title" });
-  title.id = "exercise-lightbox-title";
+  title.id = `${id}-title`;
   const closeButton = element("button", {
     className: "exercise-lightbox__close",
     text: "Close enlarged image"
@@ -85,6 +85,7 @@ function createExerciseLightbox() {
 
   return {
     dialog,
+    close,
     open({ src, alt, exerciseName }, trigger) {
       returnFocus = trigger;
       title.textContent = exerciseName;

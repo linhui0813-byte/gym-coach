@@ -2,6 +2,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { mountWorkoutWorkspace } from "../../src/workout-workspace.js";
 import { WORKOUT_STORAGE_KEY, emptyWorkoutState } from "../../src/workout-plan.js";
+import { createWorkoutSync } from '../../src/workout-sync.js';
+import { fakeWorkoutAdapter } from '../helpers/fake-workout-adapter.js';
 
 // jsdom lacks the native dialog boundary; real modal/focus/Escape behavior is
 // checked separately through Ego Browser against the production build.
@@ -46,6 +48,23 @@ function submitName(name) {
 
 describe("select cards and save a workout", () => {
   beforeEach(() => { document.body.replaceChildren(); localStorage.clear(); });
+
+  it("shows selection through the card state without separate Select text", () => {
+    mount();
+    const card = root.querySelector(`[data-exercise-card="${first}"]`);
+    const checkbox = card.querySelector('[data-select-exercise]');
+    expect(card.textContent).not.toContain("Select");
+    expect(checkbox.getAttribute("aria-label")).toBe("Select Chest press");
+    card.querySelector("h2").click();
+    expect(checkbox.checked).toBe(true);
+    expect(card.classList.contains("library-card--selected")).toBe(true);
+    expect(root.querySelector('[data-selection-count]').textContent).toBe("1 exercise selected");
+    expect(card.textContent).not.toContain("Select");
+    card.querySelector("h2").click();
+    expect(checkbox.checked).toBe(false);
+    expect(card.classList.contains("library-card--selected")).toBe(false);
+    expect(root.querySelector('[data-selection-count]').textContent).toBe("0 exercises selected");
+  });
 
   it("toggles whole cards and checkboxes while source notes remain independent", () => {
     mount();
@@ -108,12 +127,41 @@ describe("select cards and save a workout", () => {
     expect(root.querySelector('[data-save-error]').textContent).toBe("");
   });
 
+  it.each([false, true])('puts new local saves first and keeps the chosen older order, configured guest=%s', configured => {
+    const older = ['chosen-second', 'chosen-first'].map((id, index) => ({
+      id, workout: { name: id, items: [{ ...blankItem(first), sets: index + 2, done: true }] }
+    }));
+    localStorage.setItem(WORKOUT_STORAGE_KEY, JSON.stringify({ ...emptyWorkoutState(), workouts: older }));
+    const adapter = configured ? fakeWorkoutAdapter() : null;
+    const sync = configured ? createWorkoutSync({ adapter, storage: localStorage }) : null;
+    adapter?.emitAuth(null);
+    try {
+      const workspace = mount(sync ? { sync } : {});
+      for (const name of ['New workout', 'Newest workout']) {
+        select(second); openSave();
+        if (configured) {
+          root.querySelector('[data-workout-name]').value = name;
+          expect(root.querySelector('[data-save-local]').hidden).toBe(false);
+          root.querySelector('[data-save-local]').click();
+        } else submitName(name);
+        const stored = JSON.parse(localStorage.getItem(WORKOUT_STORAGE_KEY));
+        expect(stored.workouts[0].workout.name).toBe(name);
+        expect(stored.workouts.slice(-2)).toEqual(older);
+        expect(root.querySelector('[data-saved-name]').textContent).toBe(name);
+        workspace.show('exercises');
+      }
+      root.remove(); mount(sync ? { sync } : {}).show('workouts');
+      expect([...root.querySelectorAll('[data-saved-name]')].map(node => node.textContent)).toEqual(['Newest workout', 'New workout', ...older.map(record => record.workout.name)]);
+    } finally { sync?.dispose(); }
+  });
+
   it("preserves older saved workouts and treats saved names as text", () => {
     const existing = { ...emptyWorkoutState(), workouts: [{ id: "old-plan", workout: { name: "Old workout", items: [{ ...blankItem("removed:1:1"), sets: 4 }] } }] };
     localStorage.setItem(WORKOUT_STORAGE_KEY, JSON.stringify(existing));
     mount(); select(first); openSave(); submitName('<img src=x onerror="alert(1)">');
     const stored = JSON.parse(localStorage.getItem(WORKOUT_STORAGE_KEY));
-    expect(stored.workouts[0]).toEqual(existing.workouts[0]);
+    expect(stored.workouts[0].workout.name).toBe('<img src=x onerror="alert(1)">');
+    expect(stored.workouts[1]).toEqual(existing.workouts[0]);
     expect(stored.workouts).toHaveLength(2);
     expect(root.querySelector('[onerror]')).toBeNull();
     expect(root.textContent).toContain("Exercise unavailable");

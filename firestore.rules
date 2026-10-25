@@ -18,7 +18,36 @@ service cloud.firestore {
       allow read: if owns(uid);
       allow create: if owns(uid) && workoutId.matches('^[a-zA-Z0-9-]{1,128}$') && validSnapshot();
       allow delete: if owns(uid);
-      allow update: if false;
+      // Owner-only ordering exception accepted in ADR 0031.
+      allow update: if owns(uid)
+        && request.resource.data.keys().hasOnly(['schemaVersion', 'name', 'workoutJson', 'createdAt', 'exerciseOrder'])
+        && request.resource.data.keys().hasAll(['schemaVersion', 'name', 'workoutJson', 'createdAt', 'exerciseOrder'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['exerciseOrder'])
+        && request.resource.data.exerciseOrder is list
+        && request.resource.data.exerciseOrder.size() > 0
+        && request.resource.data.exerciseOrder.size() <= 60
+        && request.resource.data.exerciseOrder.toSet().size() == request.resource.data.exerciseOrder.size()
+        && request.resource.data.exerciseOrder.toSet().hasOnly([
+          0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
+          20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39,
+          40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59
+        ]);
+    }
+    // Private list-order preference accepted in ADR 0031.
+    match /users/{uid}/preferences/workout-order {
+      function validOrder() {
+        let d = request.resource.data;
+        return d.keys().hasAll(['schemaVersion', 'revision', 'workoutIds'])
+          && d.keys().hasOnly(['schemaVersion', 'revision', 'workoutIds'])
+          && d.schemaVersion is int && d.schemaVersion == 1
+          && d.revision is int && d.revision > 0 && d.revision <= 2147483647
+          && d.workoutIds is list && d.workoutIds.size() <= 1000
+          && d.workoutIds.toSet().size() == d.workoutIds.size();
+      }
+      allow read: if owns(uid);
+      allow create: if owns(uid) && validOrder() && request.resource.data.revision == 1;
+      allow update: if owns(uid) && validOrder() && request.resource.data.revision == resource.data.revision + 1;
+      allow delete: if false;
     }
     match /{document=**} { allow read, write: if false; }
   }

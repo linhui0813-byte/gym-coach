@@ -1,9 +1,11 @@
 import { buildExerciseLibrary, EXERCISE_GROUPS, filterExercises } from "./exercise-library.js";
-import { youtubeTimestampUrl, youtubeEmbedUrl } from "./detail.js";
+import { createExerciseLightbox, youtubeTimestampUrl, youtubeEmbedUrl } from "./detail.js";
 import { publicPath } from "./public-path.js";
-import { createWorkout, updateWorkout, loadWorkoutState, persistWorkoutState, serializeWorkout } from "./workout-plan.js";
+import { createWorkout, reorderWorkout, updateWorkout, loadWorkoutState, persistWorkoutState, serializeWorkout } from "./workout-plan.js";
 import { renderWorkoutAccount } from "./workout-account-view.js";
 import { cloudImportId } from "./cloud-workout.js";
+import { mountExerciseReorder } from "./exercise-reorder.js";
+import { MAX_SAVED_WORKOUT_ORDER, reorderSavedWorkouts } from './workout-list-order.js';
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -74,7 +76,57 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
   let deletePreview = null, deleteFocusId = null;
   let renderedUid = null;
   let expandedWorkouts = new Map();
-  const busy = () => ["checking", "signing-in", "signing-out", "saving", "importing", "deleting"].includes(syncState?.phase);
+  let reorderPending = null, reorderActive = false, deferredReorderRender = false;
+  let reorderControllers = [];
+  const busy = () => Boolean(reorderPending) || ["checking", "signing-in", "signing-out", "saving", "importing", "deleting", "reordering"].includes(syncState?.phase);
+  function reorderActivity(owner, active) {
+    reorderActive = active ? owner : false;
+    reorderControllers.forEach(controller => controller.refresh());
+    root.querySelectorAll('[data-delete-workout]').forEach(node => { node.disabled = busy() || Boolean(reorderActive); });
+    if (!active && !reorderPending && deferredReorderRender) render();
+  }
+  const lightbox = createExerciseLightbox("workspace-exercise-lightbox");
+  let refreshAfterImage = false;
+  lightbox.dialog.addEventListener("close", () => {
+    if (!refreshAfterImage) return;
+    const trigger = document.activeElement;
+    const savedId = trigger?.closest("[data-saved-workout]")?.dataset.savedWorkout;
+    const exerciseId = trigger?.dataset.enlargeExercise;
+    render();
+    const replacement = [...root.querySelectorAll("[data-enlarge-exercise]")].find(node =>
+      node.dataset.enlargeExercise === exerciseId && node.closest("[data-saved-workout]")?.dataset.savedWorkout === savedId);
+    (replacement ?? root.querySelector("[data-browse-exercises]"))?.focus({ preventScroll: true });
+  });
+
+  function exerciseImage(entry, saved = false) {
+    const preview = image(entry, saved ? "saved-exercise__image" : "library-card__image");
+    if (!entry.image) return preview;
+    const trigger = el("button", saved ? "exercise__image-trigger saved-exercise__image-trigger" : "library-image-enlarge");
+    trigger.type = "button";
+    trigger.dataset.enlargeExercise = entry.id;
+    trigger.setAttribute("aria-label", "Enlarge image for " + entry.name);
+    trigger.setAttribute("aria-haspopup", "dialog");
+    trigger.setAttribute("aria-controls", lightbox.dialog.id);
+    trigger.addEventListener("click", () => lightbox.open({
+      src: publicPath(entry.image.src, import.meta.env.BASE_URL), alt: entry.image.alt, exerciseName: entry.name
+    }, trigger));
+    const hint = el("span", saved ? "exercise__image-hint" : "", "View larger");
+    hint.setAttribute("aria-hidden", "true");
+    if (saved) {
+      trigger.append(preview, hint);
+      preview.addEventListener("error", () => trigger.replaceWith(el("div", "saved-exercise__image image-placeholder", "Image not available")), { once: true });
+      return trigger;
+    }
+    const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    icon.setAttribute("viewBox", "0 0 24 24"); icon.setAttribute("aria-hidden", "true");
+    const circle = document.createElementNS(icon.namespaceURI, "circle");
+    circle.setAttribute("cx", "10"); circle.setAttribute("cy", "10"); circle.setAttribute("r", "6");
+    const handle = document.createElementNS(icon.namespaceURI, "path"); handle.setAttribute("d", "m15 15 5 5");
+    icon.append(circle, handle); trigger.append(icon, hint);
+    const media = el("div", "library-card__media"); media.append(preview, trigger);
+    preview.addEventListener("error", () => trigger.remove(), { once: true });
+    return media;
+  }
 
   const dialog = el("dialog", "workout-name-dialog");
   dialog.setAttribute("aria-labelledby", "name-workout-title");
@@ -173,6 +225,7 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
 
   function localWorkouts() { return loadWorkoutState(storage).state.workouts; }
   function updateAccount() {
+    reorderControllers.forEach(controller => controller.refresh());
     if (!syncState) return;
     const previous = root.querySelector("[data-account-panel]");
     const next = renderWorkoutAccount(syncState, {
@@ -188,7 +241,73 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
     importDialog.querySelectorAll("button").forEach(node => { node.disabled = busy(); });
     confirmDelete.disabled = busy(); cancelDelete.disabled = busy();
     confirmDelete.textContent = syncState.phase === "deleting" ? "Deleting…" : "Delete workout";
-    root.querySelectorAll("[data-delete-workout]").forEach(node => { node.disabled = busy(); });
+    root.querySelectorAll("[data-delete-workout]").forEach(node => { node.disabled = busy() || Boolean(reorderActive); });
+  }
+
+  async function saveWorkoutListOrder(expectedIds, nextIds, focusId) {
+    if (busy()) return;
+    const ticket = { uid: syncState?.user?.uid ?? null }; reorderPending = ticket;
+    message = 'Saving workout order…'; updateAccount(); updateNotices();
+    try {
+      if (ticket.uid) await sync.reorderWorkouts(expectedIds, nextIds);
+      else {
+        const latest = loadWorkoutState(storage);
+        if (latest.error) throw new Error(latest.error);
+        state = latest.state;
+        const current = JSON.stringify(state.workouts.map(record => record.id));
+        if (current !== JSON.stringify(expectedIds) && current !== JSON.stringify(nextIds)) throw new Error('The workout order changed in another tab. Review the latest order and try again.');
+        const next = { ...state, workouts: reorderSavedWorkouts(state.workouts, nextIds) };
+        const error = persistWorkoutState(storage, next);
+        if (error) throw new Error(error);
+        state = next;
+      }
+      if (reorderPending === ticket) message = 'Workout order saved.';
+    } catch (error) {
+      if (reorderPending === ticket) message = error.message || 'The workout order could not be saved. Please try again.';
+    } finally {
+      if (reorderPending === ticket) {
+        reorderPending = null; render();
+        if (view === 'workouts') {
+          const row = [...root.querySelectorAll('[data-saved-workout-shell]')].find(node => node.dataset.savedWorkoutShell === focusId);
+          (row?.querySelector('[data-workout-reorder-handle]') ?? root.querySelector('[data-browse-exercises]'))?.focus({ preventScroll: true });
+        }
+      }
+    }
+  }
+
+  async function saveExerciseOrder(id, expectedIds, nextIds, focusId) {
+    if (busy()) return;
+    const ticket = { id, uid: syncState?.user?.uid ?? null }; reorderPending = ticket;
+    message = "Saving exercise order…"; updateAccount(); updateNotices();
+    try {
+      if (ticket.uid) await sync.reorder(id, expectedIds, nextIds);
+      else {
+        const latest = loadWorkoutState(storage);
+        if (latest.error) throw new Error(latest.error);
+        state = latest.state;
+        const saved = state.workouts.find(record => record.id === id);
+        if (!saved) throw new Error("This workout is no longer available.");
+        const current = JSON.stringify(saved.workout.items.map(item => item.exerciseId));
+        if (current !== JSON.stringify(expectedIds) && current !== JSON.stringify(nextIds)) throw new Error("The order changed in another tab. Review the latest order and try again.");
+        const workout = reorderWorkout(saved.workout, nextIds);
+        const next = { ...state, workouts: state.workouts.map(record => record.id === id ? { ...record, workout } : record) };
+        const error = persistWorkoutState(storage, next);
+        if (error) throw new Error(error);
+        state = next;
+      }
+      if (reorderPending === ticket && ticket.uid === (syncState?.user?.uid ?? null)) message = "Exercise order saved.";
+    } catch (error) {
+      if (reorderPending === ticket && ticket.uid === (syncState?.user?.uid ?? null)) message = error.message || "The new order could not be saved. Please try again.";
+    } finally {
+      if (reorderPending === ticket) {
+        reorderPending = null; render();
+        if (view === "workouts") {
+          const card = [...root.querySelectorAll('[data-saved-workout]')].find(node => node.dataset.savedWorkout === id);
+          const row = [...(card?.querySelectorAll('[data-saved-exercise]') ?? [])].find(node => node.dataset.savedExercise === focusId);
+          (row?.querySelector('[data-reorder-handle]') ?? root.querySelector('[data-browse-exercises]'))?.focus({ preventScroll: true });
+        }
+      }
+    }
   }
 
   function openImportDialog() {
@@ -236,7 +355,6 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
       const checked = selected(card.dataset.exerciseCard);
       card.classList.toggle("library-card--selected", checked);
       card.querySelector("[data-select-exercise]").checked = checked;
-      card.querySelector(".card-selection span").textContent = checked ? "Selected" : "Select";
     });
     const count = state.active.items.length;
     root.querySelector("[data-selection-count]").textContent = count + (count === 1 ? " exercise selected" : " exercises selected");
@@ -319,7 +437,7 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
       const id = crypto.randomUUID();
       const next = {
         ...latest.state, activeId: null, active: createWorkout(),
-        workouts: [...latest.state.workouts, { id, workout }]
+        workouts: [{ id, workout }, ...latest.state.workouts]
       };
       const failure = persistWorkoutState(storage, next);
       if (failure) throw new Error(failure);
@@ -335,6 +453,11 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
   }
 
   function render() {
+    deferredReorderRender = false; reorderActive = false;
+    const previousReorderControllers = reorderControllers; reorderControllers = [];
+    previousReorderControllers.forEach(controller => controller.destroy());
+    refreshAfterImage = false;
+    lightbox.close();
     if (dialog.open) closeDialog();
     const uid = syncState?.user?.uid ?? null;
     expandedWorkouts = renderedUid === uid
@@ -354,7 +477,7 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
     const status = el("p", "workspace-message");
     status.dataset.workspaceMessage = "";
     status.setAttribute("role", "status");
-    fragment.append(header, status, view === "workouts" ? renderSavedWorkouts() : renderLibrary(), dialog, importDialog, deleteDialog);
+    fragment.append(header, status, view === "workouts" ? renderSavedWorkouts() : renderLibrary(), dialog, importDialog, deleteDialog, lightbox.dialog);
     root.replaceChildren(fragment);
     updateAccount();
     updateNotices();
@@ -405,13 +528,11 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
     for (const entry of filtered) {
       const card = el("article", "library-card");
       card.dataset.exerciseCard = entry.id;
-      const selection = el("label", "card-selection");
-      const checkbox = el("input");
+      const checkbox = el("input", "card-selection-input");
       checkbox.type = "checkbox";
       checkbox.dataset.selectExercise = entry.id;
       checkbox.setAttribute("aria-label", "Select " + entry.name);
-      selection.append(checkbox, el("span", "", "Select"));
-      card.append(selection, image(entry));
+      card.append(checkbox, exerciseImage(entry));
       const body = el("div", "library-card__body");
       const groupLabel = EXERCISE_GROUPS.find(([id]) => id === entry.group)[1];
       body.append(
@@ -445,8 +566,11 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
       notice.append(el("p", "", `${count} ${count === 1 ? "workout is" : "workouts are"} saved only in this browser. Review them before importing to this Google account.`), button("Review local workouts", { "data-open-import": "" }));
       section.append(notice);
     }
+    const workoutList = el('ol', 'saved-workouts-list'); workoutList.setAttribute('aria-label', 'Your saved workouts');
+    const listHelp = el('p', 'workout-list-reorder-help', 'Drag a workout’s grip to change its position, or use the Up and Down arrow keys.');
+    listHelp.hidden = savedWorkouts.length < 2; section.append(listHelp, workoutList);
     for (const saved of savedWorkouts) {
-      const shell = el("article", "saved-workout-shell");
+      const shell = el("li", "saved-workout-shell"); shell.dataset.savedWorkoutShell = saved.id;
       const card = el("details", "saved-workout-card");
       card.dataset.savedWorkout = saved.id;
       card.open = expandedWorkouts.get(saved.id) ?? saved.id === newlySavedId;
@@ -458,22 +582,43 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
       remove.classList.add("saved-workout-delete"); remove.disabled = busy();
       remove.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); openDeleteDialog(saved); });
       const list = el("ol", "saved-exercise-list");
+      list.setAttribute("aria-label", "Exercises in " + saved.workout.name);
+      const reorderHelp = el("p", "exercise-reorder-help", "Drag the grip to reorder, or click it for move buttons. You can also use the Up and Down arrow keys.");
+      reorderHelp.hidden = saved.workout.items.length < 2;
       for (const item of saved.workout.items) {
         const row = el("li", "saved-exercise");
         row.dataset.savedExercise = item.exerciseId;
         const entry = byId.get(item.exerciseId);
         if (entry) {
-          row.append(image(entry, "saved-exercise__image"));
+          row.append(exerciseImage(entry, true));
           const body = el("div", "saved-exercise__body");
           body.append(el("h3", "", entry.name), el("p", "exercise-source-title", entry.source.title), sourceNotes(entry));
           row.append(body);
         } else {
-          row.append(el("h3", "", "Exercise unavailable"), el("p", "", "This movement is no longer in the current library."));
+          const body = el("div", "saved-exercise__body");
+          body.append(el("h3", "", "Exercise unavailable"), el("p", "", "This movement is no longer in the current library."));
+          row.append(el("div", "saved-exercise__image image-placeholder", "Image not available"), body);
         }
         list.append(row);
       }
-      card.append(summary, list); shell.append(card, remove); section.append(shell);
+      const controller = mountExerciseReorder(list, {
+        canReorder: () => !busy() && (!reorderActive || reorderActive === 'exercise-' + saved.id),
+        onReorder: (next, previous, exerciseId) => { void saveExerciseOrder(saved.id, previous, next, exerciseId); },
+        onActivity: active => {
+          reorderActivity('exercise-' + saved.id, active);
+        },
+        onAnnounce: text => { message = text; updateNotices(); }
+      });
+      reorderControllers.push(controller);
+      card.append(summary, reorderHelp, list); shell.append(card, remove); workoutList.append(shell);
     }
+    reorderControllers.push(mountExerciseReorder(workoutList, {
+      kind: 'workout',
+      canReorder: () => !busy() && (!reorderActive || reorderActive === 'workout-list') && savedWorkouts.length <= MAX_SAVED_WORKOUT_ORDER && (!syncState?.user || syncState.orderRevision !== null),
+      onReorder: (next, previous, id) => { void saveWorkoutListOrder(previous, next, id); },
+      onActivity: active => reorderActivity('workout-list', active),
+      onAnnounce: text => { message = text; updateNotices(); }
+    }));
     return section;
   }
 
@@ -511,6 +656,7 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
     const nextUid = next.user?.uid ?? null;
     syncState = next;
     if (previousUid !== nextUid) {
+      reorderPending = null; deferredReorderRender = false;
       const guestSelection = state.active;
       newlySavedId = null; message = ""; importPreview = null; deletePreview = null;
       deleteDescription.textContent = ""; deleteError.textContent = ""; deleteFocusId = null;
@@ -528,7 +674,9 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
       render();
     } else {
       if (nextUid) state.active = next.draft;
-      if (!root.querySelector(".workspace-header") || view === "workouts" && !importDialog.open && !dialog.open && !deleteDialog.open) render();
+      if (view === "workouts" && (reorderActive || reorderPending)) deferredReorderRender = true;
+      if (view === "workouts" && lightbox.dialog.open) refreshAfterImage = true;
+      if (!root.querySelector(".workspace-header") || view === "workouts" && !importDialog.open && !dialog.open && !deleteDialog.open && !lightbox.dialog.open && !reorderActive && !reorderPending) render();
       else { updateAccount(); if (view === "exercises") updateSelection(); else updateNotices(); }
     }
   }
@@ -539,7 +687,7 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
   }
   if (sync) connectSync(sync);
 
-  return { connectSync, destroy() { unsubscribe(); }, show(nextView) {
+  return { connectSync, destroy() { unsubscribe(); reorderPending = null; deferredReorderRender = false; reorderControllers.forEach(controller => controller.destroy()); reorderControllers = []; refreshAfterImage = false; lightbox.close(); }, show(nextView) {
     view = nextView === "workouts" ? "workouts" : "exercises";
     render();
     if (view === "workouts") root.querySelector("h1").focus({ preventScroll: true });

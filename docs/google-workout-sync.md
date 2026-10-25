@@ -12,6 +12,34 @@ Version 2.2.0 adds **Delete** beside each saved workout, including collapsed car
 
 Existing local workouts are not uploaded automatically. In **My Workouts**, choose **Review local workouts**, check the named destination account and list, then choose **Import workouts**. Imports preserve local originals and skip records already online, including a record with the same import ID but different contents. Partial imports can be retried safely. Changing accounts closes and invalidates an open import preview.
 
+## Version 2.4.0 private ordering
+
+Hui approved the reviewed demo and deployment on 2026-10-25. Accepted
+[ADR 0031](decisions/0031-allow-private-workout-ordering.md) defines the two
+owner-only ordering permissions. Publish and read back the exact repository
+rules before releasing the compatible frontend.
+
+Exercise order uses an optional index list on an existing snapshot. Snapshot
+JSON, name, creation time and identity stay immutable. The client checks a
+complete permutation; transactions detect conflicts and identical retries.
+Whole-workout order uses only `users/{uid}/preferences/workout-order`, a bounded
+ID list and revision. Malformed/unavailable preferences keep valid workouts
+readable and expose Retry connection. New workouts appear first without changing
+older custom order, and deleted references are ignored.
+
+Grip dragging, keyboard Up/Down and click-accessible move buttons work within a
+workout and across whole workout cards. Escape, pointer cancellation, hiding the
+page or leaving the window cancels dragging. Online changes require server
+acknowledgement and preserve browser-only import originals. Guest saves and
+ordering remain browser-only.
+
+Existing v2.2.0 clients reject the added exercise-order envelope field. Refresh
+older tabs to load the compatible frontend before reading newly reordered cloud
+records. Emulator configuration must never ship publicly. Delivery and release
+verification are recorded with the
+[exercise plan](../plans/reorder-saved-exercises-2.4.0.md) and
+[whole-card plan](../plans/reorder-workout-cards-2.4.0.md).
+
 ## Firebase setup
 
 Live setup started on 2026-10-24 after Hui requested Taiwan instead of Singapore. Project `hui-gym-coach-sync` is on Spark ($0/month), with the Standard `(default)` Firestore database in `asia-east1` (Taiwan). The console's database metadata confirms that location. The tested repository rules were published and matched exactly after reloading the console. Analytics, Gemini, developer-program enrollment and paid backups were left off.

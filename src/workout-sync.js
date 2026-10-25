@@ -1,5 +1,6 @@
-import { createWorkout, parseWorkout, serializeWorkout } from "./workout-plan.js";
+import { createWorkout, parseWorkout, reorderWorkout, serializeWorkout } from "./workout-plan.js";
 import { assertCloudId, cloudImportId, encodeCloudWorkout } from "./cloud-workout.js";
+import { applySavedWorkoutOrder, reorderSavedWorkouts } from './workout-list-order.js';
 
 export function cloudDraftKey(uid) {
   if (typeof uid !== "string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(uid)) throw new Error("Invalid account identity.");
@@ -7,6 +8,7 @@ export function cloudDraftKey(uid) {
 }
 const normalized = workout => parseWorkout(serializeWorkout(workout));
 const identical = (a, b) => serializeWorkout(a) === serializeWorkout(b);
+const ORDER_WARNING = 'Your workout order could not be loaded. Retry the connection before reordering workouts.';
 
 function bounded(promise, milliseconds, message = "Saving is taking too long. Your selection is kept. Retry when connected.") {
   return new Promise((resolve, reject) => {
@@ -25,7 +27,7 @@ function signInError(error) {
 export function createWorkoutSync({ adapter = null, storage, makeId = () => crypto.randomUUID(), saveTimeoutMs = 15000, unavailableReason = "" } = {}) {
   const listeners = new Set();
   let generation = 0, disposed = false, stopCloud = () => {}, stopAuth = () => {}, busy = null, login = null, writable = true;
-  const state = { configured: Boolean(adapter), user: null, phase: adapter ? "checking" : "unconfigured", workouts: [], draft: createWorkout(), pending: null, error: "", warning: unavailableReason, lastSavedId: null, importResult: null };
+  const state = { configured: Boolean(adapter), user: null, phase: adapter ? "checking" : "unconfigured", workouts: [], workoutOrder: [], orderRevision: 0, draft: createWorkout(), pending: null, error: "", warning: unavailableReason, lastSavedId: null, importResult: null };
   const snapshot = () => structuredClone(state);
   const publish = () => { if (!disposed) listeners.forEach(callback => callback(snapshot())); };
   const current = (uid, token) => !disposed && generation === token && state.user?.uid === uid;
@@ -61,16 +63,27 @@ export function createWorkoutSync({ adapter = null, storage, makeId = () => cryp
     if (!user && !state.user && state.phase === "signing-out") { state.phase = "signed-out"; publish(); return; }
     const token = ++generation;
     stopCloud(); stopCloud = () => {}; busy = null;
-    Object.assign(state, { user: user ? { uid: user.uid, displayName: user.displayName || "", email: user.email || "" } : null, workouts: [], draft: createWorkout(), pending: null, error: "", warning: "", lastSavedId: null, importResult: null, phase: user ? "loading" : "signed-out" });
+    Object.assign(state, { user: user ? { uid: user.uid, displayName: user.displayName || "", email: user.email || "" } : null, workouts: [], workoutOrder: [], orderRevision: 0, draft: createWorkout(), pending: null, error: "", warning: "", lastSavedId: null, importResult: null, phase: user ? "loading" : "signed-out" });
     if (user) loadDraft(user.uid);
     publish();
     if (!user) return;
     try {
       stopCloud = adapter.listen(user.uid, result => {
         if (!current(user.uid, token)) return;
-        state.workouts = structuredClone(result.workouts);
+        const revision = result.orderRevision ?? 0;
+        if (result.orderInvalid) {
+          state.orderRevision = null; state.workoutOrder = [];
+          state.workouts = structuredClone(result.workouts);
+          state.warning = ORDER_WARNING;
+        } else {
+          if (state.warning === ORDER_WARNING) state.warning = '';
+          if (state.orderRevision === null || revision >= state.orderRevision) {
+            state.orderRevision = revision; state.workoutOrder = [...(result.workoutOrder ?? [])];
+          }
+          state.workouts = structuredClone(applySavedWorkoutOrder(result.workouts, state.workoutOrder));
+        }
         if (result.invalidCount) state.warning = "Some saved workouts could not be read. Other workouts are still available.";
-        if (!busy) state.phase = "ready";
+        if (!busy) state.phase = result.orderInvalid ? 'error' : 'ready';
         publish();
       }, () => {
         if (!current(user.uid, token)) return;
@@ -147,6 +160,58 @@ export function createWorkoutSync({ adapter = null, storage, makeId = () => cryp
       } catch (error) {
         requireCurrent(uid, token);
         state.phase = "error"; state.error = error.message || "Your workout could not be saved online. Your selection is kept."; publish(); throw error;
+      } finally { if (busy === operation) busy = null; }
+    },
+    async reorderWorkouts(expectedIds, nextIds) {
+      const { uid, token } = requireUser();
+      if (busy?.token === token) throw new Error('Wait for the current workout action to finish.');
+      reorderSavedWorkouts(state.workouts, nextIds);
+      if (state.orderRevision === null) throw new Error('Your workout order could not be loaded. Retry the connection first.');
+      const ids = state.workouts.map(record => record.id), same = order => JSON.stringify(order) === JSON.stringify(ids);
+      if (!same(expectedIds) && !same(nextIds)) throw new Error('The workout order changed on another device. Review the latest order and try again.');
+      const operation = { token }; busy = operation;
+      const revision = state.orderRevision;
+      state.phase = 'reordering'; state.error = ''; publish();
+      try {
+        const result = await bounded(adapter.reorderWorkouts(uid, revision, nextIds), saveTimeoutMs, 'The workout order was not confirmed in time. Review the current order and retry if needed.');
+        requireCurrent(uid, token);
+        if (state.orderRevision !== null && state.orderRevision <= result.revision) {
+          state.orderRevision = result.revision; state.workoutOrder = [...result.workoutIds];
+          state.workouts = applySavedWorkoutOrder(state.workouts, result.workoutIds);
+        }
+        state.phase = 'ready'; publish(); return result;
+      } catch (error) {
+        requireCurrent(uid, token);
+        const friendly = new Error(['workout/timeout', 'workout/order-conflict'].includes(error?.code) ? error.message : 'The workout order could not be saved. Check your connection and try again.');
+        state.phase = 'error'; state.error = friendly.message; publish(); throw friendly;
+      } finally { if (busy === operation) busy = null; }
+    },
+    async reorder(id, expectedIds, nextIds) {
+      const { uid, token } = requireUser();
+      assertCloudId(id);
+      if (busy?.token === token) throw new Error("Wait for the current workout action to finish.");
+      const saved = state.workouts.find(record => record.id === id);
+      if (!saved) throw new Error("This workout is no longer available.");
+      const prepared = reorderWorkout(saved.workout, nextIds);
+      const order = value => JSON.stringify(value);
+      const currentIds = saved.workout.items.map(item => item.exerciseId);
+      if (order(currentIds) !== order(expectedIds) && order(currentIds) !== order(nextIds)) {
+        throw new Error("The order changed on another device. Review the latest order and try again.");
+      }
+      const operation = { token }; busy = operation;
+      state.phase = "reordering"; state.error = ""; publish();
+      try {
+        const result = await bounded(adapter.reorder(uid, id, expectedIds, nextIds), saveTimeoutMs, "The new order was not confirmed in time. Review the current order and retry if needed.");
+        requireCurrent(uid, token);
+        const latest = state.workouts.find(record => record.id === id);
+        // A newer confirmed listener result takes precedence over this response.
+        if (latest && order(latest.workout.items.map(item => item.exerciseId)) === order(expectedIds)) latest.workout = normalized(prepared);
+        state.phase = "ready"; publish(); return result;
+      } catch (error) {
+        requireCurrent(uid, token);
+        const friendly = new Error(["workout/timeout", "workout/order-conflict"].includes(error?.code)
+          ? error.message : "The new order could not be saved. Check your connection and try again.");
+        state.phase = "error"; state.error = friendly.message; publish(); throw friendly;
       } finally { if (busy === operation) busy = null; }
     },
     async remove(id) {

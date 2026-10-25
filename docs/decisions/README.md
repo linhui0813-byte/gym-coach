@@ -72,6 +72,7 @@ Keep at most three proposed ADRs awaiting review. Do not store transcripts, cred
 | [0028](0028-build-personal-workouts-from-source-exercises.md) | accepted | Build personal workouts from separately classified source exercises |
 | [0029](0029-sync-private-workouts-with-google-and-firebase.md) | accepted | Sync private personal workouts with Google sign-in and Firebase |
 | [0030](0030-allow-owner-confirmed-workout-deletion.md) | accepted | Allow owner-confirmed deletion of saved workouts |
+| [0031](0031-allow-private-workout-ordering.md) | accepted | Allow private exercise and workout ordering without rewriting snapshots |
 
 ## Future decision triggers
 

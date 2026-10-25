@@ -30,13 +30,21 @@ export function encodeCloudWorkout(workout) {
 
 export function decodeCloudWorkout(id, data) {
   assertCloudId(id);
-  if (!data || Object.keys(data).sort().join(",") !== "createdAt,name,schemaVersion,workoutJson" || data.schemaVersion !== 1) {
+  if (!data || !["createdAt,name,schemaVersion,workoutJson", "createdAt,exerciseOrder,name,schemaVersion,workoutJson"].includes(Object.keys(data).sort().join(",")) || data.schemaVersion !== 1) {
     throw new Error("The saved workout format is invalid.");
   }
   const workout = readPayload(data.workoutJson);
   const createdAt = data.createdAt?.toMillis?.();
   if (data.name !== workout.name || !Number.isFinite(createdAt) || createdAt < 0) {
     throw new Error("The saved workout metadata is invalid.");
+  }
+  if (Object.hasOwn(data, "exerciseOrder")) {
+    const order = data.exerciseOrder;
+    if (!Array.isArray(order) || order.length !== workout.items.length || new Set(order).size !== order.length ||
+        order.some(index => !Number.isInteger(index) || index < 0 || index >= workout.items.length)) {
+      throw new Error("The saved exercise order is invalid.");
+    }
+    workout.items = order.map(index => workout.items[index]);
   }
   return { id, workout, createdAt };
 }

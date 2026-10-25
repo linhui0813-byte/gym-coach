@@ -41,6 +41,16 @@ export function createWorkout() {
   return { name: "Today's workout", items: [] };
 }
 
+export function reorderWorkout(workout, exerciseIds) {
+  const original = validateWorkout(workout);
+  if (!Array.isArray(exerciseIds) || exerciseIds.length !== original.items.length || new Set(exerciseIds).size !== exerciseIds.length) {
+    throw new Error("The order must include every exercise exactly once.");
+  }
+  const byId = new Map(original.items.map(item => [item.exerciseId, item]));
+  if (exerciseIds.some(id => !byId.has(id))) throw new Error("The order contains an unknown exercise.");
+  return { name: original.name, items: exerciseIds.map(id => byId.get(id)) };
+}
+
 export function updateWorkout(workout, action) {
   const next = structuredClone(workout);
   const index = next.items.findIndex(item => item.exerciseId === action.exerciseId);

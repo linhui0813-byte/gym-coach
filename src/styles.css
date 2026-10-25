@@ -71,10 +71,14 @@ main {
 .exercise-card-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
 .library-card { position: relative; display: flex; min-width: 0; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 1rem; background: white; cursor: pointer; }
 .library-card--selected { border-color: #345b2f; box-shadow: 0 0 0 2px #345b2f; background: #f5faee; }
-.card-selection { position: absolute; z-index: 1; top: 0.65rem; right: 0.65rem; display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.5rem 0.7rem; border: 1px solid #b8c5ad; border-radius: 999px; color: var(--ink); background: #ffffff; font-size: 0.8rem; font-weight: 800; cursor: pointer; }
-.card-selection input { width: 1.2rem; height: 1.2rem; margin: 0; accent-color: #345b2f; }
-.library-card--selected .card-selection { border-color: #345b2f; background: #eaf4dd; }
+.card-selection-input { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.library-card:has(.card-selection-input:focus-visible) { outline: 3px solid #245f31; outline-offset: 3px; }
 .library-card__image { display: block; width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; background: #e4e9df; }
+.library-card__media { position: relative; }
+.library-image-enlarge { position: absolute; right: 0.65rem; bottom: 0.65rem; display: inline-flex; align-items: center; justify-content: center; width: 2rem; min-height: 2rem; padding: 0; border: 1px solid #b8c5ad; border-radius: 999px; color: var(--ink); background: white; font: inherit; cursor: zoom-in; }
+.library-image-enlarge > span { display: none; }
+.library-image-enlarge:hover { background: #eaf4dd; }
+.library-image-enlarge svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .image-placeholder { display: grid; place-items: center; color: var(--muted); font-size: 0.85rem; }
 .library-card__body { display: flex; flex: 1; flex-direction: column; gap: 0.7rem; padding: 1rem; }
 .library-card__body h2 { margin: 0; font-size: 1.1rem; line-height: 1.35; }
@@ -103,8 +107,12 @@ main {
 .saved-workouts { display: grid; gap: 1rem; padding-bottom: 2rem; }
 .saved-workouts > .button { justify-self: start; margin-block: 0 0.5rem; }
 .saved-workout-shell { position: relative; }
+.saved-workouts-list { display: grid; gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.workout-list-reorder-help { margin: 0; color: var(--muted); font-size: 0.8rem; line-height: 1.5; }
+.workout-order-controls { position: absolute; z-index: 2; top: 1.2rem; left: 1.2rem; }
+.workout-reorder-actions { position: absolute; z-index: 3; top: calc(100% + 0.3rem); left: 0; display: flex; gap: 0.3rem; padding: 0.3rem; border: 1px solid var(--line); border-radius: 0.6rem; background: white; box-shadow: 0 0.3rem 0.8rem rgb(23 33 27 / 12%); }
 .saved-workout-card { overflow: hidden; border: 1px solid var(--line); border-radius: 1rem; background: white; }
-.saved-workout-card > summary { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem; min-height: 5.2rem; padding: 1.2rem 9rem 1.2rem 1.2rem; cursor: pointer; }
+.saved-workout-card > summary { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem; min-height: 5.2rem; padding: 1.2rem 9rem 1.2rem 4.25rem; cursor: pointer; }
 .saved-workout-card > summary::after { position: absolute; top: 2.6rem; right: 1.2rem; transform: translateY(-50%); content: "⌄"; font-size: 1.2rem; }
 .saved-workout-card[open] > summary::after { content: "⌃"; }
 .saved-workout-name { font-size: 1.2rem; font-weight: 800; overflow-wrap: anywhere; }
@@ -114,8 +122,25 @@ main {
 .button.button--danger:hover { background: #742019; }
 .delete-dialog > p { overflow-wrap: anywhere; }
 .saved-exercise-list { counter-reset: saved-movement; display: grid; gap: 1rem; margin: 0; padding: 0 1.2rem 1.2rem; list-style: none; }
-.saved-exercise { counter-increment: saved-movement; display: grid; grid-template-columns: minmax(10rem, 15rem) minmax(0, 1fr); gap: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.saved-exercise { counter-increment: saved-movement; display: grid; grid-template-columns: 2rem minmax(8rem, 15rem) minmax(0, 1fr); gap: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.exercise-reorder-help { margin: 0 1.2rem 1rem; color: var(--muted); font-size: 0.8rem; line-height: 1.5; }
+.exercise-order-controls { display: flex; align-items: center; flex-direction: column; gap: 0.3rem; align-self: start; }
+.exercise-reorder-handle, .exercise-reorder-step, .workout-reorder-handle, .workout-reorder-step { display: grid; place-items: center; width: 2rem; min-height: 2rem; padding: 0.2rem; border: 1px solid var(--line); border-radius: 0.5rem; color: var(--ink); background: #f4f6f2; font: inherit; font-size: 1.2rem; line-height: 1; cursor: pointer; }
+.exercise-reorder-handle, .workout-reorder-handle { cursor: grab; touch-action: none; user-select: none; }
+.exercise-reorder-handle:active, .workout-reorder-handle:active { cursor: grabbing; }
+.exercise-reorder-actions { display: grid; gap: 0.3rem; }
+.saved-exercise--dragging { position: relative; border-top-color: transparent; border-radius: 0.85rem; background: #edf3e7; outline: 2px dashed #94ad82; outline-offset: -2px; }
+.saved-exercise--dragging > * { visibility: hidden; }
+.saved-exercise--dragging::after { position: absolute; inset: 0; display: grid; place-items: center; content: "Drop here"; color: #506846; font-size: 0.85rem; font-weight: 750; }
+.saved-exercise-list--dragging { user-select: none; cursor: grabbing; overflow-anchor: none; }
+.exercise-drag-preview { position: fixed; z-index: 1000; top: 0; left: 0; margin: 0; max-height: calc(100dvh - 1rem); padding-top: calc(1rem - 1px); overflow: hidden; border: 1px solid #a8bd98; border-radius: 0.85rem; color: var(--ink); background: var(--surface); box-shadow: 0 1rem 2.5rem rgb(23 33 27 / 22%); opacity: 0.98; pointer-events: none; will-change: transform; }
+.saved-workout--dragging { border-radius: 1rem; background: #edf3e7; outline: 2px dashed #94ad82; outline-offset: -2px; }
+.saved-workout--dragging > * { visibility: hidden; }
+.saved-workout--dragging::after { position: absolute; inset: 0; display: grid; place-items: center; content: "Drop here"; color: #506846; font-size: 0.85rem; font-weight: 750; }
+.saved-workouts-list--dragging { user-select: none; cursor: grabbing; overflow-anchor: none; }
+.workout-drag-preview { position: fixed; z-index: 1000; top: 0; left: 0; margin: 0; max-height: calc(100dvh - 1rem); overflow: hidden; border-radius: 1rem; box-shadow: 0 1rem 2.5rem rgb(23 33 27 / 22%); opacity: 0.98; pointer-events: none; will-change: transform; }
 .saved-exercise__image { display: block; width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; border-radius: 0.6rem; background: #e4e9df; }
+.saved-exercise__image-trigger { align-self: start; border-radius: 0.6rem; }
 .saved-exercise__body { min-width: 0; }
 .saved-exercise h3 { margin-top: 0; font-size: 1.05rem; }
 .saved-exercise h3::before { content: counter(saved-movement) ". "; color: var(--muted); }
@@ -143,7 +168,8 @@ summary:focus-visible { outline: 3px solid #245f31; outline-offset: 3px; }
   .primary-nav a { padding-inline: 0.7rem; font-size: 0.85rem; }
   .exercise-card-grid { grid-template-columns: minmax(0, 1fr); }
   .workspace-header { padding-top: 0; }
-  .saved-exercise { grid-template-columns: minmax(0, 1fr); }
+  .saved-exercise { grid-template-columns: 2rem minmax(0, 1fr); }
+  .saved-exercise__body { grid-column: 2; }
   .selection-bar { gap: 0.5rem; padding: 0.65rem 0.8rem; }
   .selection-bar p, .selection-bar .button { font-size: 0.8rem; }
   .account-actions { width: 100%; justify-content: space-between; }

@@ -18,9 +18,9 @@ export function renderWorkoutAccount(state, actions) {
   description.append(title, detail); panel.append(description);
   if (state.configured) {
     const controls = document.createElement("div"); controls.className = "account-actions";
-    const busy = ["checking", "signing-in", "signing-out", "saving", "importing", "deleting"].includes(state.phase);
+    const busy = ["checking", "signing-in", "signing-out", "saving", "importing", "deleting", "reordering"].includes(state.phase);
     const status = document.createElement("span"); status.className = "sync-status"; status.setAttribute("role", "status");
-    const labels = { checking: "Checking account…", "signing-in": "Opening Google sign-in…", "signing-out": "Signing out…", loading: "Loading online workouts…", saving: "Saving online…", importing: "Importing…", deleting: "Deleting online…", error: "Sync needs attention" };
+    const labels = { checking: "Checking account…", "signing-in": "Opening Google sign-in…", "signing-out": "Signing out…", loading: "Loading online workouts…", saving: "Saving online…", importing: "Importing…", deleting: "Deleting online…", reordering: "Saving order…", error: "Sync needs attention" };
     status.textContent = labels[state.phase] || (state.user ? state.pending ? "Unfinished save — retry to sync" : "Connected" : "Local saves stay in this browser");
     controls.append(status);
     const button = document.createElement("button"); button.type = "button"; button.disabled = busy;

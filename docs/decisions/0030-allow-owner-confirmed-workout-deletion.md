@@ -5,6 +5,7 @@ decision-makers: Hui
 consulted: cto
 informed: Project contributors
 partially-supersedes: 0029-sync-private-workouts-with-google-and-firebase.md
+partially-superseded-by: 0031-allow-private-workout-ordering.md
 ---
 
 # Allow owner-confirmed deletion of saved workouts

@@ -45,9 +45,13 @@ describe("real Google-provider authentication and private sync", () => {
     try {
       await Promise.all([login(desktop, "controller-alice"), login(phone, "controller-alice")]);
       await Promise.all([observe(first, state => state.phase === "ready"), observe(second, state => state.phase === "ready")]);
-      expect(await first.save(workout)).toEqual({ id: "controller-save", created: true });
+      const orderedWorkout = { ...workout, items: [...workout.items, { ...workout.items[0], exerciseId: "source:1:2", sets: 3 }] };
+      expect(await first.save(orderedWorkout)).toEqual({ id: "controller-save", created: true });
       const received = await observe(second, state => state.workouts.some(x => x.id === "controller-save"));
-      expect(received.workouts.find(x => x.id === "controller-save").workout).toEqual(workout);
+      expect(received.workouts.find(x => x.id === "controller-save").workout).toEqual(orderedWorkout);
+      await second.reorder("controller-save", ["source:1:1", "source:1:2"], ["source:1:2", "source:1:1"]);
+      const reordered = await observe(first, state => state.workouts.find(x => x.id === "controller-save")?.workout.items[0].exerciseId === "source:1:2");
+      expect(reordered.workouts.find(x => x.id === "controller-save").workout).toEqual({ ...orderedWorkout, items: [...orderedWorkout.items].reverse() });
       expect(await second.importWorkouts([{ id: "older", workout }])).toEqual({ created: 1, skipped: 0 });
       expect(await second.importWorkouts([{ id: "older", workout: { ...workout, name: "Do not overwrite" } }])).toEqual({ created: 0, skipped: 1 });
       const imported = await observe(first, state => state.workouts.some(x => x.id === "import-older"));

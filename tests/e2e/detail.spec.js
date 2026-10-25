@@ -89,7 +89,8 @@ test("falls back safely for embedding-disabled and markup-like content", async (
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Literal <img src=x onerror=alert(1)>");
   await expect(page.locator("iframe")).toHaveCount(0);
-  await expect(page.locator("img")).toHaveCount(0);
+  await expect(page.locator("#routine-detail img")).toHaveCount(0);
+  await expect(page.locator("img[onerror], img[src='x']")).toHaveCount(0);
   await expect(page.getByText(/Embedding is disabled/)).toBeVisible();
   await expect(page.getByRole("link", { name: "Open original video" })).toHaveAttribute(
     "href",
