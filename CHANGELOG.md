@@ -1,9 +1,10 @@
 # Changelog
 
-## 2.4.1 — Unreleased
+## 2.4.1 — 2026-10-25
 
 * Remove Full-Body Three-Block Superset Workout and all seven of its source exercises from the public catalog.
 * Remove its classifications, source registration, media approvals, and seven demonstration images.
+* Redirect the retired image folder to the exercise library so old URLs cannot serve retained CDN copies.
 
 ## 2.4.0 — 2026-10-25
 

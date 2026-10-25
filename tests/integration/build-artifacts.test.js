@@ -174,7 +174,9 @@ describe("production build boundary", () => {
     expect(text).not.toContain("data/drafts/");
     expect(text).not.toContain("data/reviews/");
     expect(text).not.toContain(".codex/tdd-guardian/state.json");
-    expect(text.includes("scientifically-effective-full-body-workout-ynrqlqvqfv8"), "Retired source must be absent from production").toBe(false);
+    const retiredRedirect = "/media/exercises/scientifically-effective-full-body-workout-ynrqlqvqfv8/* /#exercises 302\n";
+    expect(await readFile("dist/client/_redirects", "utf8")).toBe(retiredRedirect);
+    expect(text.replace(retiredRedirect, "").includes("scientifically-effective-full-body-workout-ynrqlqvqfv8"), "Retired source must be absent from production content").toBe(false);
     expect(text.includes("YNRqlqvQFv8"), "Retired source must be absent from production").toBe(false);
     expect(relativePaths.some(path => path.includes("scientifically-effective-full-body-workout-ynrqlqvqfv8"))).toBe(false);
     expect(text).not.toMatch(/-----BEGIN (?:RSA |OPENSSH |EC )?PRIVATE KEY-----/);

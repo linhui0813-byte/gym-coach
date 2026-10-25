@@ -57,3 +57,39 @@ was used. Close the agent-owned QA space and preview server after verification.
 The branch is ready for review and deployment approval. No push or production
 deployment is included. AGENTS.md requires Hui's approval after the commit and
 before pushing main, because that push automatically publishes the website.
+
+## Approved deployment and retained-asset recovery
+
+Hui authorized deployment. Commit a6dc276 first deployed successfully and the live
+catalog/UI correctly showed 11 routines and 76 exercises. Production verification
+found six of the seven old image URLs still returned their original SHA-256 bytes
+from Cloudflare cache; the new deployment's unique hostname returned HTML instead
+of all seven images. No removed bytes exist in the new artifact.
+
+Cloudflare documents retained assets and static redirects that take priority over
+matching assets. The Pages project has no scoped edge-cache purge control in its
+settings; build caching is disabled and is separate from edge caching. Added only
+public/_redirects with the retired source's image-folder prefix targeting the
+existing /#exercises view (302). This is a static deployment recovery within the
+same approved 2.4.1 removal, with no new runtime/backend, account rule, public
+content, or other route change.
+
+The artifact test first failed for missing dist/client/_redirects, then passed
+with the exact rule. Its retired-ID exclusion permits only that exact routing
+line; content, catalog and actual media paths remain absent. A local static Pages
+preview parsed one rule, returned 302 /#exercises for all seven old image URLs,
+and served an unrelated approved image with matching bytes. The initial preview
+using the Vite Worker development config failed to resolve a generated module;
+an isolated static preview corrected the tooling environment without app changes.
+
+Final recovery push gate at 2026-10-25T12:35:28.436Z: 355 unit, 397 integration,
+36 Firebase and 15 Playwright tests passed (803 total). Approximate weighted
+coverage: lines/statements 91.93%, functions 96.82%, branches 87.05%; all thresholds
+passed, no bypass or skipped lane, both enforcement switches remain false.
+Client JS/CSS and the reviewed catalog are unchanged by the redirect. Retain the
+exact final deployment, normal old-URL redirects and artifact readback under the
+ignored deployment evidence directory. The current deployment authorization
+continues through this necessary recovery; no additional user checkpoint applies.
+
+Sources: [Cloudflare serving and retention](https://developers.cloudflare.com/pages/configuration/serving-pages/)
+and [static redirect precedence](https://developers.cloudflare.com/pages/configuration/redirects/).
