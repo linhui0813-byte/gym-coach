@@ -174,6 +174,9 @@ describe("production build boundary", () => {
     expect(text).not.toContain("data/drafts/");
     expect(text).not.toContain("data/reviews/");
     expect(text).not.toContain(".codex/tdd-guardian/state.json");
+    expect(text.includes("scientifically-effective-full-body-workout-ynrqlqvqfv8"), "Retired source must be absent from production").toBe(false);
+    expect(text.includes("YNRqlqvQFv8"), "Retired source must be absent from production").toBe(false);
+    expect(relativePaths.some(path => path.includes("scientifically-effective-full-body-workout-ynrqlqvqfv8"))).toBe(false);
     expect(text).not.toMatch(/-----BEGIN (?:RSA |OPENSSH |EC )?PRIVATE KEY-----/);
   });
 });

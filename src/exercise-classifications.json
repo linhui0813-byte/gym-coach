@@ -318,41 +318,6 @@
       "group": "legs",
       "equipment": "Machine"
     },
-    "scientifically-effective-full-body-workout-ynrqlqvqfv8:1:1": {
-      "sourceName": "Stiff-Legged Deadlift",
-      "group": "legs",
-      "equipment": "Not specified"
-    },
-    "scientifically-effective-full-body-workout-ynrqlqvqfv8:1:2": {
-      "sourceName": "Seated Machine Chest Press",
-      "group": "chest",
-      "equipment": "Machine"
-    },
-    "scientifically-effective-full-body-workout-ynrqlqvqfv8:2:1": {
-      "sourceName": "Plate-Loaded Leg Press",
-      "group": "legs",
-      "equipment": "Machine"
-    },
-    "scientifically-effective-full-body-workout-ynrqlqvqfv8:2:2": {
-      "sourceName": "Cable Pulldown",
-      "group": "back",
-      "equipment": "Cable machine"
-    },
-    "scientifically-effective-full-body-workout-ynrqlqvqfv8:3:1": {
-      "sourceName": "Dumbbell Upright Row",
-      "group": "shoulders",
-      "equipment": "Dumbbells"
-    },
-    "scientifically-effective-full-body-workout-ynrqlqvqfv8:3:2": {
-      "sourceName": "Curl",
-      "group": "arms",
-      "equipment": "Not specified"
-    },
-    "scientifically-effective-full-body-workout-ynrqlqvqfv8:3:3": {
-      "sourceName": "Cable Triceps Pushdown",
-      "group": "arms",
-      "equipment": "Cable machine"
-    },
     "shoulder-chest-olympia-prep:1:1": {
       "sourceName": "Machine Rear-Delt Fly",
       "group": "shoulders",
