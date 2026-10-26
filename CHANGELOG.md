@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.2 — 2026-10-26
+
+* Add Sam Sulek's Chest in Florida routine with six source-reviewed exercises and six Hui-approved demonstration images.
+* Preserve source-unknown sets and repetitions and the six timestamped demonstration links.
+
 ## 2.4.1 — 2026-10-25
 
 * Remove Full-Body Three-Block Superset Workout and all seven of its source exercises from the public catalog.

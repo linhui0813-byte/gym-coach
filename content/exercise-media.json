@@ -1,6 +1,78 @@
 {
   "media": [
     {
+      "approvedAt": "2026-10-26",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/bulk-rebirth-day-48-chest-in-florida/1-1.png",
+      "blockOrder": 1,
+      "evidenceRef": "hui-preview-approve-OfoWLHWF4cs-20261026",
+      "exerciseOrder": 1,
+      "routineId": "bulk-rebirth-day-48-chest-in-florida",
+      "sha256": "b86e3e9a5c9893e4cee78c948071320c5c111dccf8583814b54a4fc4113a69e2",
+      "status": "approved",
+      "videoId": "OfoWLHWF4cs"
+    },
+    {
+      "approvedAt": "2026-10-26",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/bulk-rebirth-day-48-chest-in-florida/1-2.png",
+      "blockOrder": 1,
+      "evidenceRef": "hui-preview-approve-OfoWLHWF4cs-20261026",
+      "exerciseOrder": 2,
+      "routineId": "bulk-rebirth-day-48-chest-in-florida",
+      "sha256": "da1c98dc0806f6ca10879f43409be24be7761be021b3420dc31c9c92432af4b7",
+      "status": "approved",
+      "videoId": "OfoWLHWF4cs"
+    },
+    {
+      "approvedAt": "2026-10-26",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/bulk-rebirth-day-48-chest-in-florida/1-3.png",
+      "blockOrder": 1,
+      "evidenceRef": "hui-preview-approve-OfoWLHWF4cs-20261026",
+      "exerciseOrder": 3,
+      "routineId": "bulk-rebirth-day-48-chest-in-florida",
+      "sha256": "acf029e6ad4fbbd97063bcd79b44bad71fc4c5f65124b07ec92eeae1680d50fa",
+      "status": "approved",
+      "videoId": "OfoWLHWF4cs"
+    },
+    {
+      "approvedAt": "2026-10-26",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/bulk-rebirth-day-48-chest-in-florida/1-4.png",
+      "blockOrder": 1,
+      "evidenceRef": "hui-preview-approve-OfoWLHWF4cs-20261026",
+      "exerciseOrder": 4,
+      "routineId": "bulk-rebirth-day-48-chest-in-florida",
+      "sha256": "8b8ab8a9bc69eaf6d6e72d5fdb7a8c257b4769b573968075178d2c3affab968a",
+      "status": "approved",
+      "videoId": "OfoWLHWF4cs"
+    },
+    {
+      "approvedAt": "2026-10-26",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/bulk-rebirth-day-48-chest-in-florida/1-5.png",
+      "blockOrder": 1,
+      "evidenceRef": "hui-preview-approve-OfoWLHWF4cs-20261026",
+      "exerciseOrder": 5,
+      "routineId": "bulk-rebirth-day-48-chest-in-florida",
+      "sha256": "3d4f5464b5edee2579cfd3f5a0f97ba6a9ee122d77b75c055264b0f7d0d39f62",
+      "status": "approved",
+      "videoId": "OfoWLHWF4cs"
+    },
+    {
+      "approvedAt": "2026-10-26",
+      "approvedBy": "Hui",
+      "assetPath": "content/exercise-media-assets/bulk-rebirth-day-48-chest-in-florida/1-6.png",
+      "blockOrder": 1,
+      "evidenceRef": "hui-preview-approve-OfoWLHWF4cs-20261026",
+      "exerciseOrder": 6,
+      "routineId": "bulk-rebirth-day-48-chest-in-florida",
+      "sha256": "9a2c293dccad9561a879f67c0cd27a7422f69cd346e8c1ac8a2facbc4721c761",
+      "status": "approved",
+      "videoId": "OfoWLHWF4cs"
+    },
+    {
       "approvedAt": "2026-09-09",
       "approvedBy": "Hui",
       "assetPath": "content/exercise-media-assets/chris-bumstead-shoulders-and-arms-donut-pump/1-1.png",

@@ -1,0 +1,190 @@
+{
+  "blocks": [
+    {
+      "durationSeconds": null,
+      "exercises": [
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": null,
+            "startSeconds": 100
+          },
+          "name": "Incline barbell bench press",
+          "notes": "Lie back on the incline bench, lower the bar toward the upper chest, and press it upward with both hands.",
+          "order": 1,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": null,
+            "startSeconds": 186
+          },
+          "name": "Seated plate-loaded chest press",
+          "notes": "Sit against the back pad, hold both handles at chest level, press them away from the chest, and return them.",
+          "order": 2,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": null,
+            "startSeconds": 345
+          },
+          "name": "Standing converging cable press",
+          "notes": "Lean forward between the cable columns and press both handles forward together, then return them toward the chest.",
+          "order": 3,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": null,
+            "startSeconds": 420
+          },
+          "name": "Standing cable fly",
+          "notes": "Stand between the cable columns with a forward lean, bring the handles together low in front of the torso, and open the arms back out.",
+          "order": 4,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "medium",
+            "endSeconds": null,
+            "startSeconds": 595
+          },
+          "name": "Incline plate-loaded chest press",
+          "notes": "Sit back against the incline pad and press both handles forward and upward from the upper chest, then return them. A later set uses paused repetitions.",
+          "order": 5,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        },
+        {
+          "aliases": [],
+          "evidence": {
+            "confidence": "high",
+            "endSeconds": null,
+            "startSeconds": 775
+          },
+          "name": "Smith machine incline bench press",
+          "notes": "Lie back on the incline bench, lower the guided bar toward the upper chest, and press it upward along the rails.",
+          "order": 6,
+          "prescription": {
+            "mode": "source_only",
+            "perSide": false,
+            "sets": null,
+            "unit": null,
+            "value": null
+          },
+          "restAfterSeconds": null
+        }
+      ],
+      "format": "other",
+      "formatConfig": {
+        "description": "Six exercises in the observed order of an edited chest-training vlog; no complete set, repetition, rest, or round prescription is established.",
+        "kind": "other"
+      },
+      "name": "Chest session",
+      "order": 1,
+      "phase": "main",
+      "repeatCount": null,
+      "restBetweenRoundsSeconds": null
+    }
+  ],
+  "contentAuthority": {
+    "mode": "source_evidenced"
+  },
+  "difficulty": {
+    "basis": "reviewer_rubric",
+    "level": "intermediate",
+    "notes": "Reviewer classification based on the observed combination of loaded free-barbell incline pressing, machine pressing, and standing cable movements; the source supplies no explicit difficulty rating."
+  },
+  "durationMinutes": null,
+  "equipment": [
+    "barbell",
+    "bench",
+    "plate-loaded-machine",
+    "cable-machine"
+  ],
+  "goals": [],
+  "id": "bulk-rebirth-day-48-chest-in-florida",
+  "muscleGroups": [
+    "chest"
+  ],
+  "provenance": {
+    "extractedAt": "2026-10-25T16:23:12Z",
+    "extractorVersion": "routine-extractor-v1",
+    "inputSha256": "71dcf57243437b1cc05e75f310cdd971a1ae0b856a577aeb2162b8173afbb261",
+    "inputType": "manual_observation",
+    "warnings": [
+      "No complete target sets, repetitions, or rests are established for any exercise; all six prescriptions use source_only with null numeric targets.",
+      "Exercise 5 includes an ambiguous 100-rep remark; it is not treated as a definite target. Paused repetitions are supported.",
+      "Exercise evidence starts are confirmed demonstration points; full exercise end times are unknown.",
+      "No total workout duration or round count is supplied; the video running time is not used as training duration.",
+      "Difficulty is a reviewer-rubric classification based on the observed loaded free-barbell, machine, and cable movements; the source states no difficulty rating.",
+      "The source frames a chest day during a bulking period but supplies no explicit controlled training-goal prescription; goals remain empty.",
+      "The Smith machine has no dedicated controlled equipment tag; its guided bar is identified in exercise 6."
+    ]
+  },
+  "review": {
+    "availabilityWarningAcknowledged": false,
+    "notes": "Grok evidence review grok-review-50be994e-6ae0-4547-b69c-deeff7d4c0bd approved this draft against the authorized input.",
+    "reviewKind": "source_evidence",
+    "reviewedAt": "2026-10-25T16:30:24.980Z",
+    "reviewedBy": "Grok through local runner",
+    "sourceMatch": "verified"
+  },
+  "schemaVersion": 3,
+  "source": {
+    "availability": "available",
+    "channelName": "Sam Sulek",
+    "checkedAt": "2026-10-26",
+    "platform": "youtube",
+    "url": "https://www.youtube.com/watch?v=OfoWLHWF4cs",
+    "videoId": "OfoWLHWF4cs",
+    "videoTitle": "The Bulk Rebirth Day 48 - Chest in Florida"
+  },
+  "status": "published",
+  "summary": "An edited chest session with an incline barbell press, a seated machine press, a converging cable press, cable flies, an incline machine press, and a Smith machine incline press, in observed order.",
+  "title": "Chest in Florida: Six-Exercise Chest Session",
+  "workoutType": "upper-body"
+}
