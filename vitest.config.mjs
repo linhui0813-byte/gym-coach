@@ -9,6 +9,7 @@ export default defineConfig({
       reporter: ["text", "json-summary", "lcov"],
       reportsDirectory: "coverage",
       include: [
+        "scripts/lib/ego-transient-capture.mjs",
         "scripts/lib/exercise-media-capture-cli.mjs",
         "scripts/lib/capture-evidence.mjs",
         "scripts/lib/publication-evidence-state.mjs",

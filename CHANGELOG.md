@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.4 — 2026-10-26
+
+* Check transient observation capture before playback, restore the owned minimized Ego window, and bound screenshot-only recovery to one alternate-surface request.
+* Recheck exact source, paused position, browser control and viewport before returning a frame; document mobile QA readiness and diagnostic handling.
+
 ## 2.4.3 — 2026-10-26
 
 * Classify all six Chest in Florida exercises so they appear under Chest on the Exercises page.
