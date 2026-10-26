@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.3 — 2026-10-26
+
+* Classify all six Chest in Florida exercises so they appear under Chest on the Exercises page.
+* Require complete exercise browsing mappings and verify Video notes and Exercises together during routine publication and deployment.
+
 ## 2.4.2 — 2026-10-26
 
 * Add Sam Sulek's Chest in Florida routine with six source-reviewed exercises and six Hui-approved demonstration images.

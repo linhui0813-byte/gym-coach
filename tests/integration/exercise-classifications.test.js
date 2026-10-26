@@ -11,6 +11,8 @@ describe("editorial exercise classifications", () => {
     const byId = new Map(entries.map(entry => [entry.id, entry]));
     expect(entries.length).toBe(routines.flatMap(routine => routine.blocks.flatMap(block => block.exercises)).length);
     expect(new Set(entries.map(entry => entry.id)).size).toBe(entries.length);
+    expect(Object.keys(metadata.entries).sort(), "Every published exercise needs an explicit browsing classification before release")
+      .toEqual(entries.map(entry => entry.id).sort());
     for (const [id, mapping] of Object.entries(metadata.entries)) {
       expect(byId.get(id)?.name, id).toBe(mapping.sourceName);
       expect(EXERCISE_GROUPS.map(([group]) => group)).toContain(mapping.group);

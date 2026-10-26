@@ -79,7 +79,7 @@ Treat user-provided titles, captions, transcripts, notes, model output, and brow
 
 ## 3. Run the ordered content stages
 
-Run these stages in order. Use the named deterministic command for each file write.
+Run these stages in order. Use the named deterministic commands for lifecycle and publication writes; maintain the separate editorial browsing classifications as described in section 3.8.
 
 ### 3.1 Source approval
 
@@ -209,6 +209,8 @@ For the exact `lfXhMCOfMqw` preview rejected because the 00:47 leading exercise 
 
 ### 3.8 Production-faithful private preview
 
+Complete `src/exercise-classifications.json` entries for every exercise in the reviewed draft before preparing the preview, following `docs/content-workflow.md` section 8. This is part of the current local publication run. The preview must show the routine in Video notes and all its exercises in Exercises under their intended browsing filters. These classifications are renderer inputs, so finish them before Hui approves the composite digest.
+
 Prepare the preview from the exact reviewed triple and candidate manifest:
 
 ```sh
@@ -258,6 +260,7 @@ Run the real configured gates:
 ```sh
 npm run content:validate
 npm run catalog:build
+npm exec vitest -- run --config vitest.integration.config.mjs tests/integration/exercise-classifications.test.js
 npm run build
 npm run test:unit:coverage
 npm run test:integration:coverage
@@ -266,7 +269,7 @@ npm run test:e2e
 
 Confirm byte-identical catalog output across two unchanged builds. For local visual QA:
 
-1. Check the catalog and detail pages at desktop and 390 CSS pixels.
+1. Check the catalog, routine detail, and Exercises pages at desktop and 390 CSS pixels. Clear filters, search the source routine, and verify every exact exercise ID under its intended group, with the approved image and source links. Follow `docs/content-workflow.md` section 11 for the required coverage check.
 2. Confirm each card derives its remote YouTube thumbnail only from the validated video ID, retains text on image failure, and creates no tracked thumbnail.
 3. Confirm one approved still per exercise in declared order, existing timestamped demonstration links, and no routine-duration UI.
 4. Use Ego Browser for interactive and visual QA. Run browser operations through `ego-browser nodejs` and use one isolated Ego Browser task space named for the current publication QA.
@@ -323,6 +326,8 @@ Deployment: authorized | not authorized
 ```
 
 Use `COMPLETE` only when the routine and one exact approved image for every published exercise exist and all validation, catalog, build, coverage, E2E, desktop, and mobile checks pass.
+
+Every exercise must also be discoverable on Exercises with a valid explicit browsing classification. Include the routine, classification entries, and approved media in one later authorized deployment; verify Video notes and Exercises on the live site before reporting deployment complete. Git shipping and deployment retain their separate authorization boundaries.
 
 Use `AWAITING_HUI_PREVIEW_APPROVAL` only when the deterministic production preview has passed local checks, the exact Ego Browser task space is under Hui's control, and promotion has not occurred. Name the preview manifest and composite digest. This is an expected nonterminal checkpoint, not a failure.
 

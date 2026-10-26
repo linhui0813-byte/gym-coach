@@ -3,6 +3,36 @@
   "author": "cto",
   "basis": "Editorial browsing labels checked against published exercise names and movement cues; not source-prescribed programming. Equipment stays Not specified when the published entry does not identify it. One broad primary group per entry; secondary muscle involvement is not represented.",
   "entries": {
+    "bulk-rebirth-day-48-chest-in-florida:1:1": {
+      "sourceName": "Incline barbell bench press",
+      "group": "chest",
+      "equipment": "Barbell"
+    },
+    "bulk-rebirth-day-48-chest-in-florida:1:2": {
+      "sourceName": "Seated plate-loaded chest press",
+      "group": "chest",
+      "equipment": "Machine"
+    },
+    "bulk-rebirth-day-48-chest-in-florida:1:3": {
+      "sourceName": "Standing converging cable press",
+      "group": "chest",
+      "equipment": "Cable machine"
+    },
+    "bulk-rebirth-day-48-chest-in-florida:1:4": {
+      "sourceName": "Standing cable fly",
+      "group": "chest",
+      "equipment": "Cable machine"
+    },
+    "bulk-rebirth-day-48-chest-in-florida:1:5": {
+      "sourceName": "Incline plate-loaded chest press",
+      "group": "chest",
+      "equipment": "Machine"
+    },
+    "bulk-rebirth-day-48-chest-in-florida:1:6": {
+      "sourceName": "Smith machine incline bench press",
+      "group": "chest",
+      "equipment": "Smith machine"
+    },
     "chris-bumstead-shoulders-and-arms-donut-pump:1:1": {
       "sourceName": "Standing dumbbell front raise",
       "group": "shoulders",

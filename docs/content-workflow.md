@@ -191,6 +191,10 @@ The command validates the complete batch before writes, copies each supplied PNG
 
 ## 8. Production-faithful pre-publication preview
 
+Every routine publication includes its individual exercises on Exercises. Before preparing the preview, add one editorial browsing entry in `src/exercise-classifications.json` for every reviewed exercise, keyed by `<routine-id>:<block-order>:<exercise-order>` and bound to its exact `sourceName`. Choose the broad group and equipment from that exercise's reviewed name and movement cue. Record uncertainty explicitly as `unclassified` or `Not specified`; preserve unrelated entries and the reviewed routine, prescriptions, source evidence, and media bytes. These are cto's browsing labels under ADR 0028.
+
+The static application derives both Video notes and Exercises from the same generated catalog. Complete classifications before the preview build because the preview digest binds this renderer input. Verify every new exercise under its intended group and source-routine search in Exercises as well as in routine detail. Once promoted, include the routine, its classification entries, and approved media in the same authorized release so both pages update together automatically.
+
 Prepare the exact staged routine and image bytes with the production Vite renderer:
 
 ```sh
@@ -236,12 +240,15 @@ npm run routine:promote -- --input private-inputs/<authorized-file> --review dat
 ```sh
 npm run content:validate
 npm run catalog:build
+npm exec vitest -- run --config vitest.integration.config.mjs tests/integration/exercise-classifications.test.js
 npm run build
 ```
 
 `public/data/catalog.json` is generated and ignored. Unchanged published inputs must produce byte-identical catalog output. Feature-ready and content-launch-ready remain separate milestones; neither authorizes deployment.
 
-Use Ego Browser for interactive and visual QA. Run browser operations through `ego-browser nodejs` and use one isolated Ego Browser task space named for the current publication QA. At desktop and 390 CSS pixels, verify the rendered catalog and detail pages, test the requested interactions, capture desktop and mobile screenshots, and inspect console errors. Never print cookies, login state, or browser credentials.
+The classification integration check requires exact coverage of all published exercise IDs, exact source-name binding, and valid group/equipment labels. Missing mappings fail release verification even though the application retains its Unclassified fallback. After promotion and before shipping, run this check against the complete published catalog. During an authorized deployment, ship both pages in one build; after Cloudflare deploys the exact commit, repeat the following checks on the public site before reporting completion.
+
+Use Ego Browser for interactive and visual QA. Run browser operations through `ego-browser nodejs` and use one isolated Ego Browser task space named for the current publication QA. At desktop and 390 CSS pixels, verify the rendered catalog, routine detail, and Exercises pages. On Exercises, clear filters, search the routine title, select each intended muscle group, and require every exercise's exact source ID, approved image, movement cue, and timestamped source link; verify image enlargement and navigation back to the source routine. At both viewports, test the requested interactions, capture desktop and mobile screenshots, and inspect console errors. Never print cookies, login state, or browser credentials.
 
 Apply the section 8 capture-only recovery during final post-promotion QA. After an earlier Ego Browser operation confirms QA is complete, call `completeTaskSpace(task.id, { keep: false })` in a dedicated final Ego Browser operation, verify that it returns `done: true`, and close the preview server. Any browser failure outside that bounded recovery follows the existing Ego Browser gate. Use no other browser fallback or claim interactive QA passed.
 
