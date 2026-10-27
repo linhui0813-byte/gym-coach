@@ -1,9 +1,10 @@
 // Pointer events cover mouse, pen and touch. Only the grip disables touch
 // scrolling; images and source notes keep their usual interactions.
-export function mountExerciseReorder(list, { canReorder, onReorder, onActivity, onAnnounce, kind = 'exercise' }) {
+export function mountExerciseReorder(list, { canReorder, onReorder, onActivity, onAnnounce, kind = 'exercise', scrollContainer = null }) {
   const workoutMode = kind === 'workout';
-  const itemKey = workoutMode ? 'savedWorkoutShell' : 'savedExercise';
-  const itemSelector = workoutMode ? '[data-saved-workout-shell]' : '[data-saved-exercise]';
+  const previewMode = kind === 'selection';
+  const itemKey = workoutMode ? 'savedWorkoutShell' : previewMode ? 'previewExercise' : 'savedExercise';
+  const itemSelector = workoutMode ? '[data-saved-workout-shell]' : previewMode ? '[data-preview-exercise]' : '[data-saved-exercise]';
   const handleKey = workoutMode ? 'workoutReorderHandle' : 'reorderHandle';
   const stepKey = workoutMode ? 'workoutReorderStep' : 'reorderStep';
   const handleSelector = workoutMode ? '[data-workout-reorder-handle]' : '[data-reorder-handle]';
@@ -15,10 +16,12 @@ export function mountExerciseReorder(list, { canReorder, onReorder, onActivity, 
   const ids = () => rows().map(row => row.dataset[itemKey]);
   const arrange = order => {
     const left = window.scrollX, top = window.scrollY;
+    const innerTop = scrollContainer?.scrollTop, innerLeft = scrollContainer?.scrollLeft;
     const byId = new Map(rows().map(row => [row.dataset[itemKey], row]));
     order.forEach(id => { if (byId.has(id)) list.append(byId.get(id)); });
     // Moving connected rows can shift Chromium's scroll anchor before saving.
     if (window.scrollX !== left || window.scrollY !== top) window.scrollTo({ left, top, behavior: 'instant' });
+    if (scrollContainer) { scrollContainer.scrollTop = innerTop; scrollContainer.scrollLeft = innerLeft; }
   };
   let active = null, scrollTimer = null, suppressClick = null;
   const animations = new Map();
@@ -26,6 +29,7 @@ export function mountExerciseReorder(list, { canReorder, onReorder, onActivity, 
   function stopAnimations() { animations.forEach(animation => animation.cancel()); animations.clear(); }
   function midpoint(row) {
     if (!row.offsetParent) { const rect = row.getBoundingClientRect(); return rect.top + rect.height / 2; }
+    if (scrollContainer) return scrollContainer.getBoundingClientRect().top + row.offsetTop - scrollContainer.scrollTop + row.offsetHeight / 2;
     // Layout positions stay stable while the other cards are animating.
     let top = 0, node = row;
     while (node) { top += node.offsetTop; node = node.offsetParent; }
@@ -33,15 +37,15 @@ export function mountExerciseReorder(list, { canReorder, onReorder, onActivity, 
   }
   function floatCard() {
     const ghost = active.row.cloneNode(true);
-    ghost.classList.add(workoutMode ? 'workout-drag-preview' : 'exercise-drag-preview'); ghost.removeAttribute(workoutMode ? 'data-saved-workout-shell' : 'data-saved-exercise'); ghost.removeAttribute('id');
-    ghost.querySelectorAll('[data-saved-workout],[data-saved-exercise]').forEach(node => { node.removeAttribute('data-saved-workout'); node.removeAttribute('data-saved-exercise'); });
+    ghost.classList.add(workoutMode ? 'workout-drag-preview' : 'exercise-drag-preview'); ghost.removeAttribute(workoutMode ? 'data-saved-workout-shell' : previewMode ? 'data-preview-exercise' : 'data-saved-exercise'); ghost.removeAttribute('id');
+    ghost.querySelectorAll('[data-saved-workout],[data-saved-exercise],[data-preview-exercise]').forEach(node => { node.removeAttribute('data-saved-workout'); node.removeAttribute('data-saved-exercise'); node.removeAttribute('data-preview-exercise'); });
     ghost.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
     ghost.setAttribute('aria-hidden', 'true'); ghost.setAttribute('inert', ''); ghost.inert = true;
     ghost.style.width = `${active.width}px`; ghost.style.height = `${active.height}px`;
     ghost.style.transformOrigin = `${active.offsetX}px ${active.offsetY}px`;
     if (!workoutMode) ghost.style.counterReset = `saved-movement ${active.original.indexOf(active.row.dataset[itemKey]) + 1}`;
     ghost.style.counterIncrement = 'none';
-    document.body.append(ghost); active.ghost = ghost;
+    (list.closest('dialog') ?? document.body).append(ghost); active.ghost = ghost;
   }
   function positionCard() {
     if (!active?.ghost) return;
@@ -81,7 +85,7 @@ export function mountExerciseReorder(list, { canReorder, onReorder, onActivity, 
   }
   refresh();
   function requestStep(row, direction) {
-    if (!canReorder()) return;
+    if (!canReorder() || active) return;
     const original = ids(), index = original.indexOf(row.dataset[itemKey]), target = index + direction;
     if (target < 0 || target >= original.length) return;
     const next = [...original]; [next[index], next[target]] = [next[target], next[index]];
@@ -130,8 +134,16 @@ export function mountExerciseReorder(list, { canReorder, onReorder, onActivity, 
     if (!active) return;
     if (active.moved) {
       const edge = 72, y = active.y;
-      const distance = y < edge ? y - edge : y > window.innerHeight - edge ? y - (window.innerHeight - edge) : 0;
-      if (distance) { window.scrollBy(0, Math.max(-18, Math.min(18, distance / 4))); previewAt(y); }
+      const bounds = scrollContainer?.getBoundingClientRect();
+      const top = bounds ? Math.max(0, bounds.top) : 0;
+      const bottom = bounds ? Math.min(window.innerHeight, bounds.bottom) : window.innerHeight;
+      const distance = y < top + edge ? y - (top + edge) : y > bottom - edge ? y - (bottom - edge) : 0;
+      if (distance) {
+        const step = Math.max(-18, Math.min(18, distance / 4));
+        if (scrollContainer) scrollContainer.scrollTop += step;
+        else window.scrollBy(0, step);
+        previewAt(y);
+      }
     }
     scrollTimer = setTimeout(scrollTick, 16);
   }
@@ -168,7 +180,9 @@ export function mountExerciseReorder(list, { canReorder, onReorder, onActivity, 
   function up(event) {
     if (!active || event.pointerId !== active.pointerId) return;
     const bounds = list.getBoundingClientRect();
-    finish(event.clientX >= bounds.left && event.clientX <= bounds.right && event.clientY >= 0 && event.clientY <= window.innerHeight);
+    finish(event.clientX >= bounds.left && event.clientX <= bounds.right &&
+      event.clientY >= (scrollContainer ? Math.max(0, bounds.top) : 0) &&
+      event.clientY <= (scrollContainer ? Math.min(window.innerHeight, bounds.bottom) : window.innerHeight));
   }
   function cancel(event) { if (event.pointerId === active?.pointerId) finish(false); }
   function escape(event) { if (event.key === 'Escape') { event.preventDefault(); finish(false); } }

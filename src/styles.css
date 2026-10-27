@@ -94,7 +94,8 @@ main {
 .workspace-message:empty { margin: 0; }
 .storage-notice { padding: 1rem; border: 1px solid #c2a765; border-radius: 0.75rem; background: #fff5dc; line-height: 1.5; }
 .selection-bar { position: fixed; z-index: 10; bottom: 1rem; left: 50%; display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: min(42rem, calc(100% - 2rem)); padding: 0.75rem 1rem; transform: translateX(-50%); border: 1px solid #a8bb94; border-radius: 1rem; background: #fbfdf7; box-shadow: 0 0.5rem 2rem rgb(23 33 27 / 15%); }
-.selection-bar p { margin: 0; font-size: 0.9rem; font-weight: 750; }
+.selection-bar p { flex: 1; min-width: 0; margin: 0; font-size: 0.9rem; font-weight: 750; }
+.selection-bar__actions { display: flex; flex: none; gap: 0.5rem; }
 .selection-bar .button { flex: none; margin: 0; }
 .button:disabled { cursor: default; opacity: 0.5; }
 .workout-name-dialog { width: min(27rem, calc(100% - 2rem)); max-height: calc(100% - 2rem); padding: 1.5rem; border: 1px solid var(--line); border-radius: 1.25rem; color: var(--ink); background: var(--surface); box-shadow: 0 1rem 5rem rgb(0 0 0 / 20%); }
@@ -103,6 +104,28 @@ main {
 .workout-name-dialog > p { color: var(--muted); line-height: 1.5; }
 .dialog-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: 0.65rem; margin-top: 1.25rem; }
 .dialog-actions .button { margin: 0; }
+.selection-preview { width: min(50rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); padding: 0; overflow: hidden; }
+.selection-preview[open] { display: flex; flex-direction: column; }
+.selection-preview__header { display: grid; flex: none; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.5rem 1rem; padding: 1.25rem; border-bottom: 1px solid var(--line); }
+.selection-preview__header h2 { font-size: 1.5rem; }
+.selection-preview__header .button { margin: 0; }
+.selection-preview__header .exercise-count { grid-column: 1 / -1; }
+.selection-preview__help { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 0.8rem; line-height: 1.5; }
+.selection-preview__list { position: relative; min-height: 0; margin: 0; padding: 0 1.25rem; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+.selection-preview__exercise { display: grid; grid-template-columns: 2rem minmax(7rem, 10rem) minmax(0, 1fr) auto; align-items: start; gap: 1rem; padding-block: 1.25rem; }
+.selection-preview__exercise + .selection-preview__exercise { border-top: 1px solid var(--line); }
+.selection-preview__image { display: block; width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; border-radius: 0.6rem; background: #e4e9df; }
+.selection-preview__media { min-width: 0; align-self: start; }
+.selection-preview__media .library-image-enlarge { right: 0.25rem; bottom: 0.25rem; width: 1.5rem; min-height: 1.5rem; }
+.selection-preview__media .library-image-enlarge svg { width: 0.75rem; height: 0.75rem; }
+.selection-preview__body { min-width: 0; overflow-wrap: anywhere; }
+.selection-preview__body h3 { margin: 0 0 0.4rem; font-size: 1.05rem; }
+.selection-preview__exercise > .button { margin: 0; padding: 0.6rem 0.75rem; }
+.selection-preview__footer { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: end; gap: 0.75rem; padding: 1rem 1.25rem; border-top: 1px solid var(--line); }
+.selection-preview__footer .button { margin: 0; }
+.selection-preview__footer .save-error { flex: 1; margin: 0; }
+.selection-preview__footer .save-error:empty { display: none; }
+.selection-preview__empty { margin: 0; padding: 1.5rem 1.25rem; color: var(--muted); line-height: 1.6; }
 .save-error { margin: 0.75rem 0 0; color: #8d251e; font-size: 0.9rem; line-height: 1.5; }
 .saved-workouts { display: grid; gap: 1rem; padding-bottom: 2rem; }
 .saved-workouts > .button { justify-self: start; margin-block: 0 0.5rem; }
@@ -172,6 +195,13 @@ summary:focus-visible { outline: 3px solid #245f31; outline-offset: 3px; }
   .saved-exercise__body { grid-column: 2; }
   .selection-bar { gap: 0.5rem; padding: 0.65rem 0.8rem; }
   .selection-bar p, .selection-bar .button { font-size: 0.8rem; }
+  .selection-bar .button { padding-inline: 0.7rem; }
+  .selection-preview__header { padding: 1rem; gap: 0.5rem; }
+  .selection-preview__header h2 { font-size: 1.25rem; }
+  .selection-preview__list { padding-inline: 1rem; }
+  .selection-preview__exercise { grid-template-columns: 2rem 5rem minmax(0, 1fr); gap: 0.65rem; padding-block: 1rem; }
+  .selection-preview__exercise > .button { grid-column: 3; justify-self: start; }
+  .selection-preview__footer { padding: 1rem; }
   .account-actions { width: 100%; justify-content: space-between; }
   .account-panel { gap: 0.8rem; }
 }

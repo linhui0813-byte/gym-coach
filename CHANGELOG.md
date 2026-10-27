@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.5.0 — 2026-10-27
+
+* Add Preview beside Save workout to review every selected exercise, including selections hidden by search or muscle-group filters.
+* Deselect individual exercises inside the preview while keeping the remaining order, draft values and saved workouts intact.
+* Drag exercises within the preview using mouse or touch, with keyboard and move-button alternatives; keep the chosen order when saving the workout.
+* Add a bottom-right magnifying-glass button to preview images; open the shared image viewer and return to the selection with its order and keyboard focus intact.
+* Keep preview magnifiers compact with 24-pixel buttons and 12-pixel icons.
+* Keep removed exercise references in older account drafts readable and allow their individual deselection.
+* Show source images and notes, keep counts current, handle an empty selection, and continue into the existing save flow.
+* Support keyboard focus, Escape and a scrollable preview on desktop and mobile.
+
 ## 2.4.4 — 2026-10-26
 
 * Check transient observation capture before playback, restore the owned minimized Ego window, and bound screenshot-only recovery to one alternate-surface request.

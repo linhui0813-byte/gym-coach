@@ -86,8 +86,12 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
     if (!active && !reorderPending && deferredReorderRender) render();
   }
   const lightbox = createExerciseLightbox("workspace-exercise-lightbox");
-  let refreshAfterImage = false;
+  let refreshAfterImage = false, selectionImageId = null;
   lightbox.dialog.addEventListener("close", () => {
+    const previewImageId = selectionImageId; selectionImageId = null;
+    if (previewImageId && selectionPreview.open) {
+      (previewList.querySelector(`[data-enlarge-exercise="${previewImageId}"]`) ?? previewClose).focus({ preventScroll: true });
+    }
     if (!refreshAfterImage) return;
     const trigger = document.activeElement;
     const savedId = trigger?.closest("[data-saved-workout]")?.dataset.savedWorkout;
@@ -98,8 +102,9 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
     (replacement ?? root.querySelector("[data-browse-exercises]"))?.focus({ preventScroll: true });
   });
 
-  function exerciseImage(entry, saved = false) {
-    const preview = image(entry, saved ? "saved-exercise__image" : "library-card__image");
+  function exerciseImage(entry, kind = "library") {
+    const saved = kind === "saved", inSelection = kind === "selection";
+    const preview = image(entry, saved ? "saved-exercise__image" : inSelection ? "selection-preview__image" : "library-card__image");
     if (!entry.image) return preview;
     const trigger = el("button", saved ? "exercise__image-trigger saved-exercise__image-trigger" : "library-image-enlarge");
     trigger.type = "button";
@@ -107,9 +112,10 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
     trigger.setAttribute("aria-label", "Enlarge image for " + entry.name);
     trigger.setAttribute("aria-haspopup", "dialog");
     trigger.setAttribute("aria-controls", lightbox.dialog.id);
-    trigger.addEventListener("click", () => lightbox.open({
-      src: publicPath(entry.image.src, import.meta.env.BASE_URL), alt: entry.image.alt, exerciseName: entry.name
-    }, trigger));
+    trigger.addEventListener("click", () => {
+      selectionImageId = inSelection ? entry.id : null;
+      lightbox.open({ src: publicPath(entry.image.src, import.meta.env.BASE_URL), alt: entry.image.alt, exerciseName: entry.name }, trigger);
+    });
     const hint = el("span", saved ? "exercise__image-hint" : "", "View larger");
     hint.setAttribute("aria-hidden", "true");
     if (saved) {
@@ -123,7 +129,7 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
     circle.setAttribute("cx", "10"); circle.setAttribute("cy", "10"); circle.setAttribute("r", "6");
     const handle = document.createElementNS(icon.namespaceURI, "path"); handle.setAttribute("d", "m15 15 5 5");
     icon.append(circle, handle); trigger.append(icon, hint);
-    const media = el("div", "library-card__media"); media.append(preview, trigger);
+    const media = el("div", "library-card__media" + (inSelection ? " selection-preview__media" : "")); media.append(preview, trigger);
     preview.addEventListener("error", () => trigger.remove(), { once: true });
     return media;
   }
@@ -168,6 +174,127 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
   dialog.addEventListener("cancel", event => { event.preventDefault(); if (!busy()) closeDialog(); });
   dialog.addEventListener("close", () => root.querySelector("[data-open-save]")?.focus({ preventScroll: true }));
   form.addEventListener("submit", event => { event.preventDefault(); saveSelection(false); });
+
+  const selectionPreview = el("dialog", "workout-name-dialog selection-preview");
+  selectionPreview.id = "selection-preview";
+  selectionPreview.dataset.selectionPreview = "";
+  selectionPreview.setAttribute("aria-labelledby", "selection-preview-title");
+  selectionPreview.setAttribute("aria-describedby", "selection-preview-count");
+  const previewHeader = el("header", "selection-preview__header");
+  const previewTitle = el("h2", "", "Selected exercises"); previewTitle.id = "selection-preview-title";
+  const previewCount = el("p", "exercise-count"); previewCount.id = "selection-preview-count";
+  previewCount.setAttribute("role", "status");
+  const previewClose = button("Close", { "data-close-preview": "" });
+  const previewHelp = el("p", "selection-preview__help", "Drag a grip to reorder, or use the Up and Down arrow keys.");
+  previewHelp.id = "selection-preview-reorder-help";
+  previewHeader.append(previewTitle, previewClose, previewCount, previewHelp);
+  const previewList = el("ol", "selection-preview__list");
+  previewList.setAttribute("aria-label", "Selected exercises");
+  const previewEmpty = el("p", "selection-preview__empty", "No exercises selected. Close this preview to choose exercises.");
+  const previewNotice = el("p", "save-error"); previewNotice.setAttribute("role", "alert");
+  const previewFooter = el("footer", "selection-preview__footer");
+  const previewSave = button("Save workout", { "data-preview-save": "" }, false);
+  previewFooter.append(previewNotice, previewSave);
+  selectionPreview.append(previewHeader, previewList, previewEmpty, previewFooter);
+  let previewKey = null, previewShouldRestoreFocus = true;
+  let previewReorder = null, previewDragging = false;
+
+  function closeSelectionPreview(restoreFocus = true) {
+    if (!selectionPreview.open) return;
+    previewReorder?.destroy(); previewReorder = null; previewKey = null;
+    previewShouldRestoreFocus = restoreFocus;
+    selectionPreview.close();
+  }
+  selectionPreview.addEventListener("close", () => {
+    if (previewShouldRestoreFocus) {
+      const trigger = root.querySelector("[data-open-preview]");
+      (trigger && !trigger.disabled ? trigger : root.querySelector("[data-exercise-search]"))?.focus({ preventScroll: true });
+    }
+  });
+  selectionPreview.addEventListener("cancel", event => { event.preventDefault(); closeSelectionPreview(); });
+  previewClose.addEventListener("click", () => closeSelectionPreview());
+  previewSave.addEventListener("click", () => {
+    if (busy() || previewDragging || !state.active.items.length) return;
+    closeSelectionPreview(false); openSaveDialog();
+  });
+
+  function refreshPreviewActions() {
+    previewSave.disabled = !state.active.items.length || busy() || previewDragging;
+    previewList.querySelectorAll("[data-deselect-exercise]").forEach(node => { node.disabled = busy() || previewDragging; });
+  }
+
+  function reorderSelection(nextIds, expectedIds, focusId) {
+    if (busy()) return;
+    try {
+      if (JSON.stringify(state.active.items.map(item => item.exerciseId)) !== JSON.stringify(expectedIds)) {
+        throw new Error("The selection changed. Review it and try again.");
+      }
+      state.active = reorderWorkout(state.active, nextIds); state.activeId = null;
+      previewKey = JSON.stringify(nextIds); message = "";
+      persistSelectionDraft();
+    } catch (error) { message = error.message; }
+    updateSelection();
+    previewList.querySelector(`[data-preview-exercise="${focusId}"] [data-reorder-handle]`)?.focus({ preventScroll: true });
+  }
+
+  function updateSelectionPreview() {
+    const ids = state.active.items.map(item => item.exerciseId);
+    const key = JSON.stringify(ids);
+    if (previewDragging && (key !== previewKey || busy())) {
+      previewReorder?.destroy(); previewReorder = null; previewKey = null;
+    }
+    if (key !== previewKey) {
+      const focused = document.activeElement;
+      const focusedReorder = focused.matches("[data-reorder-handle], [data-reorder-step]")
+        ? focused.closest("[data-preview-exercise]")?.dataset.previewExercise : null;
+      const previousButtons = [...previewList.querySelectorAll("[data-deselect-exercise]")];
+      const focusIndex = previousButtons.indexOf(focused);
+      previewReorder?.destroy(); previewReorder = null;
+      const fragment = document.createDocumentFragment();
+      for (const id of ids) {
+        const entry = byId.get(id);
+        const name = entry?.name ?? "Exercise unavailable";
+        const row = el("li", "selection-preview__exercise"); row.dataset.previewExercise = id;
+        const body = el("div", "selection-preview__body");
+        body.append(el("h3", "", name));
+        if (entry) body.append(el("p", "exercise-source-title", entry.source.title), sourceNotes(entry));
+        else body.append(el("p", "exercise-source-title", "This exercise is no longer in the library."));
+        const remove = button("Deselect", { "data-deselect-exercise": id, "aria-label": "Deselect " + name });
+        remove.addEventListener("click", () => {
+          if (busy() || previewDragging || !selected(id)) return;
+          remove.focus({ preventScroll: true }); toggleSelection(id);
+        });
+        row.append(entry ? exerciseImage(entry, "selection") : el("div", "selection-preview__image image-placeholder", "Image not available"), body, remove); fragment.append(row);
+      }
+      previewList.replaceChildren(fragment); previewKey = key;
+      previewReorder = mountExerciseReorder(previewList, {
+        kind: "selection", scrollContainer: previewList, canReorder: () => !busy(), onReorder: reorderSelection,
+        onActivity: active => { previewDragging = active; refreshPreviewActions(); },
+        onAnnounce: text => { previewNotice.textContent = text; }
+      });
+      previewList.querySelectorAll("[data-reorder-handle]").forEach(node => node.setAttribute("aria-describedby", previewHelp.id));
+      if (focusedReorder) {
+        (previewList.querySelector(`[data-preview-exercise="${focusedReorder}"] [data-reorder-handle]`) ?? previewClose).focus({ preventScroll: true });
+      } else if (focusIndex !== -1) {
+        const nextButtons = [...previewList.querySelectorAll("[data-deselect-exercise]")];
+        (nextButtons.find(node => node.dataset.deselectExercise === focused.dataset.deselectExercise)
+          ?? nextButtons[Math.min(focusIndex, nextButtons.length - 1)] ?? previewClose).focus({ preventScroll: true });
+      }
+    }
+    previewCount.textContent = ids.length + (ids.length === 1 ? " exercise selected" : " exercises selected");
+    previewEmpty.hidden = ids.length > 0;
+    previewList.hidden = ids.length === 0;
+    previewHelp.hidden = ids.length < 2;
+    refreshPreviewActions(); previewReorder?.refresh();
+    previewNotice.textContent = storageMessage || message;
+    if (!ids.length && selectionPreview.open) previewClose.focus({ preventScroll: true });
+  }
+
+  function openSelectionPreview() {
+    if (!state.active.items.length || busy()) return;
+    previewShouldRestoreFocus = true;
+    updateSelectionPreview(); selectionPreview.showModal(); previewClose.focus();
+  }
 
   const importDialog = el("dialog", "workout-name-dialog import-dialog");
   importDialog.dataset.importDialog = "";
@@ -359,26 +486,32 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
     const count = state.active.items.length;
     root.querySelector("[data-selection-count]").textContent = count + (count === 1 ? " exercise selected" : " exercises selected");
     root.querySelector("[data-open-save]").disabled = count === 0 || busy();
+    root.querySelector("[data-open-preview]").disabled = count === 0 || busy();
+    if (selectionPreview.open) updateSelectionPreview();
     updateNotices();
   }
 
   function toggleSelection(id) {
-    if (!byId.has(id)) return;
+    if (!byId.has(id) && !selected(id)) return;
     try {
       state.active = updateWorkout(state.active, { type: selected(id) ? "remove" : "add", exerciseId: id });
       state.activeId = null;
       message = "";
-      if (syncState?.user) sync.setDraft(state.active);
-      else if (storageReadable) {
-        const latest = loadWorkoutState(storage);
-        if (latest.error) { storageMessage = latest.error; storageReadable = false; }
-        else {
-          state.workouts = latest.state.workouts;
-          storageMessage = persistWorkoutState(storage, state);
-        }
-      }
+      persistSelectionDraft();
     } catch (error) { message = error.message; }
     updateSelection();
+  }
+
+  function persistSelectionDraft() {
+    if (syncState?.user) sync.setDraft(state.active);
+    else if (storageReadable) {
+      const latest = loadWorkoutState(storage);
+      if (latest.error) { storageMessage = latest.error; storageReadable = false; }
+      else {
+        state.workouts = latest.state.workouts;
+        storageMessage = persistWorkoutState(storage, state);
+      }
+    }
   }
 
   function openSaveDialog() {
@@ -453,6 +586,7 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
   }
 
   function render() {
+    closeSelectionPreview(false);
     deferredReorderRender = false; reorderActive = false;
     const previousReorderControllers = reorderControllers; reorderControllers = [];
     previousReorderControllers.forEach(controller => controller.destroy());
@@ -477,7 +611,7 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
     const status = el("p", "workspace-message");
     status.dataset.workspaceMessage = "";
     status.setAttribute("role", "status");
-    fragment.append(header, status, view === "workouts" ? renderSavedWorkouts() : renderLibrary(), dialog, importDialog, deleteDialog, lightbox.dialog);
+    fragment.append(header, status, view === "workouts" ? renderSavedWorkouts() : renderLibrary(), dialog, importDialog, deleteDialog, selectionPreview, lightbox.dialog);
     root.replaceChildren(fragment);
     updateAccount();
     updateNotices();
@@ -514,7 +648,10 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
     const selectedCount = el("p");
     selectedCount.dataset.selectionCount = "";
     selectedCount.setAttribute("role", "status");
-    bar.append(selectedCount, button("Save workout", { "data-open-save": "" }, false));
+    const actions = el("div", "selection-bar__actions");
+    actions.append(button("Preview", { "data-open-preview": "", "aria-haspopup": "dialog", "aria-controls": selectionPreview.id }),
+      button("Save workout", { "data-open-save": "" }, false));
+    bar.append(selectedCount, actions);
     section.append(bar);
     renderCardsInto(cards, count);
     return section;
@@ -590,7 +727,7 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
         row.dataset.savedExercise = item.exerciseId;
         const entry = byId.get(item.exerciseId);
         if (entry) {
-          row.append(exerciseImage(entry, true));
+          row.append(exerciseImage(entry, "saved"));
           const body = el("div", "saved-exercise__body");
           body.append(el("h3", "", entry.name), el("p", "exercise-source-title", entry.source.title), sourceNotes(entry));
           row.append(body);
@@ -631,6 +768,7 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
       groupButton.setAttribute("aria-pressed", String(groups.has(group)));
       refreshCards(); return;
     }
+    if (target.closest("[data-open-preview]")) { openSelectionPreview(); return; }
     if (target.closest("[data-open-save]")) { openSaveDialog(); return; }
     if (target.closest("[data-open-import]")) { openImportDialog(); return; }
     if (target.closest("[data-browse-exercises]")) {
@@ -687,7 +825,7 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
   }
   if (sync) connectSync(sync);
 
-  return { connectSync, destroy() { unsubscribe(); reorderPending = null; deferredReorderRender = false; reorderControllers.forEach(controller => controller.destroy()); reorderControllers = []; refreshAfterImage = false; lightbox.close(); }, show(nextView) {
+  return { connectSync, destroy() { unsubscribe(); reorderPending = null; deferredReorderRender = false; reorderControllers.forEach(controller => controller.destroy()); reorderControllers = []; refreshAfterImage = false; closeSelectionPreview(false); lightbox.close(); }, show(nextView) {
     view = nextView === "workouts" ? "workouts" : "exercises";
     render();
     if (view === "workouts") root.querySelector("h1").focus({ preventScroll: true });
