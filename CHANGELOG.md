@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.1 — 2026-10-27
+
+* Stack selected-exercise preview images above their text on phones, give images the available width beside the drag grip, and use a smaller exercise heading.
+* Show enlarged exercise images across the phone viewport without a visible title or dialog panel; tap the image or surrounding space to return to the selection.
+
 ## 2.5.0 — 2026-10-27
 
 * Add Preview beside Save workout to review every selected exercise, including selections hidden by search or muscle-group filters.

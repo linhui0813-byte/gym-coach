@@ -76,7 +76,8 @@ export function createExerciseLightbox(id = "exercise-lightbox") {
     close();
   });
   dialog.addEventListener("click", (event) => {
-    if (event.target === dialog) close();
+    const phoneImage = window.matchMedia?.("(max-width: 38rem), (max-height: 38rem) and (pointer: coarse)")?.matches;
+    if (event.target === dialog || phoneImage && (event.target === image || event.target === surface)) close();
   });
 
   header.append(title, closeButton);

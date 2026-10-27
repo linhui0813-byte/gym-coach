@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { mountWorkoutWorkspace } from "../../src/workout-workspace.js";
 import { emptyWorkoutState, WORKOUT_STORAGE_KEY } from "../../src/workout-plan.js";
 import { createWorkoutSync } from "../../src/workout-sync.js";
@@ -21,7 +21,7 @@ const ids = ["preview-image:1:2", "preview-image:1:1", "preview-image:1:3"];
 const draft = { name: "Selected order", items: ids.map((exerciseId, index) => ({ exerciseId, sets: index + 1, reps: 10, restSeconds: 30, done: false })) };
 let root, workspace, sync;
 beforeEach(() => { document.body.replaceChildren(); localStorage.clear(); sync = null; });
-afterEach(() => { workspace?.destroy(); sync?.dispose(); });
+afterEach(() => { workspace?.destroy(); sync?.dispose(); vi.unstubAllGlobals(); });
 function mount(options = {}) {
   localStorage.setItem(WORKOUT_STORAGE_KEY, JSON.stringify({ ...emptyWorkoutState(), active: draft, workouts: [{ id: "keep", workout: draft }] }));
   root = document.createElement("section"); document.body.append(root);
@@ -35,6 +35,20 @@ const order = () => [...preview().querySelectorAll("[data-preview-exercise]")].m
 const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 
 describe("selection preview image enlargement", () => {
+  it.each([".exercise-lightbox__image", ".exercise-lightbox__surface"])("returns from the phone image viewer by tapping %s without changing the selection", selector => {
+    let phone = false;
+    vi.stubGlobal("matchMedia", () => ({ matches: phone }));
+    mount(); const before = localStorage.getItem(WORKOUT_STORAGE_KEY); trigger().click();
+    viewer().querySelector(selector).click();
+    expect(viewer().open).toBe(true);
+    phone = true;
+    viewer().querySelector(selector).click();
+    expect(viewer().open).toBe(false); expect(preview().open).toBe(true);
+    expect(viewer().querySelector("img").hasAttribute("src")).toBe(false);
+    expect(document.activeElement).toBe(trigger());
+    expect(localStorage.getItem(WORKOUT_STORAGE_KEY)).toBe(before); expect(order()).toEqual(ids);
+  });
+
   it("shows magnifying-glass buttons on available images and opens the exact selected image without writes", () => {
     mount(); const before = localStorage.getItem(WORKOUT_STORAGE_KEY);
     expect(preview().querySelectorAll("[data-enlarge-exercise]")).toHaveLength(2);
