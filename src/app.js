@@ -16,6 +16,17 @@ import { searchRoutineMatches } from "./search.js";
 import { mountWorkoutWorkspace } from "./workout-workspace.js";
 import { loadWorkoutSync } from "./workout-cloud-boot.js";
 import { publicPath } from "./public-path.js";
+import { buildExerciseLibrary } from "./exercise-library.js";
+
+const illustrationSection = document.createElement("section");
+illustrationSection.id = "illustration-library";
+illustrationSection.hidden = true;
+document.querySelector("#app").append(illustrationSection);
+const illustrationLink = document.createElement("a");
+illustrationLink.href = "#exercise-library";
+illustrationLink.dataset.view = "exercise-library";
+illustrationLink.textContent = "Exercises library";
+document.querySelector(".primary-nav").append(illustrationLink);
 
 const results = document.querySelector("#routine-results");
 const resultStatus = document.querySelector("#result-status");
@@ -55,12 +66,22 @@ function renderState(state, { historyMode = "none" } = {}) {
     window.history[historyMode === "push" ? "pushState" : "replaceState"]({}, "", url);
   }
 
-  const view = ["#exercises", "#workouts"].includes(location.hash) ? location.hash.slice(1) : "videos";
+  const view = location.hash === "#exercise-library" ? "exercise-library"
+    : ["#exercises", "#workouts"].includes(location.hash) ? location.hash.slice(1) : "videos";
   document.querySelectorAll(".primary-nav [data-view]").forEach(link => {
     if (link.dataset.view === view) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
   workspaceSection.hidden = view === "videos" || !workspace;
+  illustrationSection.hidden = view !== "exercise-library";
+  if (view === "exercise-library") {
+    workspaceSection.hidden = !workspace;
+    workspace?.show("selection");
+    heroSection.hidden = true;
+    catalogSection.hidden = true;
+    detailSection.hidden = true;
+    return;
+  }
   if (view !== "videos" && workspace) {
     heroSection.hidden = true;
     catalogSection.hidden = true;
@@ -115,9 +136,28 @@ async function start() {
 
   try {
     allRoutines = catalogRoutines(await loadCatalog());
-    workspace = mountWorkoutWorkspace(workspaceSection, allRoutines, { onNavigate: navigateToView });
+    let workspaceOptions = {};
+    let illustrationManifest = null, illustrationRenderer = null;
     allowedFilters = allowedFiltersFromRoutines(allRoutines);
     populateFilterOptions(controls, allRoutines);
+    try {
+      const [{ renderIllustrationLibrary }, { illustrationWorkspaceOptions }, response] = await Promise.all([
+        import("./illustration-library.js"), import("./illustration-workspace.mjs"), fetch(publicPath("data/exercise-illustrations.json", import.meta.env.BASE_URL))
+      ]);
+      if (!response.ok) throw new Error("ILLUSTRATIONS_UNAVAILABLE");
+      illustrationManifest = await response.json();
+      workspaceOptions = illustrationWorkspaceOptions(illustrationManifest, buildExerciseLibrary(allRoutines));
+      illustrationRenderer = renderIllustrationLibrary;
+    } catch {
+      illustrationSection.replaceChildren();
+      const heading = document.createElement("h1"); heading.textContent = "Exercises library";
+      const message = document.createElement("p"); message.textContent = "Illustrations are unavailable. Please try again later.";
+      illustrationSection.append(heading, message);
+    }
+    workspace = mountWorkoutWorkspace(workspaceSection, allRoutines, { ...workspaceOptions, onNavigate: navigateToView });
+    if (illustrationRenderer) {
+      illustrationRenderer(illustrationSection, illustrationManifest, buildExerciseLibrary(allRoutines), { selection: workspace.selection });
+    }
     restoreState();
     let storage = null;
     try { storage = window.localStorage; } catch { /* Browsing still works when storage is blocked. */ }
@@ -160,7 +200,7 @@ window.addEventListener("popstate", restoreState);
 window.addEventListener("hashchange", restoreState);
 
 function navigateToView(view) {
-  if (!["exercises", "workouts", "videos"].includes(view)) return;
+  if (!["exercises", "workouts", "videos", "exercise-library"].includes(view)) return;
   const nextState = { ...currentState, routineId: null };
   window.history.pushState({}, "", `${location.pathname}${serializeUrlState(nextState)}#${view}`);
   renderState(nextState);

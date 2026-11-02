@@ -1,6 +1,6 @@
+import { isExerciseId } from "./exercise-id.mjs";
 export const WORKOUT_STORAGE_KEY = "gym-coach.workouts.v1";
 export const TARGET_LIMITS = { sets: [1, 100], reps: [1, 1000], restSeconds: [0, 3600] };
-const ENTRY_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*:[1-9]\d*:[1-9]\d*$/;
 const SAVED_ID = /^[a-zA-Z0-9-]{1,100}$/;
 
 function exactKeys(value, keys) {
@@ -23,7 +23,7 @@ function validateWorkout(workout, availableIds = null) {
   const seen = new Set();
   const items = workout.items.map(item => {
     if (!exactKeys(item, ["exerciseId", "sets", "reps", "restSeconds", "done"]) ||
-      typeof item.exerciseId !== "string" || item.exerciseId.length > 300 || !ENTRY_ID.test(item.exerciseId) ||
+      typeof item.exerciseId !== "string" || item.exerciseId.length > 300 || !isExerciseId(item.exerciseId) ||
       seen.has(item.exerciseId) || typeof item.done !== "boolean" ||
       !Object.keys(TARGET_LIMITS).every(field => targetIsValid(field, item[field]))) {
       throw new Error("The workout contains an invalid or repeated exercise or target.");

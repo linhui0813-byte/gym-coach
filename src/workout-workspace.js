@@ -42,6 +42,7 @@ function sourceLinks(entry) {
   return links;
 }
 function sourceNotes(entry) {
+  if (entry.illustration) return document.createDocumentFragment();
   const notes = el("details", "exercise-source-notes");
   notes.append(el("summary", "", "Source notes"),
     el("p", "", entry.notes || "Movement cue not recorded. Open the source routine for context."),
@@ -52,6 +53,7 @@ function image(entry, className = "library-card__image") {
   const placeholder = () => el("div", `${className} image-placeholder`, "Image not available");
   if (!entry.image) return placeholder();
   const node = el("img", className);
+  if (entry.illustration) node.classList.add("illustration-workout-image");
   node.src = publicPath(entry.image.src, import.meta.env.BASE_URL); node.alt = entry.image.alt;
   node.loading = "lazy"; node.decoding = "async"; node.width = 640; node.height = 360;
   node.addEventListener("error", () => node.replaceWith(placeholder()), { once: true });
@@ -60,14 +62,16 @@ function image(entry, className = "library-card__image") {
 
 export function mountWorkoutWorkspace(root, routines, options = {}) {
   const entries = buildExerciseLibrary(routines, options.classifications);
-  const byId = new Map(entries.map(entry => [entry.id, entry]));
+  const byId = new Map([...entries, ...(options.selectionEntries ?? [])].map(entry => [entry.id, entry]));
+  const selectionListeners = new Set();
+  const selectionSnapshot = () => ({ ids: state.active.items.map(item => item.exerciseId), message: storageMessage || message });
+  function notifySelection() { for (const listener of selectionListeners) listener(selectionSnapshot()); }
   let storage;
   try { storage = options.storage ?? window.localStorage; } catch { storage = null; }
   const loaded = loadWorkoutState(storage);
   let state = loaded.state;
   let storageReadable = !loaded.error;
   let storageMessage = loaded.error;
-  state.active.items = state.active.items.filter(item => byId.has(item.exerciseId));
   let query = "", view = "exercises", message = "", newlySavedId = null;
   const groups = new Set();
   let sync = options.sync ?? null;
@@ -257,8 +261,9 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
         const row = el("li", "selection-preview__exercise"); row.dataset.previewExercise = id;
         const body = el("div", "selection-preview__body");
         body.append(el("h3", "", name));
-        if (entry) body.append(el("p", "exercise-source-title", entry.source.title), sourceNotes(entry));
-        else body.append(el("p", "exercise-source-title", "This exercise is no longer in the library."));
+        if (entry) {
+          if (!entry.illustration) body.append(el("p", "exercise-source-title", entry.source.title), sourceNotes(entry));
+        } else body.append(el("p", "exercise-source-title", "This exercise is no longer in the library."));
         const remove = button("Deselect", { "data-deselect-exercise": id, "aria-label": "Deselect " + name });
         remove.addEventListener("click", () => {
           if (busy() || previewDragging || !selected(id)) return;
@@ -489,6 +494,7 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
     root.querySelector("[data-open-preview]").disabled = count === 0 || busy();
     if (selectionPreview.open) updateSelectionPreview();
     updateNotices();
+    notifySelection();
   }
 
   function toggleSelection(id) {
@@ -599,6 +605,12 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
       : new Map();
     renderedUid = uid;
     const fragment = document.createDocumentFragment();
+    root.classList.toggle("workspace--selection-only", view === "selection");
+    if (view === "selection") {
+      const status = el("p", "workspace-message"); status.dataset.workspaceMessage = ""; status.setAttribute("role", "status");
+      root.replaceChildren(el("header", "workspace-header"), status, renderSelectionBar(), dialog, importDialog, deleteDialog, selectionPreview, lightbox.dialog);
+      updateAccount(); updateSelection(); return;
+    }
     const header = el("header", "workspace-header");
     header.append(
       el("p", "eyebrow", "Your exercise notebook"),
@@ -616,6 +628,7 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
     updateAccount();
     updateNotices();
     if (view === "exercises") updateSelection();
+    else notifySelection();
   }
 
   function renderLibrary() {
@@ -643,6 +656,12 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
       el("p", "classification-note", "Browsing groups are cto’s classifications. Each card keeps its original source demonstration."), count);
     const cards = el("div", "exercise-card-grid");
     section.append(controls, cards);
+    section.append(renderSelectionBar());
+    renderCardsInto(cards, count);
+    return section;
+  }
+
+  function renderSelectionBar() {
     const bar = el("div", "selection-bar");
     bar.setAttribute("aria-label", "Workout selection");
     const selectedCount = el("p");
@@ -652,9 +671,7 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
     actions.append(button("Preview", { "data-open-preview": "", "aria-haspopup": "dialog", "aria-controls": selectionPreview.id }),
       button("Save workout", { "data-open-save": "" }, false));
     bar.append(selectedCount, actions);
-    section.append(bar);
-    renderCardsInto(cards, count);
-    return section;
+    return bar;
   }
 
   function renderCardsInto(cards, count) {
@@ -729,7 +746,8 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
         if (entry) {
           row.append(exerciseImage(entry, "saved"));
           const body = el("div", "saved-exercise__body");
-          body.append(el("h3", "", entry.name), el("p", "exercise-source-title", entry.source.title), sourceNotes(entry));
+          body.append(el("h3", "", entry.name));
+          if (!entry.illustration) body.append(el("p", "exercise-source-title", entry.source.title), sourceNotes(entry));
           row.append(body);
         } else {
           const body = el("div", "saved-exercise__body");
@@ -772,7 +790,7 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
     if (target.closest("[data-open-save]")) { openSaveDialog(); return; }
     if (target.closest("[data-open-import]")) { openImportDialog(); return; }
     if (target.closest("[data-browse-exercises]")) {
-      view = "exercises"; render(); options.onNavigate?.("exercises"); return;
+      view = options.browseView ? "selection" : "exercises"; render(); options.onNavigate?.(options.browseView ?? "exercises"); return;
     }
     const card = target.closest("[data-exercise-card]");
     if (card && root.contains(card) && !target.closest("a,button,input,label,details")) {
@@ -815,7 +833,7 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
       if (view === "workouts" && (reorderActive || reorderPending)) deferredReorderRender = true;
       if (view === "workouts" && lightbox.dialog.open) refreshAfterImage = true;
       if (!root.querySelector(".workspace-header") || view === "workouts" && !importDialog.open && !dialog.open && !deleteDialog.open && !lightbox.dialog.open && !reorderActive && !reorderPending) render();
-      else { updateAccount(); if (view === "exercises") updateSelection(); else updateNotices(); }
+      else { updateAccount(); if (["exercises", "selection"].includes(view)) updateSelection(); else updateNotices(); }
     }
   }
   function connectSync(next) {
@@ -825,8 +843,11 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
   }
   if (sync) connectSync(sync);
 
-  return { connectSync, destroy() { unsubscribe(); reorderPending = null; deferredReorderRender = false; reorderControllers.forEach(controller => controller.destroy()); reorderControllers = []; refreshAfterImage = false; closeSelectionPreview(false); lightbox.close(); }, show(nextView) {
-    view = nextView === "workouts" ? "workouts" : "exercises";
+  return { connectSync, selection: {
+    toggle: toggleSelection,
+    subscribe(listener) { selectionListeners.add(listener); listener(selectionSnapshot()); return () => selectionListeners.delete(listener); }
+  }, destroy() { selectionListeners.clear(); unsubscribe(); reorderPending = null; deferredReorderRender = false; reorderControllers.forEach(controller => controller.destroy()); reorderControllers = []; refreshAfterImage = false; closeSelectionPreview(false); lightbox.close(); }, show(nextView) {
+    view = nextView === "workouts" ? "workouts" : nextView === "selection" ? "selection" : "exercises";
     render();
     if (view === "workouts") root.querySelector("h1").focus({ preventScroll: true });
   } };

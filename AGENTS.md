@@ -39,6 +39,14 @@ Preserve completed Qwen approvals and their real reviewer identity. Keep the exi
 * Keep feature readiness separate from content-launch readiness. Neither state authorizes deployment.
 * Before visual-observation playback, use the same-session capture preflight in `docs/browser-capture.md`. Restore only the agent-owned window and verify a transient frame before long playback. A screenshot transport error becomes an observation failure only after that bounded check is exhausted; source identity, paused position, control, access, evidence and review gates still apply.
 
+## Exercise illustrations
+
+* Before sending any new reference to GPT, compare its names, aliases, equipment and equivalent movement against both published Exercises library entries and private pending records. Record the checked IDs and decision under the permanent exercise ID; reuse an existing ID for a duplicate or ask Hui to resolve an uncertain match.
+* For new illustration references, let Grok propose a shortlist for Hui to review. Use influential fitness creators on YouTube, record observed creator influence, at least 1,000 video likes, the check date and the exact observed movement timestamps. Keep the existing eleven historical references unchanged during production integration.
+* Assign one broad primary group per exercise and at most one child from `src/illustration-taxonomy.mjs`. Keep Upper/middle back combined. Keep other highlighted muscles separate from the browsing category; push-up belongs to Chest while pectorals and triceps both remain highlighted.
+* Apply Hui's overall-movement review policy: only scores strictly above 80 with correct overall movement and highlights pass; incorrect highlights require a score below 78. Grok must provide specific redraw advice after a failed initial image. Allow one redraw, then route a remaining failure to Hui. Store scores, references, prompts and review history privately by ID; show approved display data on the cards.
+* For the bounded 2.6.0 integration, follow `docs/exercise-illustrations.md`. Keep the candidate eleven private until Hui approves the exact production preview. Use the same workout storage, Google sync and existing IDs; keep routine publication and deployment gates separate.
+
 ## Public deployment
 
 * The production website is deployed through Cloudflare Pages at `https://hui-gym-coach-routine.pages.dev/`.

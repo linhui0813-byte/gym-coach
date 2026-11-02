@@ -61,6 +61,23 @@ describe("real Google-provider authentication and private sync", () => {
       expect(second.getSnapshot().user).not.toBe(null);
     } finally { await Promise.all([first.dispose(), second.dispose()]); }
   });
+  it("syncs mixed legacy and standalone IDs between same-user clients and isolates a different account", async () => {
+    const desktop = client(), phone = client(), other = client();
+    const [a, b, c] = await Promise.all([login(desktop, "mixed-alice"), login(phone, "mixed-alice"), login(other, "mixed-bob")]);
+    const mixed = { name: "Mixed illustration workout", items: [...workout.items,
+      { exerciseId: "spike-00000000-0000-4000-8000-000000000001", sets: 4, reps: 10, restSeconds: 90, done: false }] };
+    await desktop.create(a.user.uid, "mixed", mixed);
+    const received = await new Promise((resolve, reject) => {
+      let stop; const timer = setTimeout(() => reject(new Error("Mixed sync timeout")), 10000);
+      stop = phone.listen(b.user.uid, state => { if (state.workouts.length) { clearTimeout(timer); stop(); resolve(state.workouts); } }, reject);
+    });
+    expect(received.map(x => x.workout)).toEqual([mixed]);
+    await expect(other.create(a.user.uid, "forged-mixed", mixed)).rejects.toBeDefined();
+    const isolated = await new Promise((resolve, reject) => {
+      let stop; stop = other.listen(c.user.uid, state => { queueMicrotask(() => stop()); resolve(state.workouts); }, reject);
+    });
+    expect(isolated).toEqual([]);
+  });
   it("retrieves the same saved workout through independent authenticated clients", async () => {
     const desktop = client(), phone = client();
     const a = await login(desktop, "alice"), b = await login(phone, "alice");

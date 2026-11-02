@@ -1,5 +1,6 @@
+import { prepareIllustrationCatalog, writeIllustrationCatalog } from "./illustration-catalog.mjs";
 import { spawn } from "node:child_process";
-import { cp, mkdir, mkdtemp, readdir, rm, symlink } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
 import { buildCatalog } from "./content-pipeline.mjs";
@@ -15,13 +16,13 @@ async function copyOptional(source, destination, options = {}) {
 export async function copyStaticPublic(source, destination) {
   await copyOptional(source, destination, { filter: path => {
     const name = relative(source, path).split(sep).join("/");
-    return name !== "data/catalog.json" && name !== "media/exercises" && !name.startsWith("media/exercises/");
+    return !["data/catalog.json", "data/exercise-illustrations.json", "media/exercises", "media/illustrations"].includes(name) && !name.startsWith("media/exercises/") && !name.startsWith("media/illustrations/");
   } });
 }
 
 // Build with the production configuration, but keep plugin output, caches and
 // generated catalog files inside this invocation's workspace.
-export async function buildIsolatedSite({ projectRoot, publicDirectory, outputDirectory, catalog = false }) {
+export async function buildIsolatedSite({ projectRoot, publicDirectory, outputDirectory, catalog = false, illustrationCandidate = null }) {
   const workspace = await mkdtemp(join(tmpdir(), "gym-site-build-"));
   try {
     for (const path of ["index.html", "package.json", "package-lock.json", "vite.config.mjs", "src"]) {
@@ -44,6 +45,11 @@ export async function buildIsolatedSite({ projectRoot, publicDirectory, outputDi
       await cp(join(projectRoot, "content"), join(workspace, "content"), { recursive: true });
       await cp(join(projectRoot, "data/routines"), join(workspace, "data/routines"), { recursive: true });
       await buildCatalog({ rootDir: workspace });
+      if (illustrationCandidate) {
+        const { routines } = JSON.parse(await readFile(join(workspace, "public/data/catalog.json"), "utf8"));
+        const candidate = await prepareIllustrationCatalog({ rootDir: workspace, routines, ...illustrationCandidate, allowUnapproved: true });
+        await writeIllustrationCatalog(workspace, candidate);
+      }
     }
     await new Promise((resolve, reject) => {
       const child = spawn(process.execPath, [join(projectRoot, "node_modules/vite/bin/vite.js"), "build"], {

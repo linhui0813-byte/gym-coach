@@ -1,0 +1,121 @@
+# Exercise illustrations
+
+The 2.6.0 integration adds the normal `#exercise-library` route, with eleven illustrations promoted after Hui approved the exact preview on 2026-11-02. It uses the
+existing Preview, Save workout, My Workouts and Google account sync. It keeps
+all eleven current IDs, the version-1 personal-workout envelope and
+`gym-coach.workouts.v1`. The eight standalone examples remain separate from the
+reviewed routine catalog and its Exercises and Video notes pages.
+
+Implementation scope and status: [production integration plan](../plans/exercise-library-production-2.6.0.md).
+Accepted architecture: [ADR 0032](decisions/0032-add-approved-exercise-illustrations.md).
+
+## Data per exercise ID
+
+The versioned display source is `content/exercise-illustrations.json`. Each
+entry has `id`, `name`, `equipment`, one `classification` containing exact
+`sourceName`, primary `group` and nullable `subgroup`, `muscles` for required
+highlights, and `image` with its local public path and full SHA-256 hash.
+Source IDs retain the current routine/block/exercise tuple. Standalone IDs
+retain their existing `spike-` UUID; the prefix is an identity, not a feature flag.
+
+The private record keeps references, observed source excerpts/timestamps,
+creator influence and likes where applicable, duplicate checks, generation
+prompts and attempts, original image identity, Grok job/stream/answer,
+movement/highlight findings, score, redraw advice, classification rationale
+and Hui acceptance history. Integration archives these records under
+`private-inputs/illustration-integration/preview-*/evidence/`, keyed by ID.
+These records and source controls stay off illustration cards and previews.
+For the original three IDs, underlying reviewed source metadata is preserved.
+
+## Reference and review procedure for later work
+
+1. Compare names, aliases, equipment and equivalent movements against both
+   published entries and pending private records before sending a reference
+   to GPT. Record the checked IDs, result and date. Reuse a duplicate's ID;
+   ask Hui to decide an uncertain movement match.
+2. Let Grok propose a shortlist for Hui to review. Use influential fitness
+   creators on YouTube; record the observed influence evidence, exact video,
+   at least 1,000 observed likes, check date and observed movement timestamps.
+   Existing historical references in this eleven-image integration stay intact.
+3. Draw one pose and highlight all required visible target muscles. Classify
+   under one broad primary group and at most one child from the taxonomy.
+   Upper/middle back is one child. Other highlights do not add browsing groups.
+4. Use the recorded overall-movement review policy: correct movement and
+   highlights must score strictly above 80 to pass. Incorrect highlights must
+   score below 78. Scores 78 through 80 fail. Minor valid pose/camera differences
+   do not turn a recognizable correct exercise into a failure.
+5. After an initial failure, Grok supplies specific location/change/preserve
+   advice for one GPT redraw. A remaining failure requires Hui's intervention.
+   Keep every attempt and review; acceptance of an image is separate from
+   publication approval. Keep scores and evidence in private records.
+
+This release performs none of those discovery, drawing or provider calls.
+
+## Prepare the existing eleven for Hui
+
+From the integration worktree, use Node 22.13 or later:
+
+```sh
+npm run illustrations:preview -- --spike-root /absolute/path/to/existing-spike
+```
+
+This one-time importer reads the existing eleven records and current PNGs. It
+verifies each accepted score, movement/highlight result, exact context/image
+hash, completed Grok job and actual zero-tool/zero-skill stream. It archives
+those exact files privately. It does not invoke Grok or GPT or alter originals.
+
+The candidate builds twice with the normal Vite renderer and shared display
+projection. The two client file sets must be byte-identical. Its manifest binds
+production inputs, registry entries, archived evidence and built client hashes.
+The complete assembly works without the old spike after preparation.
+
+```sh
+npm run illustrations:serve -- --manifest <returned-path> --digest <returned-sha256>
+```
+
+Review the returned local URL and exact digest. Any changed input, image,
+entry, evidence file or renderer invalidates it. Normal builds read only the
+approved registry, which remains empty before Hui approves this candidate.
+Private preview storage is local to its origin and is never automatically
+imported into production browser storage or an account.
+
+## Promote after Hui's exact approval
+
+Hui must first review the complete architecture draft and exact preview.
+Only Hui may accept the architectural decision. Record the real chat reference;
+then use the already prepared manifest and approved digest:
+
+```sh
+npm run illustrations:promote -- --manifest <returned-path> --digest <approved-sha256> --approval-ref <real-Hui-chat-reference>
+```
+
+This initial-integration command requires the existing empty registry and no
+prior illustration asset directory. It rechecks the complete preview, copies
+only staged approved assets into `content/illustration-assets/`, and records
+Hui's entry-set-bound approval. It rebuilds normally and requires the delivered
+client files to equal the approved preview; failure restores the original
+registry and removes only assets created by that attempt.
+
+`npm run catalog:build` validates registry and image hashes, derives
+`public/data/exercise-illustrations.json` and `public/media/illustrations/`, and
+removes stale generated images. Generated products stay ignored. The public
+projection contains display fields only. Commit the approved registry and
+content assets with the implementation after local promotion; a clean checkout
+then reproduces the same client without private records or the old worktree.
+Keep private evidence available for later audits.
+
+## Verification and release
+
+Run unit and integration coverage, content validation and the Firebase emulator
+lane. The emulator requires Java 21 or later; an isolated temporary runtime is
+sufficient. Its independent-client tests cover mixed IDs and account isolation.
+Use Ego Browser for desktop and 390 CSS-pixel rendering, filters, enlargement,
+selection, Preview, canceled/failed save, browser save/reload, source catalog
+regressions and console diagnostics. Live Google OAuth and a second physical
+device remain production release checks; emulator success does not prove them.
+
+Older open clients must refresh before reading workouts containing standalone
+IDs. Existing saved local/cloud snapshots keep their IDs and target values;
+there is no schema rewrite or new Firestore rule. The existing unreadable-state
+protection remains active. Hui authorized committing, pushing and merging this integration on 2026-11-02.
+Follow the separate post-commit main-push deployment checkpoint in `AGENTS.md`.

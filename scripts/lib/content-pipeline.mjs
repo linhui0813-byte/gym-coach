@@ -1,3 +1,4 @@
+import { prepareIllustrationCatalog, writeIllustrationCatalog } from "./illustration-catalog.mjs";
 import { createHash } from "node:crypto";
 import { deepStrictEqual, rejects as assertRejects } from "node:assert/strict";
 import {
@@ -1643,6 +1644,7 @@ export async function validateRepository({ rootDir = process.cwd(), requirePolic
   });
 
   const exerciseMedia = await validateExerciseMedia(rootDir, exerciseMediaRegistry, routines);
+  const illustrations = await prepareIllustrationCatalog({ rootDir, routines: exerciseMedia.routines });
 
   if (requirePolicy) {
     if (policy.status !== "confirmed" || !Number.isInteger(policy.targetPublishedRoutines)) {
@@ -1658,6 +1660,7 @@ export async function validateRepository({ rootDir = process.cwd(), requirePolic
   return {
     routines,
     exerciseMedia,
+    illustrations,
     report: {
       routineCount: routines.length,
       formats: [...new Set(routines.flatMap((routine) => routine.blocks.map((block) => block.format)))].sort(),
@@ -2201,7 +2204,7 @@ export async function promoteApprovedPreview({
 }
 
 export async function buildCatalog({ rootDir = process.cwd() } = {}) {
-  const { exerciseMedia, report } = await validateRepository({ rootDir });
+  const { exerciseMedia, illustrations, report } = await validateRepository({ rootDir });
   const catalog = {
     catalogVersion: 4,
     schemaVersion: 3,
@@ -2209,6 +2212,7 @@ export async function buildCatalog({ rootDir = process.cwd() } = {}) {
     routines: exerciseMedia.routines
   };
   await generateExerciseMedia(rootDir, exerciseMedia.assets);
+  await writeIllustrationCatalog(rootDir, illustrations);
   const outputDirectory = await confinedOutputDirectory(rootDir, join("public", "data"));
   const outputPath = join(outputDirectory, "catalog.json");
   const verification = await writeAndVerify(outputPath, catalog, { replace: true });
