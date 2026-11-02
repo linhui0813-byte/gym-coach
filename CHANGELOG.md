@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.6.0 — 2026-11-02
+
+* Add Exercises library with two-level primary-muscle filters, selectable illustration cards, enlargement, Preview, and the existing Save workout flow.
+* Preserve source IDs and standalone illustration IDs in the current local and Google-synced workout format, including unavailable draft references.
+* Add an approval-bound illustration registry and deterministic image projection, separate from reviewed routine source data.
+* Publish eleven existing illustrations after Hui approved the exact production preview and accepted ADR 0032; keep scores and reference/review records private.
+
 ## 2.5.1 — 2026-10-27
 
 * Stack selected-exercise preview images above their text on phones, give images the available width beside the drag grip, and use a smaller exercise heading.

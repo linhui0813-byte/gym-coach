@@ -1,0 +1,204 @@
+{
+  "approval": {
+    "approvedAt": "2026-11-02T15:07:27.683Z",
+    "approvedBy": "Hui",
+    "entrySetSha256": "20c300cdb32cdf1428fade5f8cb45fba02525b793fd5197d2f0fa1399b72f247",
+    "mode": "direct_hui",
+    "previewDigest": "5ffc9b0f1d76f69c6b2a3a159c4c64801825439925535abbffbf38bb1f9e97ef"
+  },
+  "entries": [
+    {
+      "classification": {
+        "group": "shoulders",
+        "sourceName": "Dumbbell lateral raise",
+        "subgroup": "side-delts"
+      },
+      "equipment": "Dumbbells",
+      "id": "mike-sommerfeld-high-volume-push:1:4",
+      "image": {
+        "sha256": "0deb1f2f8b49b8a5d49f84dda765816e0758ee2d7d43919b3de2adc62e34a224",
+        "src": "/media/illustrations/mike-sommerfeld-high-volume-push_1_4/v1-0deb1f2f8b49.png"
+      },
+      "muscles": [
+        "Medial deltoids"
+      ],
+      "name": "Dumbbell lateral raise"
+    },
+    {
+      "classification": {
+        "group": "back",
+        "sourceName": "Seated wide-grip lat pulldown",
+        "subgroup": "lats"
+      },
+      "equipment": "Cable machine",
+      "id": "intense-back-workout-with-fousey-bil4phx-lq4:1:2",
+      "image": {
+        "sha256": "55985e65a142c32e6f4e90483c28d56518143da3e48a6066a00ea6885332ba3a",
+        "src": "/media/illustrations/intense-back-workout-with-fousey-bil4phx-lq4_1_2/v1-55985e65a142.png"
+      },
+      "muscles": [
+        "Latissimus dorsi"
+      ],
+      "name": "Seated wide-grip lat pulldown"
+    },
+    {
+      "classification": {
+        "group": "legs",
+        "sourceName": "Seated leg extension",
+        "subgroup": "quadriceps"
+      },
+      "equipment": "Leg extension machine",
+      "id": "the-smart-way-to-train-4-weeks-out-from-olympia-leg-day-lfxhmcofmqw:1:3",
+      "image": {
+        "sha256": "5eaadcd1ad18374a3373d7eb6d495009e160a68e6c703f5835309ade95973f67",
+        "src": "/media/illustrations/the-smart-way-to-train-4-weeks-out-from-olympia-leg-day-lfxhmcofmqw_1_3/v1-5eaadcd1ad18.png"
+      },
+      "muscles": [
+        "Quadriceps"
+      ],
+      "name": "Seated leg extension"
+    },
+    {
+      "classification": {
+        "group": "chest",
+        "sourceName": "Standard floor push-up",
+        "subgroup": null
+      },
+      "equipment": "Bodyweight",
+      "id": "spike-52613718-c4a5-4438-8caa-ddaf4cd8eff6",
+      "image": {
+        "sha256": "20eb9653512873a3c7245868594f37a9d1da4299909ad8115ce94bea132a175c",
+        "src": "/media/illustrations/spike-52613718-c4a5-4438-8caa-ddaf4cd8eff6/v1-20eb96535128.png"
+      },
+      "muscles": [
+        "Pectorals",
+        "Triceps"
+      ],
+      "name": "Standard floor push-up"
+    },
+    {
+      "classification": {
+        "group": "glutes",
+        "sourceName": "Bodyweight glute bridge",
+        "subgroup": "gluteus-maximus"
+      },
+      "equipment": "Bodyweight",
+      "id": "spike-fe137556-682d-477b-83b2-05e274febfd6",
+      "image": {
+        "sha256": "6a85ddd12704c95a9f4b17917fd68a269da513f2cd0fd5bcc5d28fd0a48a71ca",
+        "src": "/media/illustrations/spike-fe137556-682d-477b-83b2-05e274febfd6/v1-6a85ddd12704.png"
+      },
+      "muscles": [
+        "Gluteus maximus"
+      ],
+      "name": "Bodyweight glute bridge"
+    },
+    {
+      "classification": {
+        "group": "legs",
+        "sourceName": "Bodyweight squat",
+        "subgroup": "quadriceps"
+      },
+      "equipment": "Bodyweight",
+      "id": "spike-363da65b-5909-4306-9699-90e76be18b76",
+      "image": {
+        "sha256": "983dee3bb2727de1ed888a1ccff6b88173acc94bb5f579f87c4133b3f193d734",
+        "src": "/media/illustrations/spike-363da65b-5909-4306-9699-90e76be18b76/v1-983dee3bb272.png"
+      },
+      "muscles": [
+        "Quadriceps",
+        "Gluteus maximus"
+      ],
+      "name": "Bodyweight squat"
+    },
+    {
+      "classification": {
+        "group": "glutes",
+        "sourceName": "Side-lying hip abduction",
+        "subgroup": "gluteus-medius-minimus"
+      },
+      "equipment": "Bodyweight",
+      "id": "spike-ef1f1d88-dbcf-4c65-894d-3bfd444c62de",
+      "image": {
+        "sha256": "300de3f818dcd00216cc225df3a6ffcbed38148e5f9a085909da9f18c3ab85e3",
+        "src": "/media/illustrations/spike-ef1f1d88-dbcf-4c65-894d-3bfd444c62de/v1-300de3f818dc.png"
+      },
+      "muscles": [
+        "Gluteus medius"
+      ],
+      "name": "Side-lying hip abduction"
+    },
+    {
+      "classification": {
+        "group": "core",
+        "sourceName": "Floor abdominal crunch",
+        "subgroup": "abs"
+      },
+      "equipment": "Bodyweight",
+      "id": "spike-87605e92-ce29-4ba8-b4f8-7f90f6fc736e",
+      "image": {
+        "sha256": "57ac19ec75c1a3eaba3569a13108fadea1575f2274d7bdcc6c573f5c72cf9bc1",
+        "src": "/media/illustrations/spike-87605e92-ce29-4ba8-b4f8-7f90f6fc736e/v1-57ac19ec75c1.png"
+      },
+      "muscles": [
+        "Rectus abdominis"
+      ],
+      "name": "Floor abdominal crunch"
+    },
+    {
+      "classification": {
+        "group": "legs",
+        "sourceName": "Barbell Romanian deadlift",
+        "subgroup": "hamstrings"
+      },
+      "equipment": "Barbell",
+      "id": "spike-746c8e1f-77e6-4440-a19a-0908e4fc110f",
+      "image": {
+        "sha256": "aaebd1688de847d9146cff9e32d797528d29fd1c0e8981de9c07295093566b06",
+        "src": "/media/illustrations/spike-746c8e1f-77e6-4440-a19a-0908e4fc110f/v1-aaebd1688de8.png"
+      },
+      "muscles": [
+        "Hamstrings",
+        "Gluteus maximus"
+      ],
+      "name": "Barbell Romanian deadlift"
+    },
+    {
+      "classification": {
+        "group": "legs",
+        "sourceName": "Dumbbell Bulgarian split squat",
+        "subgroup": "quadriceps"
+      },
+      "equipment": "Dumbbells and bench",
+      "id": "spike-69d8110e-3584-4068-82d3-baf0e354b984",
+      "image": {
+        "sha256": "80b4047beda496c51b9d440a25f791d302e790adb2ccedb5f9f9a149ae778740",
+        "src": "/media/illustrations/spike-69d8110e-3584-4068-82d3-baf0e354b984/v1-80b4047beda4.png"
+      },
+      "muscles": [
+        "Quadriceps",
+        "Gluteus maximus"
+      ],
+      "name": "Dumbbell Bulgarian split squat"
+    },
+    {
+      "classification": {
+        "group": "chest",
+        "sourceName": "Lying dumbbell pullover",
+        "subgroup": null
+      },
+      "equipment": "Dumbbell and bench",
+      "id": "spike-129bbf1a-d9e7-4e49-9636-718cc721d5b2",
+      "image": {
+        "sha256": "edcd05b22c9956316c6529c7497631074c3789e13194f449caa1ac8cfd1d0316",
+        "src": "/media/illustrations/spike-129bbf1a-d9e7-4e49-9636-718cc721d5b2/v1-edcd05b22c99.png"
+      },
+      "muscles": [
+        "Pectorals",
+        "Latissimus dorsi"
+      ],
+      "name": "Lying dumbbell pullover"
+    }
+  ],
+  "registryVersion": 1
+}

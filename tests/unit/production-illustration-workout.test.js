@@ -1,0 +1,46 @@
+// @vitest-environment jsdom
+import{beforeAll,afterAll,beforeEach,expect,it}from'vitest';
+import{createWorkout,updateWorkout,serializeWorkout,parseWorkout,emptyWorkoutState,WORKOUT_STORAGE_KEY}from'../../src/workout-plan.js';
+import{encodeCloudWorkout,decodeCloudWorkout}from'../../src/cloud-workout.js';
+import{mountWorkoutWorkspace}from'../../src/workout-workspace.js';
+import{createWorkoutSync}from'../../src/workout-sync.js';
+import{buildExerciseLibrary}from'../../src/exercise-library.js';
+import{renderIllustrationLibrary}from'../../src/illustration-library.js';
+import{fakeWorkoutAdapter}from'../helpers/fake-workout-adapter.js';
+import{illustrationWorkspaceOptions}from'../../src/illustration-workspace.mjs';
+const id='spike-00000000-0000-4000-8000-000000000001',source='source:1:1';
+const routines=[{id:'source',status:'published',title:'Reviewed source',contentAuthority:{mode:'source_evidenced'},source:{videoId:'abcdefghijk'},blocks:[{order:1,exercises:[{order:1,name:'Lat pulldown',aliases:[],notes:'Original source cue.',prescription:{mode:'reps',sets:3,value:12,unit:'reps',perSide:false},restAfterSeconds:60,evidence:{startSeconds:42},demonstrationImage:{src:'/media/exercises/source/1-1.png',alt:'Original source image'}}]}]}];
+const sourceEntries=()=>buildExerciseLibrary(routines);
+const manifest=()=>({libraryVersion:1,entries:[{sourceKey:source,name:'Lat pulldown',origin:'source',equipment:'Cable machine',classification:{sourceName:'Lat pulldown',group:'back',subgroup:'lats'},muscles:['Latissimus dorsi'],image:{src:`/media/illustrations/source_1_1/v1-${'a'.repeat(12)}.png`,sha256:'a'.repeat(64)}},{sourceKey:id,name:'Push-up',origin:'standalone',equipment:'Bodyweight',classification:{sourceName:'Push-up',group:'chest',subgroup:null},muscles:['Pectorals','Triceps'],image:{src:`/media/illustrations/${id}/v1-${'b'.repeat(12)}.png`,sha256:'b'.repeat(64)}}]});
+beforeAll(()=>{Object.defineProperty(HTMLDialogElement.prototype,'showModal',{configurable:true,value(){this.open=true;}});Object.defineProperty(HTMLDialogElement.prototype,'close',{configurable:true,value(){this.open=false;this.dispatchEvent(new Event('close'));}});});
+afterAll(()=>{delete HTMLDialogElement.prototype.showModal;delete HTMLDialogElement.prototype.close;});beforeEach(()=>{document.body.replaceChildren();localStorage.clear();});
+const flush=()=>new Promise(r=>setTimeout(r,0));
+it('round trips mixed IDs in the existing version-1 local and cloud envelope',()=>{let w=updateWorkout(createWorkout(),{type:'add',exerciseId:source});w=updateWorkout(w,{type:'add',exerciseId:id});const encoded=serializeWorkout(w);expect(JSON.parse(encoded).workoutVersion).toBe(1);expect(parseWorkout(encoded)).toEqual(w);expect(decodeCloudWorkout('saved',{...encodeCloudWorkout(w),createdAt:{toMillis:()=>100}}).workout).toEqual(w);});
+it('keeps old targets and serialized snapshots unchanged and rejects malformed IDs',()=>{const w={name:'Legacy',items:[{exerciseId:source,sets:4,reps:8,restSeconds:90,done:true}]};expect(serializeWorkout(parseWorkout(serializeWorkout(w)))).toBe(serializeWorkout(w));for(const bad of['spike-invalid','spike-00000000000040008000000000000001','source:0:1','https://evil.test'])expect(()=>updateWorkout(createWorkout(),{type:'add',exerciseId:bad})).toThrow();});
+it('retains original source metadata when attaching an illustration by existing ID',()=>{const before=sourceEntries()[0];const options=illustrationWorkspaceOptions(manifest(),sourceEntries());const merged=options.selectionEntries.find(e=>e.id===source);expect(merged.source).toEqual(before.source);expect(merged.notes).toBe(before.notes);expect(merged.prescription).toEqual(before.prescription);expect(merged.image.src).toContain('/media/illustrations/');expect(options.localOnly).not.toBe(true);expect(options.workoutModel).toBeUndefined();});
+it('shares selection and Preview with the production storage key and preserves source-free cards',()=>{const root=document.createElement('section'),library=document.createElement('section');document.body.append(root,library);const workspace=mountWorkoutWorkspace(root,routines,{...illustrationWorkspaceOptions(manifest(),sourceEntries()),storage:localStorage});workspace.show('selection');renderIllustrationLibrary(library,manifest(),sourceEntries(),{selection:workspace.selection});library.querySelectorAll('article h2').forEach(h=>h.click());root.querySelector('[data-open-preview]').click();expect([...root.querySelectorAll('[data-preview-exercise]')].map(r=>r.dataset.previewExercise)).toEqual([source,id]);expect(root.querySelectorAll('[data-selection-preview] details,[data-selection-preview] a')).toHaveLength(0);expect(root.querySelector('[data-selection-preview]').textContent).not.toContain('Reviewed source');expect(library.textContent).not.toMatch(/Passed|\d+\/100/);expect(JSON.parse(localStorage.getItem(WORKOUT_STORAGE_KEY)).active.items.map(i=>i.exerciseId)).toEqual([source,id]);});
+it('signs in and saves mixed selections using the existing sync controller',async()=>{localStorage.setItem(WORKOUT_STORAGE_KEY,JSON.stringify(emptyWorkoutState()));const adapter=fakeWorkoutAdapter(),sync=createWorkoutSync({adapter,storage:localStorage,makeId:()=> 'mixed-save'});adapter.emitAuth(null);const root=document.createElement('section'),library=document.createElement('section');document.body.append(root,library);const workspace=mountWorkoutWorkspace(root,routines,{...illustrationWorkspaceOptions(manifest(),sourceEntries()),storage:localStorage,sync});workspace.show('selection');renderIllustrationLibrary(library,manifest(),sourceEntries(),{selection:workspace.selection});library.querySelectorAll('article h2').forEach(h=>h.click());root.querySelector('[data-open-save]').click();root.querySelector('[data-workout-name]').value='Mixed online';root.querySelector('[data-name-workout]').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));await flush();await flush();expect(adapter.records.get('alice').get('mixed-save').workout.items.map(i=>i.exerciseId)).toEqual([source,id]);expect(root.querySelector('[data-saved-name]').textContent).toBe('Mixed online');expect(JSON.parse(localStorage.getItem(WORKOUT_STORAGE_KEY)).workouts).toEqual([]);await sync.dispose();});
+it('preserves valid saved draft IDs and targets when the illustration manifest is unavailable', () => {
+  const state = emptyWorkoutState();
+  state.active = updateWorkout(updateWorkout(createWorkout(), { type: 'add', exerciseId: source }), { type: 'add', exerciseId: id });
+  state.active.items[1].sets = 4;
+  localStorage.setItem(WORKOUT_STORAGE_KEY, JSON.stringify(state));
+  const root = document.createElement('section'); document.body.append(root);
+  const workspace = mountWorkoutWorkspace(root, routines, { storage: localStorage });
+  workspace.show('selection'); root.querySelector('[data-open-preview]').click();
+  expect(root.querySelectorAll('[data-preview-exercise]')).toHaveLength(2);
+  expect(root.querySelector(`[data-preview-exercise="${id}"]`).textContent).toContain('Exercise unavailable');
+  root.querySelector(`[data-deselect-exercise="${source}"]`).click();
+  expect(JSON.parse(localStorage.getItem(WORKOUT_STORAGE_KEY)).active.items).toEqual([state.active.items[1]]);
+});
+it('updates illustration selection when a same-account sync event brings the current draft', async () => {
+  const adapter = fakeWorkoutAdapter(), sync = createWorkoutSync({ adapter, storage: localStorage });
+  adapter.emitAuth({ uid: 'alice' }); await flush();
+  const root = document.createElement('section'), library = document.createElement('section'); document.body.append(root, library);
+  const workspace = mountWorkoutWorkspace(root, routines, { ...illustrationWorkspaceOptions(manifest(), sourceEntries()), storage: localStorage, sync });
+  workspace.show('selection'); renderIllustrationLibrary(library, manifest(), sourceEntries(), { selection: workspace.selection });
+  sync.setDraft(updateWorkout(createWorkout(), { type: 'add', exerciseId: id })); adapter.publish('alice');
+  expect(library.querySelector(`[data-select-exercise="${id}"]`).checked).toBe(true);
+  expect(root.querySelector('[data-selection-count]').textContent).toBe('1 exercise selected');
+  await sync.dispose();
+});

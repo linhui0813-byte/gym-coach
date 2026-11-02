@@ -12,11 +12,13 @@ export async function publicationResumeWorkspace({ reviewed = true, captured = t
   const rootDir = await rendererWorkspace();
   await rm(join(rootDir, "data/routines"), { recursive: true });
   await rm(join(rootDir, "content/exercise-media-assets"), { recursive: true });
+  await rm(join(rootDir, "content/illustration-assets"), { recursive: true, force: true });
   await mkdir(join(rootDir, "data/routines"));
   await mkdir(join(rootDir, "private-inputs"));
   for (const [name, value] of Object.entries({
     "sources.json": sourceRegistry(),
     "exercise-media.json": { registryVersion: 2, media: [] },
+    "exercise-illustrations.json": { registryVersion: 1, approval: null, entries: [] },
     "catalog-policy.json": { policyVersion: 1, status: "unconfirmed", targetPublishedRoutines: null }
   })) await writeFile(join(rootDir, "content", name), JSON.stringify(value));
   const candidate = routineFixture({ id: "resume-routine", inputSha256: hash(INPUT_TEXT) });

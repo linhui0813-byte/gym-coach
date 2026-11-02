@@ -73,6 +73,7 @@ Keep at most three proposed ADRs awaiting review. Do not store transcripts, cred
 | [0029](0029-sync-private-workouts-with-google-and-firebase.md) | accepted | Sync private personal workouts with Google sign-in and Firebase |
 | [0030](0030-allow-owner-confirmed-workout-deletion.md) | accepted | Allow owner-confirmed deletion of saved workouts |
 | [0031](0031-allow-private-workout-ordering.md) | accepted | Allow private exercise and workout ordering without rewriting snapshots |
+| [0032](0032-add-approved-exercise-illustrations.md) | accepted | Add separately approved exercise illustrations using existing workout IDs |
 
 ## Future decision triggers
 

@@ -12,6 +12,7 @@ const FORBIDDEN_ARTIFACT_PATTERN =
 const IMAGE_ARTIFACT_PATTERN = /\.(?:png|jpe?g|webp)$/i;
 const GENERATED_EXERCISE_IMAGE_PATTERN =
   /^(?:client\/)?media\/exercises\/[a-z0-9]+(?:-[a-z0-9]+)*\/[1-9]\d*-[1-9]\d*\.(?:png|jpe?g|webp)$/;
+const GENERATED_ILLUSTRATION_PATTERN = /^(?:client\/)?media\/illustrations\/(?:[a-z0-9_-]+)\/v1-[a-f0-9]{12}\.png$/;
 const APPROVED_SITE_IMAGE_PATTERN = /^(?:client\/)?social-preview\.png$/;
 
 function isForbiddenArtifact(path) {
@@ -19,6 +20,7 @@ function isForbiddenArtifact(path) {
   if (FORBIDDEN_ARTIFACT_PATTERN.test(portablePath)) return true;
   return IMAGE_ARTIFACT_PATTERN.test(portablePath) &&
     !GENERATED_EXERCISE_IMAGE_PATTERN.test(portablePath) &&
+    !GENERATED_ILLUSTRATION_PATTERN.test(portablePath) &&
     !APPROVED_SITE_IMAGE_PATTERN.test(portablePath);
 }
 
@@ -50,6 +52,8 @@ describe("production build boundary", () => {
       ["reviews/secret.json", "assets/frame.png"]
     );
     expect(isForbiddenArtifact("social-preview.png")).toBe(false);
+    expect(isForbiddenArtifact("media/illustrations/spike-00000000-0000-4000-8000-000000000001/v1-123456abcdef.png")).toBe(false);
+    expect(isForbiddenArtifact("media/illustrations/unregistered.png")).toBe(true);
   });
 
   it("puts only the registered hash-matching exercise image in a real Vite build", async () => {

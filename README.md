@@ -91,3 +91,5 @@ Feature-ready requires all software checks plus three Qwen-approved routines rep
 Content-launch-ready additionally requires a launch target and category minimums confirmed by Hui after measuring pilot review effort. The proposed 20-routine target is not yet approved. Neither milestone authorizes deployment or publication to a hosting provider.
 
 See [plans/gym-coach-mvp-plan.md](plans/gym-coach-mvp-plan.md) for the complete acceptance criteria and safety boundaries. Architecture rationale and decision history are recorded in [docs/decisions/README.md](docs/decisions/README.md).
+
+The Exercises library production integration is documented in [docs/exercise-illustrations.md](docs/exercise-illustrations.md). Its eleven illustrations are bound to Hui's approved preview and accepted ADR 0032; generation and review records remain private.

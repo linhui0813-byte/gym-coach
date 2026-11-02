@@ -1,6 +1,6 @@
 {
   "name": "gym-coach-routine-library",
-  "version": "2.5.1",
+  "version": "2.6.0",
   "private": true,
   "engines": {
     "node": ">=22.13.0"
@@ -44,7 +44,10 @@
     "catalog:build": "node scripts/build-catalog.mjs",
     "review:grok": "node scripts/review-with-grok.mjs",
     "test:firebase": "firebase emulators:exec --project demo-gym-coach --only auth,firestore \"vitest run --config vitest.firebase.config.mjs\"",
-    "test:firebase:coverage": "firebase emulators:exec --project demo-gym-coach --only auth,firestore \"vitest run --config vitest.firebase.config.mjs --coverage\""
+    "test:firebase:coverage": "firebase emulators:exec --project demo-gym-coach --only auth,firestore \"vitest run --config vitest.firebase.config.mjs --coverage\"",
+    "illustrations:preview": "node scripts/illustration-integration.mjs prepare",
+    "illustrations:serve": "node scripts/illustration-integration.mjs serve",
+    "illustrations:promote": "node scripts/illustration-integration.mjs promote"
   },
   "dependencies": {
     "ajv": "^8.20.0",

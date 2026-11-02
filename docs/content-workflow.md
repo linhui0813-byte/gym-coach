@@ -286,3 +286,7 @@ The orchestrator returns one truthful terminal state:
 * `BLOCKED`: final `INSUFFICIENT_EVIDENCE`, exhausted recovery, or another source/evidence, Qwen, validation, collision, browser, or environment failure prevents publication or the next authorized stage.
 
 Every report names the last completed stage, artifact paths, verification evidence, and either the next authorized stage or a terminal blocker. `NEEDS_OBSERVATION` is an internal recoverable state, never a user-facing terminal report. Continue every in-scope authorized stage before reporting; never turn a newly discovered in-scope goal into a requirement question. The explicit publication request authorizes the complete local operation and pauses exactly once at the assembled preview for Hui's decision. That preview is the only planned Hui checkpoint. After approval, continue without another permission question. This is operational authorization, not a copyright or licensing claim. Commit, push, pull request, merge, and deployment remain separately authorized actions.
+
+## Standalone exercise illustrations
+
+Use [the illustration workflow](exercise-illustrations.md) for the separately approved display registry. Routine evidence and source-media approvals remain governed by this document.

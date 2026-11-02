@@ -12,6 +12,8 @@ private-inputs/
 data/drafts/
 data/reviews/
 public/data/catalog.json
+public/data/exercise-illustrations.json
+public/media/illustrations/
 public/media/exercises/
 
 # Local configuration and state

@@ -10,6 +10,8 @@ export default defineConfig({
       reporter: ["text", "json-summary", "lcov"],
       reportsDirectory: "coverage-integration",
       include: [
+        "scripts/lib/illustration-catalog.mjs",
+        "scripts/lib/illustration-preview.mjs",
         "scripts/lib/additional-capture.mjs",
         "scripts/lib/captured-frame-semantic-correction.mjs",
         "scripts/lib/content-pipeline.mjs",
