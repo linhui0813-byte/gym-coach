@@ -1,10 +1,10 @@
 # Exercise illustrations
 
-Version 2.6.1 contains seventeen illustrations on the normal
+Version 2.6.2 contains forty-seven illustrations on the normal
 `#exercise-library` route. Hui approved the initial eleven on 2026-11-02 and
-six additional drawings on 2026-11-03. It uses the existing Preview, Save
+six additional drawings and the subsequent thirty-drawing batch on 2026-11-03. It uses the existing Preview, Save
 workout, My Workouts and Google account sync. Existing IDs, the version-1
-personal-workout envelope and `gym-coach.workouts.v1` remain stable. The nine
+personal-workout envelope and `gym-coach.workouts.v1` remain stable. The thirteen
 standalone illustrations remain separate from the reviewed routine catalog
 and its Exercises and Video notes pages.
 
@@ -57,6 +57,25 @@ For the original three IDs, underlying reviewed source metadata is preserved.
    until approval, retain any failed status, and preserve the separate
    publication and deployment gates. Ask before drawing only if an unresolved
    duplicate or missing source evidence prevents the work.
+
+## Thirty-drawing acceptance on 2026-11-03
+
+Hui's explicit "all accepted" accepts all thirty drawings in the two-wave demo,
+including its three held candidates. Twenty-six reuse existing source exercise
+IDs; hip thrust, cable glute kickback, hanging knee raise and forearm plank retain
+the four standalone IDs allocated before drawing. The prior seventeen entries
+and image bytes remain intact.
+
+Twenty-seven drawings retain verified Grok passes. Pull-up and unilateral
+plate-loaded lat pulldown retain their final rejected reviews after the one
+permitted redraw. Cable glute kickback retains its unverified reviewer-runtime
+result. These three have separate direct-Hui acceptance; none is relabeled as a
+Grok pass, and no extra provider call is made. Acceptance records bind each ID,
+display entry and exact PNG hash to the reviewed demo digest. Original source
+observations, prompts, all attempts and review evidence stay private by ID.
+
+This is local content adoption. Git shipping and public deployment retain their
+separate authorization gates.
 
 ## Six-drawing acceptance on 2026-11-03
 

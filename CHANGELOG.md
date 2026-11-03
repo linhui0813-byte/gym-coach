@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.6.2 — 2026-11-03
+
+* Add thirty Hui-accepted exercise illustrations across Back, Chest, Shoulders, Arms, Legs, Glutes and Core, expanding Exercises library from seventeen to forty-seven cards.
+* Reuse twenty-six existing source exercise IDs and retain four newly allocated standalone IDs; preserve the existing workout format and classification controls.
+* Keep all original Grok outcomes and the exact demo-bound Hui acceptance private by ID, including direct acceptance of two rejected redraws and one drawing with an unverified reviewer runtime.
+
 ## 2.6.1 — 2026-11-03
 
 * Add six Hui-approved illustrations: incline dumbbell curl, cable rope triceps pushdown, chest-supported plate-loaded row, machine rear-delt fly, standing machine calf raise, and standing cable oblique twist.
