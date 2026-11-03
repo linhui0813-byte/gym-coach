@@ -1,6 +1,6 @@
 # Exercise illustrations
 
-Version 2.6.3 contains forty-seven illustrations on the normal
+Version 2.6.4 contains forty-seven illustrations on the normal
 `#exercise-library` route. Hui approved the initial eleven on 2026-11-02 and
 six additional drawings and the subsequent thirty-drawing batch on 2026-11-03. It uses the existing Preview, Save
 workout, My Workouts and Google account sync. Existing IDs, the version-1

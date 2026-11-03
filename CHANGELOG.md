@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.4 — 2026-11-03
+
+* Add worked invocation examples for a seven-exercise batch and resuming a batch with a blocked Grok runtime.
+* Bring the illustration workflow skill to 100/100 under NLPM 1.4.3, confirmed by independent scoring and a separate vague-language scan.
+
 ## 2.6.3 — 2026-11-03
 
 * Add the project-local add-exercise-illustrations skill for two waves of three worker jobs, five exercises per job, with main-agent duplicate reservations and a combined approval demo.

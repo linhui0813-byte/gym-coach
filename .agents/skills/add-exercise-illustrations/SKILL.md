@@ -197,3 +197,26 @@ QA evidence, local adoption status and any remaining work.
 
 Commit, push and deployment follow AGENTS.md and require their existing authority.
 An instruction to run this illustration workflow alone does not ship a release.
+
+## 6. Worked examples
+
+<example>
+Context: Hui requests fewer exercises than the default thirty.
+user: "Use $add-exercise-illustrations to add seven exercise illustrations."
+assistant: "Hui, I'll assign two jobs with five and two slots in one wave, using
+one Grok shortlist per job. Main cto will reserve each movement and permanent ID
+before drawing. Each exercise gets one initial drawing/review pair and at most
+one advice-guided redraw/review after a completed content rejection. I'll show
+you the combined working demo for approval."
+</example>
+
+<example>
+Context: An interrupted batch has a saved active worker and a Grok review that
+scored 93 but advertised nineteen skills in its actual initialization stream.
+user: "Resume this illustration batch and prepare the demo."
+assistant: "Hui, I'll reuse the saved worker and reconcile its existing calls
+before continuing. That review is blocked because its runtime violated the QA
+boundary. I'll preserve the result, mark that transport configuration unusable,
+and hold its unstarted dependent work. The failed review gets no automatic retry.
+The completed drawing can appear as held in the private demo for your decision."
+</example>
