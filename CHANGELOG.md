@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.6.1 — 2026-11-03
+
+* Add six Hui-approved illustrations: incline dumbbell curl, cable rope triceps pushdown, chest-supported plate-loaded row, machine rear-delt fly, standing machine calf raise, and standing cable oblique twist.
+* Expand Exercises library to seventeen cards with the existing classification, enlargement, Preview and Save workout controls.
+* Keep duplicate checks, YouTube references, generation prompts, original Grok results and Hui's final decisions private by exercise ID.
+* Generate and review illustrations before asking Hui to approve the rendered demo.
+
 ## 2.6.0 — 2026-11-02
 
 * Add Exercises library with two-level primary-muscle filters, selectable illustration cards, enlargement, Preview, and the existing Save workout flow.

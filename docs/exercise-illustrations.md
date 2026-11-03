@@ -1,10 +1,12 @@
 # Exercise illustrations
 
-The 2.6.0 integration adds the normal `#exercise-library` route, with eleven illustrations promoted after Hui approved the exact preview on 2026-11-02. It uses the
-existing Preview, Save workout, My Workouts and Google account sync. It keeps
-all eleven current IDs, the version-1 personal-workout envelope and
-`gym-coach.workouts.v1`. The eight standalone examples remain separate from the
-reviewed routine catalog and its Exercises and Video notes pages.
+Version 2.6.1 contains seventeen illustrations on the normal
+`#exercise-library` route. Hui approved the initial eleven on 2026-11-02 and
+six additional drawings on 2026-11-03. It uses the existing Preview, Save
+workout, My Workouts and Google account sync. Existing IDs, the version-1
+personal-workout envelope and `gym-coach.workouts.v1` remain stable. The nine
+standalone illustrations remain separate from the reviewed routine catalog
+and its Exercises and Video notes pages.
 
 Implementation scope and status: [production integration plan](../plans/exercise-library-production-2.6.0.md).
 Accepted architecture: [ADR 0032](decisions/0032-add-approved-exercise-illustrations.md).
@@ -33,7 +35,8 @@ For the original three IDs, underlying reviewed source metadata is preserved.
    published entries and pending private records before sending a reference
    to GPT. Record the checked IDs, result and date. Reuse a duplicate's ID;
    ask Hui to decide an uncertain movement match.
-2. Let Grok propose a shortlist for Hui to review. Use influential fitness
+2. Let Grok propose a shortlist and verify the references, then continue to
+   drawing without asking Hui to approve the shortlist. Use influential fitness
    creators on YouTube; record the observed influence evidence, exact video,
    at least 1,000 observed likes, check date and observed movement timestamps.
    Existing historical references in this eleven-image integration stay intact.
@@ -48,8 +51,30 @@ For the original three IDs, underlying reviewed source metadata is preserved.
    advice for one GPT redraw. A remaining failure requires Hui's intervention.
    Keep every attempt and review; acceptance of an image is separate from
    publication approval. Keep scores and evidence in private records.
+6. Show Hui a working Exercises library demo containing the drawn candidates
+   and ask for approval of that exact preview. This is the planned Hui approval
+   checkpoint for each authorized illustration batch. Keep candidates private
+   until approval, retain any failed status, and preserve the separate
+   publication and deployment gates. Ask before drawing only if an unresolved
+   duplicate or missing source evidence prevents the work.
 
-This release performs none of those discovery, drawing or provider calls.
+## Six-drawing acceptance on 2026-11-03
+
+Hui's explicit "all 6 approved" accepts the exact drawings shown in the demo:
+incline dumbbell curl, cable rope triceps pushdown, chest-supported plate-loaded
+row, machine rear-delt fly, standing machine calf raise and standing cable
+oblique twist. Five retain existing source IDs; the oblique twist retains its
+allocated standalone ID. The prior eleven entries and images remain intact.
+
+The private acceptance records bind each ID, display entry and image hash to
+the reviewed demo and Hui's instruction. Four drawings retain their Grok
+passes. The calf retains its rejected final Grok result, and the oblique twist
+retains its failed review transport record; both have separate direct-Hui
+acceptance. Neither is relabeled as a Grok pass. No additional Grok completion
+is needed for this accepted batch. Routine evidence review and public
+deployment retain their own gates.
+
+The initial 2.6.0 integration below performs no discovery, drawing or provider calls.
 
 ## Prepare the existing eleven for Hui
 
