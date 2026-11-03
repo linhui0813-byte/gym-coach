@@ -1,6 +1,6 @@
 # Exercise illustrations
 
-Version 2.6.2 contains forty-seven illustrations on the normal
+Version 2.6.3 contains forty-seven illustrations on the normal
 `#exercise-library` route. Hui approved the initial eleven on 2026-11-02 and
 six additional drawings and the subsequent thirty-drawing batch on 2026-11-03. It uses the existing Preview, Save
 workout, My Workouts and Google account sync. Existing IDs, the version-1
@@ -30,6 +30,16 @@ These records and source controls stay off illustration cards and previews.
 For the original three IDs, underlying reviewed source metadata is preserved.
 
 ## Reference and review procedure for later work
+
+For a new batch or a resumed batch, use the project-local
+[$add-exercise-illustrations](../.agents/skills/add-exercise-illustrations/SKILL.md)
+skill. The default is thirty candidates in two waves, each with three workers
+handling five exercises. Main cto owns the shared duplicate reservations,
+cross-worker audit and combined demo; the skill defines ownership, call limits
+and resume records. The reference and review rules below remain in force.
+Example request: "Use $add-exercise-illustrations to add 30 exercise illustrations."
+The workflow prepares drawings and a private demo for Hui's approval; Git shipping
+and public deployment retain their separate authorization.
 
 1. Compare names, aliases, equipment and equivalent movements against both
    published entries and pending private records before sending a reference

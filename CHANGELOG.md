@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.6.3 — 2026-11-03
+
+* Add the project-local add-exercise-illustrations skill for two waves of three worker jobs, five exercises per job, with main-agent duplicate reservations and a combined approval demo.
+* Document per-job shortlist limits, smaller-batch allocation, resumable call accounting, exclusive worker ownership, review failure handling and approval-bound local adoption.
+* Link the workflow from AGENTS.md and the illustration guide.
+
 ## 2.6.2 — 2026-11-03
 
 * Add thirty Hui-accepted exercise illustrations across Back, Chest, Shoulders, Arms, Legs, Glutes and Core, expanding Exercises library from seventeen to forty-seven cards.
