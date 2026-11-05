@@ -1,12 +1,13 @@
 # Exercise illustrations
 
-Version 2.6.4 contains forty-seven illustrations on the normal
-`#exercise-library` route. Hui approved the initial eleven on 2026-11-02 and
-six additional drawings and the subsequent thirty-drawing batch on 2026-11-03. It uses the existing Preview, Save
-workout, My Workouts and Google account sync. Existing IDs, the version-1
-personal-workout envelope and `gym-coach.workouts.v1` remain stable. The thirteen
-standalone illustrations remain separate from the reviewed routine catalog
-and its Exercises and Video notes pages.
+Version 2.6.5 contains seventy-two illustrations on the normal
+`#exercise-library` route. Hui approved the initial eleven on 2026-11-02,
+six additional drawings and a thirty-drawing batch on 2026-11-03, and twenty-five
+additional drawings on 2026-11-05. It uses the existing Preview, Save workout,
+My Workouts and Google account sync. Existing IDs, the version-1 personal-workout
+envelope and `gym-coach.workouts.v1` remain stable. Standalone illustrations
+remain separate from the reviewed routine catalog and its Exercises and Video
+notes pages.
 
 Implementation scope and status: [production integration plan](../plans/exercise-library-production-2.6.0.md).
 Accepted architecture: [ADR 0032](decisions/0032-add-approved-exercise-illustrations.md).
@@ -41,6 +42,14 @@ Example request: "Use $add-exercise-illustrations to add 30 exercise illustratio
 The workflow prepares drawings and a private demo for Hui's approval; Git shipping
 and public deployment retain their separate authorization.
 
+Every illustration worker uses an explicitly selected full-capability model and
+`xhigh` reasoning effort. Resolve the latest suitable available model when a new
+batch starts; the verified baseline on 2026-11-04 is `gpt-6.1-sol`. Pin the resolved
+model and effort for both waves, resumes and replacements, and hold affected work
+if those settings cannot be applied. The skill defines launch requirements and
+private records for requested versus observed settings. Image generation and Grok
+review retain their separate model settings.
+
 1. Compare names, aliases, equipment and equivalent movements against both
    published entries and pending private records before sending a reference
    to GPT. Record the checked IDs, result and date. Reuse a duplicate's ID;
@@ -67,6 +76,20 @@ and public deployment retain their separate authorization.
    until approval, retain any failed status, and preserve the separate
    publication and deployment gates. Ask before drawing only if an unresolved
    duplicate or missing source evidence prevents the work.
+
+## Twenty-five-drawing acceptance on 2026-11-05
+
+Hui accepted all twenty-five retained drawings, including the exact goblet squat
+and seated dumbbell wrist curl images after cto's independent visual review.
+Twenty-three retain verified Grok passes. The other two retain their original
+failed Grok reviews and separate direct-Hui acceptance; cto's assessment does
+not relabel either result as a Grok pass.
+
+The original forty-seven entries and PNG bytes remain unchanged. The rejected
+curl/extension duplicate is excluded, preserving the existing Seated leg extension
+and its Quadriceps display data. Four source-blocked slots remain incomplete
+and add no placeholder cards. Approval binds all accepted IDs, display entries
+and exact image hashes to the production-faithful seventy-two-card demo.
 
 ## Thirty-drawing acceptance on 2026-11-03
 

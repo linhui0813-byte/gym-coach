@@ -8,9 +8,9 @@ These are operating records, not a new public schema or a runnable batch CLI.
 
 | Record | Writer | Required information |
 |---|---|---|
-| `batch-state.json` | Main | Batch ID, real authorization reference, count, baseline HEAD/registry/source/assets, preservation snapshot, job assignments/agent handles/write grants, wave, phase, call limits, transport health, browser owner, preview identity and approval |
+| `batch-state.json` | Main | Batch ID, real authorization reference, count, baseline HEAD/registry/source/assets, preservation snapshot, worker model policy, job assignments/agent handles/write grants, wave, phase, call limits, transport health, browser owner, preview identity and approval |
 | `reservations.json` | Main | Slot, worker job, permanent ID, canonical movement/equipment/variation key, compared published/pending/reserved IDs, duplicate decision/reason/date, granted or held status |
-| `workers/<job>/index.json` | Assigned worker | Every slot, actual phase/outcome, record paths, completed/in-flight call IDs, used attempts, errors and handoff summary |
+| `workers/<job>/index.json` | Assigned worker | Every slot, actual phase/outcome, worker launch/runtime settings, record paths, completed/in-flight call IDs, used attempts, errors and handoff summary |
 | `workers/<job>/records/<exercise-id>.json` | Assigned worker | Identity/name/aliases, reference observations and qualification, duplicate reservation, brief/highlights/classification, prompts, all attempts, original provider results and hashes |
 | `workers/<job>/images/` and `jobs/` | Assigned worker | Separate immutable attempt PNGs, exact prompts, original job metadata, answer and event stream for each review |
 | `preview/` | Main | Candidate registry, staged assets/evidence, renderer-input and client-file hashes, combined digest, QA records, approval and rollback identities |
@@ -47,6 +47,28 @@ its assigned slot count; the default full batch returns thirty. Never generate e
 post-drawing replacements to turn an incomplete acceptance count into thirty.
 
 ## Identity, resume and call accounting
+
+Before dispatch, main records `workerModelPolicy` in `batch-state.json` with
+`selection: "latest_suitable_full_capability"`, the concrete `model`,
+`reasoningEffort: "xhigh"`, `resolvedAt` and `selectionEvidence` identifying the
+official guidance and available delegation models checked. The skill's dated
+baseline is `gpt-6.1-sol` on 2026-11-04; each new batch resolves its own model.
+
+Each job's `workerRuntime` record in `workers/<job>/index.json` includes its
+agent handle, `agentType: "worker"`, `requestedModel`,
+`requestedReasoningEffort`, `effectiveModel`, `effectiveReasoningEffort` and
+`verificationEvidence`. Main passes the launch settings and evidence to the
+assigned worker for this record. Keep effective values `null` when runtime
+metadata does not expose them, and state that limit in `verificationEvidence`;
+never copy requested settings into observed fields. An inability to apply the
+required settings or an observed mismatch holds the affected job before provider
+work. Preserve launch history when replacing a worker.
+
+Waves, resumes and replacement workers use the batch's saved model and `xhigh`
+effort, even when a newer model becomes available. For an older batch without
+these records, reconcile saved launch/runtime evidence before continuing; retain
+unknown historical settings as unknown and record explicit settings for any new
+launch. Do not relabel past work or reset provider-call budgets.
 
 Use source-tuple IDs from current published routine data when available. New
 standalone IDs use `spike-` plus a UUID; preserve those IDs permanently. The main

@@ -16,6 +16,28 @@ and [accepted illustration architecture](../../../docs/decisions/0032-add-approv
 Those rules govern references, classification, review and publication. Use
 [$publish-routine](../publish-routine/SKILL.md) for exact-source workout publication.
 
+## Worker model and reasoning effort
+
+For each new batch, main resolves the latest suitable full-capability model from
+current official OpenAI guidance and the models actually available to the
+delegation tool. The verified baseline on **2026-11-04** is **`gpt-6.1-sol` with
+`xhigh` reasoning effort**. This is a dated baseline, not a permanent model pin
+or a literal `latest` model alias. Record the selected concrete model, effort,
+resolution date and selection evidence in the batch records before dispatch.
+
+Launch each job through `spawn_agent` with `agent_type: "worker"`,
+`fork_turns: "none"`, `model: <selected batch model>` and
+`reasoning_effort: "xhigh"`. Supply a self-contained delegation with this skill,
+its record contract, the assigned scope and the ownership rules below. Do not
+rely on inherited settings or a role whose fixed model prevents these overrides.
+
+Keep the selected model and effort unchanged across waves, resumes and replacement
+workers. A newer model becomes eligible at the next new batch. Record each launch's
+requested settings and any observed effective settings separately; requested values
+are not runtime observations. If the required settings cannot be applied, or the
+runtime reports a mismatch, hold affected work without silently downgrading. This
+worker policy does not change image-generation or Grok-review model settings.
+
 ## 1. Establish the batch
 
 1. Confirm the requested count, existing batch to resume, and current checkout.

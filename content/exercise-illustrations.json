@@ -1,12 +1,465 @@
 {
   "approval": {
-    "approvedAt": "2026-11-03T09:19:09.636Z",
+    "approvedAt": "2026-11-05T08:12:58.520930+00:00",
     "approvedBy": "Hui",
-    "entrySetSha256": "24ca7f3a872999175c1eaf0bfff3d220399f4efe6e24ae96cbed872daedd0681",
+    "entrySetSha256": "d9faf997793271f4ea72ef7f94f0b8f3ec941c8b11cc510b7595ec0f595b4487",
     "mode": "direct_hui",
-    "previewDigest": "5375f5d500e8f89313d8c97c585fbbffaa4bb6faa4f06e58d1f4721997f47a10"
+    "previewDigest": "3d6c7af9afc3f48c929c19c5c27842e32491188bff1e168bc0f388d100fb4105"
   },
   "entries": [
+    {
+      "classification": {
+        "group": "back",
+        "sourceName": "Seated single-arm high-cable pulldown",
+        "subgroup": "lats"
+      },
+      "equipment": "Cable machine and incline bench",
+      "id": "intense-back-workout-with-fousey-bil4phx-lq4:1:4",
+      "image": {
+        "sha256": "28ad8a844833074e0db707f2e9b0f338dbda1ab7c6858425fc39f0d36603e36e",
+        "src": "/media/illustrations/intense-back-workout-with-fousey-bil4phx-lq4_1_4/v1-28ad8a844833.png"
+      },
+      "muscles": [
+        "Latissimus dorsi",
+        "Biceps brachii"
+      ],
+      "name": "Seated single-arm high-cable pulldown"
+    },
+    {
+      "classification": {
+        "group": "back",
+        "sourceName": "Bent-over barbell row",
+        "subgroup": "upper-middle-back"
+      },
+      "equipment": "Barbell",
+      "id": "spike-edd0f2ae-2107-4f9d-bdfe-6bcc22e843ac",
+      "image": {
+        "sha256": "526702b3becdc8efe8c6301e8eceb25fe1d8f354c748a540c116015da862796b",
+        "src": "/media/illustrations/spike-edd0f2ae-2107-4f9d-bdfe-6bcc22e843ac/v1-526702b3becd.png"
+      },
+      "muscles": [
+        "Latissimus dorsi",
+        "Rhomboids",
+        "Middle trapezius",
+        "Posterior deltoids",
+        "Biceps brachii"
+      ],
+      "name": "Bent-over barbell row"
+    },
+    {
+      "classification": {
+        "group": "back",
+        "sourceName": "Bench-supported one-arm dumbbell row",
+        "subgroup": "lats"
+      },
+      "equipment": "Dumbbell and flat bench",
+      "id": "spike-d7712b84-feb0-43c0-a22f-2c9866d9c2c3",
+      "image": {
+        "sha256": "3fab0574166df0400c43af43828c0055cd12fc5cd2b8b150bb1b0a71b0ebbcd1",
+        "src": "/media/illustrations/spike-d7712b84-feb0-43c0-a22f-2c9866d9c2c3/v1-3fab0574166d.png"
+      },
+      "muscles": [
+        "Latissimus dorsi",
+        "Rhomboids",
+        "Middle trapezius",
+        "Posterior deltoids",
+        "Biceps brachii"
+      ],
+      "name": "Bench-supported one-arm dumbbell row"
+    },
+    {
+      "classification": {
+        "group": "back",
+        "sourceName": "Standing dumbbell shrug",
+        "subgroup": "upper-middle-back"
+      },
+      "equipment": "Dumbbells",
+      "id": "spike-926aff03-c2c2-46d5-860c-d0c4821fd8b4",
+      "image": {
+        "sha256": "bd8124afe38656b69047ffb7d91f61610db8df3a5f96c1fd4ee42be433cb29e3",
+        "src": "/media/illustrations/spike-926aff03-c2c2-46d5-860c-d0c4821fd8b4/v1-bd8124afe386.png"
+      },
+      "muscles": [
+        "Upper trapezius"
+      ],
+      "name": "Standing dumbbell shrug"
+    },
+    {
+      "classification": {
+        "group": "chest",
+        "sourceName": "Incline plate-loaded chest press",
+        "subgroup": "upper-chest"
+      },
+      "equipment": "Plate-loaded machine",
+      "id": "bulk-rebirth-day-48-chest-in-florida:1:5",
+      "image": {
+        "sha256": "d45d6751e77e7a75aced1365c3788ad88e000f7b9b24a57878da36ab9d26b1a4",
+        "src": "/media/illustrations/bulk-rebirth-day-48-chest-in-florida_1_5/v1-d45d6751e77e.png"
+      },
+      "muscles": [
+        "Pectorals",
+        "Anterior deltoids",
+        "Triceps"
+      ],
+      "name": "Incline plate-loaded chest press"
+    },
+    {
+      "classification": {
+        "group": "chest",
+        "sourceName": "Smith machine incline bench press",
+        "subgroup": "upper-chest"
+      },
+      "equipment": "Smith machine and incline bench",
+      "id": "bulk-rebirth-day-48-chest-in-florida:1:6",
+      "image": {
+        "sha256": "994dae09e15f0e7fccd6010a5d45789d8c500c93132152dade81b88bcb0d709b",
+        "src": "/media/illustrations/bulk-rebirth-day-48-chest-in-florida_1_6/v1-994dae09e15f.png"
+      },
+      "muscles": [
+        "Pectorals",
+        "Anterior deltoids",
+        "Triceps"
+      ],
+      "name": "Smith machine incline bench press"
+    },
+    {
+      "classification": {
+        "group": "chest",
+        "sourceName": "Flat barbell bench press",
+        "subgroup": "mid-lower-chest"
+      },
+      "equipment": "Barbell and flat bench",
+      "id": "spike-48efddf9-4cd1-479c-9e8b-47b0ecd6b490",
+      "image": {
+        "sha256": "d86991edcc4c000432399a40695dcd667a46b2dbfbfba6802f5e954b391266e2",
+        "src": "/media/illustrations/spike-48efddf9-4cd1-479c-9e8b-47b0ecd6b490/v1-d86991edcc4c.png"
+      },
+      "muscles": [
+        "Pectorals",
+        "Anterior deltoids",
+        "Triceps"
+      ],
+      "name": "Flat barbell bench press"
+    },
+    {
+      "classification": {
+        "group": "chest",
+        "sourceName": "Flat dumbbell bench press",
+        "subgroup": "mid-lower-chest"
+      },
+      "equipment": "Dumbbells and flat bench",
+      "id": "spike-3959cca3-6867-4245-9e9f-6afe2b313eef",
+      "image": {
+        "sha256": "c11e39d59e1aa397ebdbef799f930f4628c044be0777dec81db1f5616ea0c958",
+        "src": "/media/illustrations/spike-3959cca3-6867-4245-9e9f-6afe2b313eef/v1-c11e39d59e1a.png"
+      },
+      "muscles": [
+        "Pectorals",
+        "Anterior deltoids",
+        "Triceps"
+      ],
+      "name": "Flat dumbbell bench press"
+    },
+    {
+      "classification": {
+        "group": "chest",
+        "sourceName": "Floor dumbbell chest fly",
+        "subgroup": "mid-lower-chest"
+      },
+      "equipment": "Dumbbells and floor",
+      "id": "spike-110a6614-2fb1-452d-8f35-0fa9213f4ef9",
+      "image": {
+        "sha256": "b2f4449d32536e323ef0d79cc76973e003ead0b65def201bf924cb2397f75a90",
+        "src": "/media/illustrations/spike-110a6614-2fb1-452d-8f35-0fa9213f4ef9/v1-b2f4449d3253.png"
+      },
+      "muscles": [
+        "Pectorals"
+      ],
+      "name": "Floor dumbbell chest fly"
+    },
+    {
+      "classification": {
+        "group": "shoulders",
+        "sourceName": "Standing plate overhead front raise",
+        "subgroup": "front-delts"
+      },
+      "equipment": "Weight plate",
+      "id": "spike-0bd7efe0-b049-4882-aa13-1ebb26417902",
+      "image": {
+        "sha256": "fc4e5a66380154c783efa7e6f11d2e71da11934d1b01e1433caa8d4512cc8420",
+        "src": "/media/illustrations/spike-0bd7efe0-b049-4882-aa13-1ebb26417902/v1-fc4e5a663801.png"
+      },
+      "muscles": [
+        "Anterior deltoids",
+        "Lateral deltoids"
+      ],
+      "name": "Standing plate overhead front raise"
+    },
+    {
+      "classification": {
+        "group": "shoulders",
+        "sourceName": "Standing barbell overhead press",
+        "subgroup": "front-delts"
+      },
+      "equipment": "Barbell",
+      "id": "spike-f4094e08-6840-4c23-ad7c-8433fcd67d78",
+      "image": {
+        "sha256": "d96437a4b62452697bb4fbf2cf475d2fcd50fc12194c47812b27f97d47818f00",
+        "src": "/media/illustrations/spike-f4094e08-6840-4c23-ad7c-8433fcd67d78/v1-d96437a4b624.png"
+      },
+      "muscles": [
+        "Anterior deltoids",
+        "Lateral deltoids",
+        "Triceps"
+      ],
+      "name": "Standing barbell overhead press"
+    },
+    {
+      "classification": {
+        "group": "shoulders",
+        "sourceName": "Leaning single-arm cable lateral raise",
+        "subgroup": "side-delts"
+      },
+      "equipment": "Cable machine with D-handle and fixed support",
+      "id": "spike-16d4c747-6bf0-4d2d-a121-3718fdca4eb7",
+      "image": {
+        "sha256": "c5cd6f15fa1d421871109f24c12f978f447e209f4f0f77a2b6a34dd0b586e67b",
+        "src": "/media/illustrations/spike-16d4c747-6bf0-4d2d-a121-3718fdca4eb7/v1-c5cd6f15fa1d.png"
+      },
+      "muscles": [
+        "Lateral deltoids"
+      ],
+      "name": "Leaning single-arm cable lateral raise"
+    },
+    {
+      "classification": {
+        "group": "shoulders",
+        "sourceName": "Standing rope cable face pull",
+        "subgroup": "rear-delts"
+      },
+      "equipment": "Cable machine and rope attachment",
+      "id": "spike-a9af10f0-fe1e-44be-8d4a-f0f856a441cb",
+      "image": {
+        "sha256": "b106cb85c5e6e2f767b20e8dda093a9d27262ceb894858da653a626886f3c2a7",
+        "src": "/media/illustrations/spike-a9af10f0-fe1e-44be-8d4a-f0f856a441cb/v1-b106cb85c5e6.png"
+      },
+      "muscles": [
+        "Posterior deltoids",
+        "Middle trapezius"
+      ],
+      "name": "Standing rope cable face pull"
+    },
+    {
+      "classification": {
+        "group": "arms",
+        "sourceName": "Machine preacher curl",
+        "subgroup": "biceps"
+      },
+      "equipment": "Preacher curl machine",
+      "id": "first-arm-day-in-a-long-time-road-to-4-nzqqs6nxrwa:1:1",
+      "image": {
+        "sha256": "5dffcbd52b80bfd035a13a5ba2501429557bc95e90033626da4d79286fb44c20",
+        "src": "/media/illustrations/first-arm-day-in-a-long-time-road-to-4-nzqqs6nxrwa_1_1/v1-5dffcbd52b80.png"
+      },
+      "muscles": [
+        "Biceps brachii"
+      ],
+      "name": "Machine preacher curl"
+    },
+    {
+      "classification": {
+        "group": "arms",
+        "sourceName": "Alternating dumbbell curl",
+        "subgroup": "biceps"
+      },
+      "equipment": "Dumbbells",
+      "id": "first-arm-day-in-a-long-time-road-to-4-nzqqs6nxrwa:1:7",
+      "image": {
+        "sha256": "50cc992e7e49e701452527b2426ddf95c864c183775c7d7e57ee421cdbd8d4e3",
+        "src": "/media/illustrations/first-arm-day-in-a-long-time-road-to-4-nzqqs6nxrwa_1_7/v1-50cc992e7e49.png"
+      },
+      "muscles": [
+        "Biceps brachii"
+      ],
+      "name": "Alternating dumbbell curl"
+    },
+    {
+      "classification": {
+        "group": "arms",
+        "sourceName": "Standing two-hand dumbbell overhead triceps extension",
+        "subgroup": "triceps"
+      },
+      "equipment": "Dumbbell",
+      "id": "spike-7896c0a8-dc4a-4c73-b55a-ebdaa5fba12c",
+      "image": {
+        "sha256": "d53a533c207f0306766d923e7f1d89f05881b9e3d814ee17616889f9054c28a0",
+        "src": "/media/illustrations/spike-7896c0a8-dc4a-4c73-b55a-ebdaa5fba12c/v1-d53a533c207f.png"
+      },
+      "muscles": [
+        "Triceps brachii"
+      ],
+      "name": "Standing two-hand dumbbell overhead triceps extension"
+    },
+    {
+      "classification": {
+        "group": "arms",
+        "sourceName": "Seated dumbbell wrist curl",
+        "subgroup": "forearms"
+      },
+      "equipment": "Dumbbells and flat bench",
+      "id": "spike-ce7bc12c-5688-4373-a37f-d7fb8335ae66",
+      "image": {
+        "sha256": "efd6f906bae3e5c3dc4f2aa70f5731a9c4ef330ea104fc44f41f187410b0f388",
+        "src": "/media/illustrations/spike-ce7bc12c-5688-4373-a37f-d7fb8335ae66/v1-efd6f906bae3.png"
+      },
+      "muscles": [
+        "Wrist flexors"
+      ],
+      "name": "Seated dumbbell wrist curl"
+    },
+    {
+      "classification": {
+        "group": "legs",
+        "sourceName": "Barbell back squat",
+        "subgroup": "quadriceps"
+      },
+      "equipment": "Barbell",
+      "id": "spike-765f0f82-f3ac-4e44-a813-054926952f5b",
+      "image": {
+        "sha256": "018ef68d99370624690571323aff90c3b2889ede3f7ae23ffdef02041a52493c",
+        "src": "/media/illustrations/spike-765f0f82-f3ac-4e44-a813-054926952f5b/v1-018ef68d9937.png"
+      },
+      "muscles": [
+        "Quadriceps",
+        "Gluteus maximus"
+      ],
+      "name": "Barbell back squat"
+    },
+    {
+      "classification": {
+        "group": "legs",
+        "sourceName": "Dumbbell goblet squat",
+        "subgroup": "quadriceps"
+      },
+      "equipment": "Dumbbell",
+      "id": "spike-12486b04-8dc3-42a6-83da-4800878585f6",
+      "image": {
+        "sha256": "49866a6594fe53490d67d4f07abbcfed466ee794a428fbdfd540677ac0806ab3",
+        "src": "/media/illustrations/spike-12486b04-8dc3-42a6-83da-4800878585f6/v1-49866a6594fe.png"
+      },
+      "muscles": [
+        "Quadriceps",
+        "Gluteus maximus"
+      ],
+      "name": "Dumbbell goblet squat"
+    },
+    {
+      "classification": {
+        "group": "legs",
+        "sourceName": "Lying machine leg curl",
+        "subgroup": "hamstrings"
+      },
+      "equipment": "Prone leg curl machine",
+      "id": "spike-1b045ea6-a793-416c-baf0-3e567c5cbb3a",
+      "image": {
+        "sha256": "1c802ad4f2034e9dc6a609922fd0bd3016f96f19286e9baf3782828926d1bc9c",
+        "src": "/media/illustrations/spike-1b045ea6-a793-416c-baf0-3e567c5cbb3a/v1-1c802ad4f203.png"
+      },
+      "muscles": [
+        "Hamstrings"
+      ],
+      "name": "Lying machine leg curl"
+    },
+    {
+      "classification": {
+        "group": "legs",
+        "sourceName": "Dumbbell reverse lunge",
+        "subgroup": "quadriceps"
+      },
+      "equipment": "Dumbbells",
+      "id": "spike-8b081517-2aa9-4a60-9925-2b1790b836b3",
+      "image": {
+        "sha256": "3bf4ce621f34961feb47279fcdba779eff99cf3b9f8b14d8d3ccad20cb50332f",
+        "src": "/media/illustrations/spike-8b081517-2aa9-4a60-9925-2b1790b836b3/v1-3bf4ce621f34.png"
+      },
+      "muscles": [
+        "Quadriceps",
+        "Gluteus maximus"
+      ],
+      "name": "Dumbbell reverse lunge"
+    },
+    {
+      "classification": {
+        "group": "glutes",
+        "sourceName": "Standing cable pull-through",
+        "subgroup": "gluteus-maximus"
+      },
+      "equipment": "Low cable machine and close-grip metal handle",
+      "id": "spike-290ac902-a167-4425-bf68-da599a249a98",
+      "image": {
+        "sha256": "72e9727090a3f94fb9490383407e2e0b4efb2e72b3726abfd3aac0fe50ec7aa9",
+        "src": "/media/illustrations/spike-290ac902-a167-4425-bf68-da599a249a98/v1-72e9727090a3.png"
+      },
+      "muscles": [
+        "Gluteus maximus",
+        "Hamstrings"
+      ],
+      "name": "Standing cable pull-through"
+    },
+    {
+      "classification": {
+        "group": "glutes",
+        "sourceName": "Seated machine hip abduction",
+        "subgroup": "gluteus-medius-minimus"
+      },
+      "equipment": "Hip abduction machine",
+      "id": "spike-0b9d722b-d303-4ce1-bec6-90d0d1217add",
+      "image": {
+        "sha256": "df442b2318a4f8cff72128e73b8b32d4ce5b3ac3ea6caeb416e85dde65b395d4",
+        "src": "/media/illustrations/spike-0b9d722b-d303-4ce1-bec6-90d0d1217add/v1-df442b2318a4.png"
+      },
+      "muscles": [
+        "Gluteus medius"
+      ],
+      "name": "Seated machine hip abduction"
+    },
+    {
+      "classification": {
+        "group": "core",
+        "sourceName": "Dead bug",
+        "subgroup": "deep-core"
+      },
+      "equipment": "Bodyweight and mat",
+      "id": "spike-33db1743-0b5c-4ca9-91a6-587fc50845d9",
+      "image": {
+        "sha256": "2613cf39494da665b6a3bc45b30901fad8c25a5c12c2ff90c74ceafeb1ec7b1f",
+        "src": "/media/illustrations/spike-33db1743-0b5c-4ca9-91a6-587fc50845d9/v1-2613cf39494d.png"
+      },
+      "muscles": [
+        "Rectus abdominis",
+        "External obliques"
+      ],
+      "name": "Dead bug"
+    },
+    {
+      "classification": {
+        "group": "core",
+        "sourceName": "Bird dog",
+        "subgroup": "deep-core"
+      },
+      "equipment": "Bodyweight and mat",
+      "id": "spike-20fc844c-7b28-47c7-9185-1a7801b8f830",
+      "image": {
+        "sha256": "0e59a37fc972555dbf47c1c5c17880b0f2b3b09c939726fc5ceac7b835044c4c",
+        "src": "/media/illustrations/spike-20fc844c-7b28-47c7-9185-1a7801b8f830/v1-0e59a37fc972.png"
+      },
+      "muscles": [
+        "Erector spinae",
+        "External obliques",
+        "Gluteus maximus"
+      ],
+      "name": "Bird dog"
+    },
     {
       "classification": {
         "group": "back",

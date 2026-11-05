@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.6.5 — 2026-11-05
+
+* Add twenty-five Hui-accepted exercise illustrations across Back, Chest, Shoulders, Arms, Legs, Glutes and Core, expanding Exercises library from forty-seven to seventy-two cards.
+* Preserve the original approved seated leg extension and remove the duplicate candidate after Hui’s visual review.
+* Require the latest suitable full-capability worker model with explicit xhigh reasoning effort, pinned throughout each batch and recorded separately from observed runtime settings.
+* Preserve existing routine source data, exercise identities and private illustration review histories, including the original Grok rejections and separate Hui acceptance of goblet squat and wrist curl.
+
 ## 2.6.4 — 2026-11-03
 
 * Add worked invocation examples for a seven-exercise batch and resuming a batch with a blocked Grok runtime.
