@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.6.6 — 2026-11-07
+
+* Add six Hui-approved illustrations for existing source exercises, expanding Exercises library from seventy-two to seventy-eight cards.
+* Redraw the Smith-machine JM press from the head end to show its narrow overhand grip clearly, and replace the single-leg 45-degree leg press illustration with the approved side view.
+* Exclude the two rare machine-curl candidates from this batch and preserve existing source routines, exercise IDs, workout storage and private review history.
+
 ## 2.6.5 — 2026-11-05
 
 * Add twenty-five Hui-accepted exercise illustrations across Back, Chest, Shoulders, Arms, Legs, Glutes and Core, expanding Exercises library from forty-seven to seventy-two cards.

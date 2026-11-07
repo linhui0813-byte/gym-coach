@@ -1,12 +1,120 @@
 {
   "approval": {
-    "approvedAt": "2026-11-05T08:12:58.520930+00:00",
+    "approvedAt": "2026-11-07T02:42:06.694Z",
     "approvedBy": "Hui",
-    "entrySetSha256": "d9faf997793271f4ea72ef7f94f0b8f3ec941c8b11cc510b7595ec0f595b4487",
+    "entrySetSha256": "a9f1d1db0a65dfabfd09d344a3b1bad0cfcaecea0c0dabff038347fef9970ca9",
     "mode": "direct_hui",
-    "previewDigest": "3d6c7af9afc3f48c929c19c5c27842e32491188bff1e168bc0f388d100fb4105"
+    "previewDigest": "918a34a0c9495a47a613b928cb6e58020fe88d447b04553b41ea84dba9e5f4c2"
   },
   "entries": [
+    {
+      "classification": {
+        "group": "back",
+        "sourceName": "Standing bent-over low-cable rope row",
+        "subgroup": "upper-middle-back"
+      },
+      "equipment": "Low cable pulley and rope attachment",
+      "id": "intense-back-workout-with-fousey-bil4phx-lq4:1:5",
+      "image": {
+        "sha256": "eae821324b89900239d9875c2a0fe81f8fa259539d9a66644d2831c5858fe12e",
+        "src": "/media/illustrations/intense-back-workout-with-fousey-bil4phx-lq4_1_5/v1-eae821324b89.png"
+      },
+      "muscles": [
+        "Latissimus dorsi",
+        "Rhomboids",
+        "Middle trapezius",
+        "Posterior deltoids",
+        "Biceps brachii"
+      ],
+      "name": "Standing bent-over low-cable rope row"
+    },
+    {
+      "classification": {
+        "group": "arms",
+        "sourceName": "Standing cable EZ-bar curl",
+        "subgroup": "biceps"
+      },
+      "equipment": "Low cable machine with EZ-style bar",
+      "id": "first-arm-day-in-a-long-time-road-to-4-nzqqs6nxrwa:1:3",
+      "image": {
+        "sha256": "b29ae6f0acb2034183391df5dddc3a29a114860124a1687ebee84b1990206e21",
+        "src": "/media/illustrations/first-arm-day-in-a-long-time-road-to-4-nzqqs6nxrwa_1_3/v1-b29ae6f0acb2.png"
+      },
+      "muscles": [
+        "Biceps brachii"
+      ],
+      "name": "Standing cable EZ-bar curl"
+    },
+    {
+      "classification": {
+        "group": "arms",
+        "sourceName": "Standing low-cable rope hammer curl",
+        "subgroup": "biceps"
+      },
+      "equipment": "Low cable machine with two-ended rope attachment",
+      "id": "curator-arm-session-8lcdvhptc8q:2:3",
+      "image": {
+        "sha256": "77450baa5a9133cd468cdb5715f04196ea38d6d177d4f03fa5bdff7f2b70f4e6",
+        "src": "/media/illustrations/curator-arm-session-8lcdvhptc8q_2_3/v1-77450baa5a91.png"
+      },
+      "muscles": [
+        "Biceps brachii",
+        "Brachialis",
+        "Brachioradialis"
+      ],
+      "name": "Standing low-cable rope hammer curl"
+    },
+    {
+      "classification": {
+        "group": "arms",
+        "sourceName": "Smith-machine JM press",
+        "subgroup": "triceps"
+      },
+      "equipment": "Smith machine and flat bench",
+      "id": "mike-sommerfeld-high-volume-push:1:6",
+      "image": {
+        "sha256": "6bb6e28918f07c79d7f0a51d6e8003b35aa7e13099bcdcb614d0d7a2fccf9365",
+        "src": "/media/illustrations/mike-sommerfeld-high-volume-push_1_6/v1-6bb6e28918f0.png"
+      },
+      "muscles": [
+        "Triceps brachii"
+      ],
+      "name": "Smith-machine JM press"
+    },
+    {
+      "classification": {
+        "group": "arms",
+        "sourceName": "Upright seated machine biceps curl",
+        "subgroup": "biceps"
+      },
+      "equipment": "Seated biceps curl machine",
+      "id": "chris-bumstead-shoulders-and-arms-donut-pump:2:5",
+      "image": {
+        "sha256": "75874b9c2cf043ca326c9a4208ddcc31df43d1411428c66f72abe9678135b708",
+        "src": "/media/illustrations/chris-bumstead-shoulders-and-arms-donut-pump_2_5/v1-75874b9c2cf0.png"
+      },
+      "muscles": [
+        "Biceps brachii"
+      ],
+      "name": "Upright seated machine biceps curl"
+    },
+    {
+      "classification": {
+        "group": "arms",
+        "sourceName": "Chest-supported EZ-bar spider curl",
+        "subgroup": "biceps"
+      },
+      "equipment": "EZ-bar and incline bench",
+      "id": "chris-bumstead-shoulders-and-arms-donut-pump:2:7",
+      "image": {
+        "sha256": "395bfd59b9bde0fc81e219ce2d88152f01621f0adf9a39bc0a028d9c9ec29e3c",
+        "src": "/media/illustrations/chris-bumstead-shoulders-and-arms-donut-pump_2_7/v1-395bfd59b9bd.png"
+      },
+      "muscles": [
+        "Biceps brachii"
+      ],
+      "name": "Chest-supported EZ-bar spider curl"
+    },
     {
       "classification": {
         "group": "back",
@@ -863,8 +971,8 @@
       "equipment": "Machine",
       "id": "the-smart-way-to-train-4-weeks-out-from-olympia-leg-day-lfxhmcofmqw:1:6",
       "image": {
-        "sha256": "3221affeddcf8003dbfdbfb4e4c811ebd1832aa715b6e04cebeb1638e2d0f775",
-        "src": "/media/illustrations/the-smart-way-to-train-4-weeks-out-from-olympia-leg-day-lfxhmcofmqw_1_6/v1-3221affeddcf.png"
+        "sha256": "5b9b801a3792f663ae8e692b0cce8d225f0b205a1b00c94db7f68107ccc462f3",
+        "src": "/media/illustrations/the-smart-way-to-train-4-weeks-out-from-olympia-leg-day-lfxhmcofmqw_1_6/v1-5b9b801a3792.png"
       },
       "muscles": [
         "Quadriceps"

@@ -1,9 +1,10 @@
 # Exercise illustrations
 
-Version 2.6.5 contains seventy-two illustrations on the normal
+Version 2.6.6 contains seventy-eight illustrations on the normal
 `#exercise-library` route. Hui approved the initial eleven on 2026-11-02,
 six additional drawings and a thirty-drawing batch on 2026-11-03, and twenty-five
-additional drawings on 2026-11-05. It uses the existing Preview, Save workout,
+additional drawings on 2026-11-05, followed by six source-exercise additions
+and the revised single-leg leg press on 2026-11-07. It uses the existing Preview, Save workout,
 My Workouts and Google account sync. Existing IDs, the version-1 personal-workout
 envelope and `gym-coach.workouts.v1` remain stable. Standalone illustrations
 remain separate from the reviewed routine catalog and its Exercises and Video
@@ -76,6 +77,23 @@ review retain their separate model settings.
    until approval, retain any failed status, and preserve the separate
    publication and deployment gates. Ask before drawing only if an unresolved
    duplicate or missing source evidence prevents the work.
+
+## Six-source-exercise acceptance on 2026-11-07
+
+Hui approved the exact seventy-eight-card preview with digest
+`918a34a0c9495a47a613b928cb6e58020fe88d447b04553b41ea84dba9e5f4c2`.
+The six additions retain their existing source IDs: standing bent-over low-cable
+rope row, standing cable EZ-bar curl, standing low-cable rope hammer curl,
+Smith-machine JM press, upright seated machine biceps curl and chest-supported
+EZ-bar spider curl.
+
+The final JM press drawing uses a head-end view to make its narrow overhand grip
+visible. The single-leg 45-degree leg press keeps its existing ID and display
+data with the approved side-view image. All other existing display entries and
+all prior PNG bytes remain unchanged. Both rare machine-curl candidates stay
+outside the registry. Rejected previews, original provider results and Hui's
+decisions remain private; the underlying routine catalog and source media are
+unchanged.
 
 ## Twenty-five-drawing acceptance on 2026-11-05
 
