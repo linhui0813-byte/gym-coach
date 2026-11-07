@@ -179,7 +179,11 @@ describe("production build boundary", () => {
     expect(text).not.toContain("data/reviews/");
     expect(text).not.toContain(".codex/tdd-guardian/state.json");
     const retiredRedirect = "/media/exercises/scientifically-effective-full-body-workout-ynrqlqvqfv8/* /#exercises 302\n";
-    expect(await readFile("dist/client/_redirects", "utf8")).toBe(retiredRedirect);
+    const blacklistedId = "spike-290ac902-a167-4425-bf68-da599a249a98";
+    const blacklistedRedirect = `/media/illustrations/${blacklistedId}/* /#exercise-library 302\n`;
+    expect(await readFile("dist/client/_redirects", "utf8")).toBe(retiredRedirect + blacklistedRedirect);
+    expect(await readFile("dist/client/data/exercise-illustrations.json", "utf8")).not.toContain(blacklistedId);
+    expect(relativePaths.some(path => path.includes(blacklistedId))).toBe(false);
     expect(text.replace(retiredRedirect, "").includes("scientifically-effective-full-body-workout-ynrqlqvqfv8"), "Retired source must be absent from production content").toBe(false);
     expect(text.includes("YNRqlqvQFv8"), "Retired source must be absent from production").toBe(false);
     expect(relativePaths.some(path => path.includes("scientifically-effective-full-body-workout-ynrqlqvqfv8"))).toBe(false);

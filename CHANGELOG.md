@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.1 — 2026-11-07
+
+* Add Hui's exercise blacklist and remove Standing cable pull-through from Exercises library and generated public illustration assets, leaving seventy-seven cards.
+* Match excluded IDs and known name aliases during normal and preview builds; require future illustration work to check exclusions before provider work.
+* Preserve historical approval records, source images and personal workout snapshots. Redirect the retired public image path to Exercises library.
+
 ## 2.7.0 — 2026-11-07
 
 * Add Back to preview beside Delete on saved workouts. Replace the current Exercises library selection with the workout's name, exercise order and personal values, then open the editable preview.

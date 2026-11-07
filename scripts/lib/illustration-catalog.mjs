@@ -2,12 +2,31 @@ import { createHash } from 'node:crypto';
 import { readFile, mkdir, lstat, realpath, rm, rename, mkdtemp, writeFile } from 'node:fs/promises';
 import { join, dirname, sep, resolve } from 'node:path';
 import { validateIllustrationEntries, exactKeys } from '../../src/illustration-data.mjs';
-import { SOURCE_EXERCISE_ID } from '../../src/exercise-id.mjs';
+import { SOURCE_EXERCISE_ID, isExerciseId } from '../../src/exercise-id.mjs';
 import { stableJsonStringify } from './routine-data.mjs';
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const fail = code => { throw new Error(code); };
 export const illustrationEntrySetHash = entries => hash(stableJsonStringify(entries));
 export const routineExerciseEntries = routines => routines.flatMap(r => r.blocks.flatMap(b => b.exercises.map(e => ({ id: `${r.id}:${b.order}:${e.order}`, name: e.name, aliases: e.aliases ?? [] }))));
+const emptyBlacklist = () => ({ blacklistVersion: 1, entries: [] });
+const movementName = value => value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+function visibleIllustrations(entries, blacklist) {
+  const invalid = () => fail('EXERCISE_BLACKLIST_INVALID');
+  const text = (value, max) => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
+  if (!exactKeys(blacklist, ['blacklistVersion', 'entries']) || blacklist.blacklistVersion !== 1 || !Array.isArray(blacklist.entries) || blacklist.entries.length > 1000) invalid();
+  const ids = new Set(), names = new Set();
+  for (const e of blacklist.entries) {
+    if (!exactKeys(e, ['id', 'name', 'aliases', 'excludedBy', 'excludedAt', 'reason']) || !isExerciseId(e.id) || ids.has(e.id) || !text(e.name, 160) || !text(e.reason, 1000) || e.excludedBy !== 'Hui' || !Array.isArray(e.aliases) || e.aliases.length > 32 || e.aliases.some(name => !text(name, 160))) invalid();
+    if (typeof e.excludedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(e.excludedAt) || !Number.isFinite(Date.parse(e.excludedAt)) || new Date(e.excludedAt).toISOString().slice(0, 10) !== e.excludedAt) invalid();
+    ids.add(e.id);
+    for (const name of [e.name, ...e.aliases]) {
+      const normalized = movementName(name);
+      if (!normalized) invalid();
+      names.add(normalized);
+    }
+  }
+  return entries.filter(e => !ids.has(e.id) && !names.has(movementName(e.name)));
+}
 
 export function validateIllustrationRegistry(registry, { sourceEntries = [], allowUnapproved = false } = {}) {
   if (!exactKeys(registry, ['registryVersion', 'approval', 'entries']) || registry.registryVersion !== 1) fail('ILLUSTRATION_REGISTRY_INVALID');
@@ -24,20 +43,27 @@ export function validateIllustrationRegistry(registry, { sourceEntries = [], all
 }
 export function illustrationDisplayManifest(registry, options = {}) {
   validateIllustrationRegistry(registry, options);
-  return { libraryVersion: 1, entries: registry.entries.map(e => ({ sourceKey: e.id, name: e.name, equipment: e.equipment, classification: e.classification, muscles: e.muscles, image: e.image, origin: SOURCE_EXERCISE_ID.test(e.id) ? 'source' : 'standalone' })) };
+  const entries = visibleIllustrations(registry.entries, options.blacklist === undefined ? emptyBlacklist() : options.blacklist);
+  return { libraryVersion: 1, entries: entries.map(e => ({ sourceKey: e.id, name: e.name, equipment: e.equipment, classification: e.classification, muscles: e.muscles, image: e.image, origin: SOURCE_EXERCISE_ID.test(e.id) ? 'source' : 'standalone' })) };
 }
 export async function readIllustrationRegistry(rootDir) {
   try { return JSON.parse(await readFile(join(rootDir, 'content/exercise-illustrations.json'), 'utf8')); }
   catch (e) { if (e.code === 'ENOENT') return { registryVersion: 1, approval: null, entries: [] }; throw e; }
 }
-export async function prepareIllustrationCatalog({ rootDir, routines, registry = null, assetRoot = null, allowUnapproved = false }) {
+export async function prepareIllustrationCatalog({ rootDir, routines, registry = null, assetRoot = null, allowUnapproved = false, blacklist }) {
   registry ??= await readIllustrationRegistry(rootDir);
-  const manifest = illustrationDisplayManifest(registry, { sourceEntries: routineExerciseEntries(routines), allowUnapproved });
+  if (blacklist === undefined) {
+    try { blacklist = JSON.parse(await readFile(join(rootDir, 'content/exercise-blacklist.json'), 'utf8')); }
+    catch (e) { if (e.code !== 'ENOENT') throw e; blacklist = emptyBlacklist(); }
+  }
+  const manifest = illustrationDisplayManifest(registry, { sourceEntries: routineExerciseEntries(routines), allowUnapproved, blacklist });
+  const visibleIds = new Set(manifest.entries.map(e => e.sourceKey));
   const expectedRoot = resolve(await realpath(rootDir), assetRoot ?? 'content/illustration-assets');
-  const root = await realpath(expectedRoot).catch(e => { if (!registry.entries.length && e.code === 'ENOENT') return null; throw e; });
+  const root = await realpath(expectedRoot).catch(e => { if (!manifest.entries.length && e.code === 'ENOENT') return null; throw e; });
   if (root && root !== expectedRoot) fail('ILLUSTRATION_ASSET_PATH_INVALID');
   const assets = [];
   for (const e of registry.entries) {
+    if (!visibleIds.has(e.id)) continue;
     const tail = e.image.src.slice('/media/illustrations/'.length), path = join(root, tail);
     const actual = await realpath(path);
     if (!actual.startsWith(root + sep) || actual !== path || (await lstat(path)).isSymbolicLink()) fail('ILLUSTRATION_ASSET_PATH_INVALID');

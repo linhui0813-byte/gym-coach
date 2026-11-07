@@ -23,3 +23,35 @@ it('rejects modified bytes before writing public output',async()=>{const f=await
 it('rejects source asset-directory symlinks',async()=>{const f=await fixture();await rm(f.assetRoot,{recursive:true});const outside=await mkdtemp(join(tmpdir(),'gym-illustrations-outside-'));roots.push(outside);await mkdir(join(outside,id));await writeFile(join(outside,id,f.path.split('/').at(-1)),png);await symlink(outside,f.assetRoot);await expect(prepareIllustrationCatalog({rootDir:f.root,routines:[],registry:f.registry})).rejects.toThrow('ILLUSTRATION_ASSET_PATH_INVALID');});
 it('rejects output directory symlinks without modifying their target',async()=>{const f=await fixture(),prepared=await prepareIllustrationCatalog({rootDir:f.root,routines:[],registry:f.registry});const outside=await mkdtemp(join(tmpdir(),'gym-illustrations-output-'));roots.push(outside);await mkdir(join(f.root,'public'));await symlink(outside,join(f.root,'public/media'));await expect(writeIllustrationCatalog(f.root,prepared)).rejects.toThrow('ILLUSTRATION_OUTPUT_PATH_INVALID');expect(await readdir(outside)).toEqual([]);});
 it('excludes stale illustration projections and media when assembling a clean build',async()=>{const f=await fixture();await mkdir(join(f.root,'public/data'),{recursive:true});await mkdir(join(f.root,'public/media/illustrations'),{recursive:true});await writeFile(join(f.root,'public/data/exercise-illustrations.json'),'private candidate');await writeFile(join(f.root,'public/media/illustrations/orphan.png'),'private image');await writeFile(join(f.root,'public/robots.txt'),'allow');const out=join(f.root,'copy');await copyStaticPublic(join(f.root,'public'),out);expect(await readFile(join(out,'robots.txt'),'utf8')).toBe('allow');await expect(readFile(join(out,'data/exercise-illustrations.json'))).rejects.toMatchObject({code:'ENOENT'});await expect(readFile(join(out,'media/illustrations/orphan.png'))).rejects.toMatchObject({code:'ENOENT'});});
+it('removes blacklisted display entries and stale public PNGs while preserving the approval and archived image', async () => {
+  const f = await fixture(), before = structuredClone(f.registry);
+  await mkdir(join(f.root, 'content'), { recursive: true });
+  const blacklist = { blacklistVersion: 1, entries: [{ id, name: 'Push-up', aliases: [], excludedBy: 'Hui', excludedAt: '2026-11-07', reason: 'Requested removal.' }] };
+  await writeFile(join(f.root, 'content/exercise-blacklist.json'), JSON.stringify(blacklist));
+  const initial = await prepareIllustrationCatalog({ rootDir: f.root, routines: [], registry: f.registry, blacklist: { blacklistVersion: 1, entries: [] } });
+  await writeIllustrationCatalog(f.root, initial);
+  const filtered = await prepareIllustrationCatalog({ rootDir: f.root, routines: [], registry: f.registry });
+  await writeIllustrationCatalog(f.root, filtered);
+  expect(filtered.manifest.entries).toEqual([]);
+  expect(filtered.assets).toEqual([]);
+  expect(JSON.parse(await readFile(join(f.root, 'public/data/exercise-illustrations.json'), 'utf8')).entries).toEqual([]);
+  await expect(readFile(join(f.root, 'public', f.registry.entries[0].image.src))).rejects.toMatchObject({ code: 'ENOENT' });
+  expect(await readFile(f.path)).toEqual(png);
+  expect(f.registry).toEqual(before);
+  await writeFile(join(f.root, 'content/exercise-blacklist.json'), '{invalid');
+  await expect(prepareIllustrationCatalog({ rootDir: f.root, routines: [], registry: f.registry })).rejects.toThrow();
+});
+it('removes exactly the Hui-blacklisted pull-through from the current production library', async () => {
+  const rootDir = process.cwd(), blockedId = 'spike-290ac902-a167-4425-bf68-da599a249a98';
+  const registry = JSON.parse(await readFile(join(rootDir, 'content/exercise-illustrations.json'), 'utf8'));
+  const before = structuredClone(registry), routines = JSON.parse(await readFile(join(rootDir, 'public/data/catalog.json'), 'utf8')).routines;
+  const prepared = await prepareIllustrationCatalog({ rootDir, routines, registry });
+  expect(registry.entries).toHaveLength(78);
+  expect(prepared.manifest.entries).toHaveLength(77);
+  expect(prepared.manifest.entries.map(e => e.sourceKey)).toEqual(registry.entries.filter(e => e.id !== blockedId).map(e => e.id));
+  expect(prepared.assets).toHaveLength(77);
+  expect(prepared.assets.some(a => a.tail.includes(blockedId))).toBe(false);
+  expect(registry).toEqual(before);
+  const blacklist = JSON.parse(await readFile(join(rootDir, 'content/exercise-blacklist.json'), 'utf8'));
+  expect(blacklist.entries).toContainEqual(expect.objectContaining({ id: blockedId, name: 'Standing cable pull-through', excludedBy: 'Hui' }));
+});

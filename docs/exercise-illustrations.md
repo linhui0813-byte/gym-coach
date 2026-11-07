@@ -1,6 +1,6 @@
 # Exercise illustrations
 
-Version 2.6.6 contains seventy-eight illustrations on the normal
+Version 2.7.1 contains seventy-seven illustrations on the normal
 `#exercise-library` route. Hui approved the initial eleven on 2026-11-02,
 six additional drawings and a thirty-drawing batch on 2026-11-03, and twenty-five
 additional drawings on 2026-11-05, followed by six source-exercise additions
@@ -12,6 +12,26 @@ notes pages.
 
 Implementation scope and status: [production integration plan](../plans/exercise-library-production-2.6.0.md).
 Accepted architecture: [ADR 0032](decisions/0032-add-approved-exercise-illustrations.md).
+
+## Exercise blacklist
+
+`content/exercise-blacklist.json` records Hui's exclusions by permanent exercise
+ID, name, known aliases, decision date and reason. Check it before proposing,
+reserving, researching or drawing any new or resumed candidate. Exclude equivalent
+movements even when their camera angle, equipment wording or allocated ID differs;
+ask Hui if equivalence is uncertain. Only Hui may remove an exclusion.
+
+On 2026-11-07, Hui blacklisted Standing cable pull-through, ID
+`spike-290ac902-a167-4425-bf68-da599a249a98`. Normal builds, content validation and
+private preview builds validate the existing registry approval first, then omit
+blacklisted IDs and normalized names/aliases from display and generated media.
+Malformed exclusion data blocks the build. The blacklist can only remove entries;
+it grants no publication approval and adds no fields to the public display format.
+
+The approved seventy-eight-entry registry and historical PNG remain unchanged as
+approval history. The generated library contains the remaining seventy-seven cards.
+Existing personal workouts are not rewritten; a saved reference to the removed
+standalone exercise uses the existing unavailable-exercise behavior.
 
 ## Data per exercise ID
 
@@ -51,7 +71,7 @@ if those settings cannot be applied. The skill defines launch requirements and
 private records for requested versus observed settings. Image generation and Grok
 review retain their separate model settings.
 
-1. Compare names, aliases, equipment and equivalent movements against both
+1. Check the exercise blacklist first, then compare names, aliases, equipment and equivalent movements against both
    published entries and pending private records before sending a reference
    to GPT. Record the checked IDs, result and date. Reuse a duplicate's ID;
    ask Hui to decide an uncertain movement match.

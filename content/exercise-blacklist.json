@@ -1,0 +1,16 @@
+{
+  "blacklistVersion": 1,
+  "entries": [
+    {
+      "id": "spike-290ac902-a167-4425-bf68-da599a249a98",
+      "name": "Standing cable pull-through",
+      "aliases": [
+        "Cable pull-through",
+        "Standing low-cable pull-through"
+      ],
+      "excludedBy": "Hui",
+      "excludedAt": "2026-11-07",
+      "reason": "Hui requested that this exercise be blacklisted and removed from Exercises library."
+    }
+  ]
+}
