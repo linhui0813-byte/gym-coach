@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.0 — 2026-11-07
+
+* Add Back to preview beside Delete on saved workouts. Replace the current Exercises library selection with the workout's name, exercise order and personal values, then open the editable preview.
+* Support browser-local and Google account workouts, preserve the original saved snapshot, and use the existing Save workout flow to save an edited copy as a new workout.
+* Keep unavailable exercises removable and guard against stale account controls, missing workouts and active save or reorder operations.
+
 ## 2.6.6 — 2026-11-07
 
 * Add six Hui-approved illustrations for existing source exercises, expanding Exercises library from seventy-two to seventy-eight cards.

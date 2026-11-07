@@ -86,7 +86,7 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
   function reorderActivity(owner, active) {
     reorderActive = active ? owner : false;
     reorderControllers.forEach(controller => controller.refresh());
-    root.querySelectorAll('[data-delete-workout]').forEach(node => { node.disabled = busy() || Boolean(reorderActive); });
+    root.querySelectorAll('[data-delete-workout], [data-back-to-preview]').forEach(node => { node.disabled = busy() || Boolean(reorderActive); });
     if (!active && !reorderPending && deferredReorderRender) render();
   }
   const lightbox = createExerciseLightbox("workspace-exercise-lightbox");
@@ -373,7 +373,40 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
     importDialog.querySelectorAll("button").forEach(node => { node.disabled = busy(); });
     confirmDelete.disabled = busy(); cancelDelete.disabled = busy();
     confirmDelete.textContent = syncState.phase === "deleting" ? "Deleting…" : "Delete workout";
-    root.querySelectorAll("[data-delete-workout]").forEach(node => { node.disabled = busy() || Boolean(reorderActive); });
+    root.querySelectorAll("[data-delete-workout], [data-back-to-preview]").forEach(node => { node.disabled = busy() || Boolean(reorderActive); });
+  }
+
+  function backToPreview(id, ownerUid) {
+    if (busy() || reorderActive || ownerUid !== (sync?.getSnapshot().user?.uid ?? null)) return;
+    try {
+      const latest = ownerUid ? sync.getSnapshot() : loadWorkoutState(storage);
+      if (!ownerUid && latest.error) throw new Error(latest.error);
+      const saved = (ownerUid ? latest.workouts : latest.state.workouts).find(saved => saved.id === id);
+      if (!saved) throw new Error("This workout is no longer available. Refresh your workouts and try again.");
+      const workout = structuredClone(saved.workout);
+      if (ownerUid) {
+        sync.setDraft(workout);
+        syncState = sync.getSnapshot();
+        state.active = workout;
+        state.activeId = null;
+      } else {
+        const next = { ...latest.state, activeId: null, active: workout };
+        const failure = persistWorkoutState(storage, next);
+        if (failure) throw new Error(failure);
+        state = next;
+        storageReadable = true;
+        storageMessage = null;
+      }
+      message = `“${workout.name}” is ready to edit. Saving creates a new workout.`;
+      view = options.browseView ? "selection" : "exercises";
+      render();
+      options.onNavigate?.(options.browseView ?? "exercises");
+      // Navigation may synchronously render the workspace and close its dialogs.
+      openSelectionPreview();
+    } catch (error) {
+      message = error.message;
+      updateNotices();
+    }
   }
 
   async function saveWorkoutListOrder(expectedIds, nextIds, focusId) {
@@ -732,9 +765,15 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
       const name = el("span", "saved-workout-name", saved.workout.name);
       name.dataset.savedName = "";
       summary.append(name, el("span", "saved-workout-count", saved.workout.items.length + (saved.workout.items.length === 1 ? " exercise" : " exercises")));
+      const actions = el("span", "saved-workout-actions");
+      const preview = button("Back to preview", { "data-back-to-preview": saved.id, "aria-label": "Back to preview: " + saved.workout.name });
+      preview.disabled = busy() || Boolean(reorderActive);
+      const ownerUid = syncState?.user?.uid ?? null;
+      preview.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); backToPreview(saved.id, ownerUid); });
       const remove = button("Delete", { "data-delete-workout": saved.id, "aria-label": "Delete " + saved.workout.name });
       remove.classList.add("saved-workout-delete"); remove.disabled = busy();
       remove.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); openDeleteDialog(saved); });
+      actions.append(preview, remove);
       const list = el("ol", "saved-exercise-list");
       list.setAttribute("aria-label", "Exercises in " + saved.workout.name);
       const reorderHelp = el("p", "exercise-reorder-help", "Drag the grip to reorder, or click it for move buttons. You can also use the Up and Down arrow keys.");
@@ -765,7 +804,7 @@ export function mountWorkoutWorkspace(root, routines, options = {}) {
         onAnnounce: text => { message = text; updateNotices(); }
       });
       reorderControllers.push(controller);
-      card.append(summary, reorderHelp, list); shell.append(card, remove); workoutList.append(shell);
+      card.append(summary, reorderHelp, list); shell.append(card, actions); workoutList.append(shell);
     }
     reorderControllers.push(mountExerciseReorder(workoutList, {
       kind: 'workout',

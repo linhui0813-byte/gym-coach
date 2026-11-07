@@ -135,12 +135,18 @@ main {
 .workout-order-controls { position: absolute; z-index: 2; top: 1.2rem; left: 1.2rem; }
 .workout-reorder-actions { position: absolute; z-index: 3; top: calc(100% + 0.3rem); left: 0; display: flex; gap: 0.3rem; padding: 0.3rem; border: 1px solid var(--line); border-radius: 0.6rem; background: white; box-shadow: 0 0.3rem 0.8rem rgb(23 33 27 / 12%); }
 .saved-workout-card { overflow: hidden; border: 1px solid var(--line); border-radius: 1rem; background: white; }
-.saved-workout-card > summary { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem; min-height: 5.2rem; padding: 1.2rem 9rem 1.2rem 4.25rem; cursor: pointer; }
+.saved-workout-card > summary { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem; min-height: 5.2rem; padding: 1.2rem 19rem 1.2rem 4.25rem; cursor: pointer; }
 .saved-workout-card > summary::after { position: absolute; top: 2.6rem; right: 1.2rem; transform: translateY(-50%); content: "⌄"; font-size: 1.2rem; }
 .saved-workout-card[open] > summary::after { content: "⌃"; }
 .saved-workout-name { font-size: 1.2rem; font-weight: 800; overflow-wrap: anywhere; }
 .saved-workout-count { color: var(--muted); font-size: 0.85rem; }
-.button.saved-workout-delete { position: absolute; top: 1.2rem; right: 2.8rem; margin: 0; border-color: #b7736e; color: #8d251e; }
+.saved-workout-actions { position: absolute; top: 1.2rem; right: 2.8rem; display: flex; align-items: center; gap: 0.5rem; }
+.saved-workout-actions > .button { margin: 0; }
+.button.saved-workout-delete { border-color: #b7736e; color: #8d251e; }
+@media (max-width: 640px) {
+  .saved-workout-card > summary { padding: 5rem 2.8rem 1.2rem 4.25rem; }
+  .saved-workout-actions > .button { padding-inline: 0.65rem; white-space: nowrap; }
+}
 .button.button--danger { border-color: #8d251e; color: white; background: #8d251e; }
 .button.button--danger:hover { background: #742019; }
 .delete-dialog > p { overflow-wrap: anywhere; }
