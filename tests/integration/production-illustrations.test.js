@@ -41,17 +41,19 @@ it('removes blacklisted display entries and stale public PNGs while preserving t
   await writeFile(join(f.root, 'content/exercise-blacklist.json'), '{invalid');
   await expect(prepareIllustrationCatalog({ rootDir: f.root, routines: [], registry: f.registry })).rejects.toThrow();
 });
-it('removes exactly the Hui-blacklisted pull-through from the current production library', async () => {
-  const rootDir = process.cwd(), blockedId = 'spike-290ac902-a167-4425-bf68-da599a249a98';
+it('removes exactly the three Hui-blacklisted exercises from the current production library', async () => {
+  const rootDir = process.cwd(), blockedIds = ['spike-290ac902-a167-4425-bf68-da599a249a98', 'spike-363da65b-5909-4306-9699-90e76be18b76', 'spike-110a6614-2fb1-452d-8f35-0fa9213f4ef9'];
   const registry = JSON.parse(await readFile(join(rootDir, 'content/exercise-illustrations.json'), 'utf8'));
   const before = structuredClone(registry), routines = JSON.parse(await readFile(join(rootDir, 'public/data/catalog.json'), 'utf8')).routines;
   const prepared = await prepareIllustrationCatalog({ rootDir, routines, registry });
   expect(registry.entries).toHaveLength(78);
-  expect(prepared.manifest.entries).toHaveLength(77);
-  expect(prepared.manifest.entries.map(e => e.sourceKey)).toEqual(registry.entries.filter(e => e.id !== blockedId).map(e => e.id));
-  expect(prepared.assets).toHaveLength(77);
-  expect(prepared.assets.some(a => a.tail.includes(blockedId))).toBe(false);
+  expect(prepared.manifest.entries).toHaveLength(75);
+  expect(prepared.manifest.entries.map(e => e.sourceKey)).toEqual(registry.entries.filter(e => !blockedIds.includes(e.id)).map(e => e.id));
+  expect(prepared.assets).toHaveLength(75);
+  expect(prepared.assets.some(a => blockedIds.some(id => a.tail.includes(id)))).toBe(false);
   expect(registry).toEqual(before);
   const blacklist = JSON.parse(await readFile(join(rootDir, 'content/exercise-blacklist.json'), 'utf8'));
-  expect(blacklist.entries).toContainEqual(expect.objectContaining({ id: blockedId, name: 'Standing cable pull-through', excludedBy: 'Hui' }));
+  for (const [index, name] of ['Standing cable pull-through', 'Bodyweight squat', 'Floor dumbbell chest fly'].entries()) {
+    expect(blacklist.entries).toContainEqual(expect.objectContaining({ id: blockedIds[index], name, excludedBy: 'Hui' }));
+  }
 });

@@ -1,6 +1,6 @@
 interface:
   display_name: "Add Exercise Illustrations"
   short_description: "Run two waves of reviewed exercise illustrations"
-  default_prompt: "Use $add-exercise-illustrations to add 30 candidates in two waves of three workers, five exercises each, and show me the combined demo for approval."
+  default_prompt: "Use $add-exercise-illustrations to add 30 candidates in two waves of three workers, five exercises each, and show only this batch's new drawings for approval, without existing library cards."
 policy:
   allow_implicit_invocation: true

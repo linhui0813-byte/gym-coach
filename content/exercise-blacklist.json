@@ -11,6 +11,22 @@
       "excludedBy": "Hui",
       "excludedAt": "2026-11-07",
       "reason": "Hui requested that this exercise be blacklisted and removed from Exercises library."
+    },
+    {
+      "id": "spike-363da65b-5909-4306-9699-90e76be18b76",
+      "name": "Bodyweight squat",
+      "aliases": ["Air squat"],
+      "excludedBy": "Hui",
+      "excludedAt": "2026-11-07",
+      "reason": "Hui requested blacklisting and removal of the exercise shown in Image #1."
+    },
+    {
+      "id": "spike-110a6614-2fb1-452d-8f35-0fa9213f4ef9",
+      "name": "Floor dumbbell chest fly",
+      "aliases": ["Dumbbell floor fly", "Floor dumbbell fly", "Floor chest fly"],
+      "excludedBy": "Hui",
+      "excludedAt": "2026-11-07",
+      "reason": "Hui requested blacklisting and removal of the exercise shown in Image #3."
     }
   ]
 }

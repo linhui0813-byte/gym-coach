@@ -178,7 +178,7 @@ assets changed, preserve those edits and reconcile the candidate against the new
 baseline. A changed preview invalidates its previous approval; never restore an
 old baseline over intervening work.
 
-Build a private candidate library from the unchanged approved baseline plus
+Build a private candidate library for internal verification from the unchanged approved baseline plus
 all reserved, reference-qualified candidates with PNGs, including held drawings,
 with the production Vite renderer. List held IDs and reasons in a separate private
 summary outside the application client files, and bind that summary to the demo.
@@ -190,11 +190,19 @@ one-time eleven-image importer as an append command. Bind the registry, image
 bytes, evidence/reviews, renderer inputs and two identical client builds into
 one preview digest.
 
+For Hui's review, show a drawing-only demo containing only the new or corrected
+illustrations in the current request. Show no existing library cards or unrelated
+exercises. A single correction shows one drawing; a batch shows only that batch's
+drawings. Use the exact candidate PNG bytes from the verified full build and bind
+the displayed IDs and image hashes to the same preview digest. Keep the full
+library and regression checks private; do not hand off its all-card page as the
+drawing demo. This rule also applies to screenshots and inline previews.
+
 Use Ego Browser for desktop and 390 CSS-pixel QA: filters, image loading,
 enlargement, selection, Preview, browser Save/reload, source catalog/detail
 regressions, overflow and console errors. Remove only agent-created test workouts.
 Follow `docs/browser-capture.md` and AGENTS.md for browser recovery and cleanup.
-Hand the exact working demo to Hui, report counts and held IDs, and enter
+Hand the exact drawing-only demo to Hui, report counts and held IDs, and enter
 `awaiting_hui_approval`. Keep its server available for review. This is the planned
 approval checkpoint; ask earlier only for a duplicate or source gap that prevents
 the affected drawing.
@@ -207,8 +215,8 @@ requires approval of the changed preview. Direct acceptance of a held drawing
 remains a separate Hui decision; its original failed or blocked Grok result stays
 intact. A broad approval applies only to drawings actually included in the demo;
 an image-less slot remains incomplete. If Hui accepts only a subset, or a held
-drawing was absent from the rendered candidate library, rebuild the changed
-library and obtain approval of that exact revised preview before adoption.
+drawing was absent from the drawing-only demo, rebuild the changed full library
+privately and show only the revised drawing set for exact preview approval before adoption.
 
 Within the authorized local content scope, main adopts only accepted entries,
 preserves the baseline and source catalog bytes, and verifies the normal build

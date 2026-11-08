@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.7.2 — 2026-11-08
+
+* Blacklist Bodyweight squat and Floor dumbbell chest fly at Hui's request, leaving seventy-five Exercises library cards.
+* Exclude their generated public images and redirect retired image URLs to Exercises library while preserving approval history and saved workout records.
+* Correct the Plate-loaded standing lateral raise machine using Hui's reference video and approved replacement drawing, reviewed by Grok at 91/100.
+* Require drawing-only illustration demos that show only the current request's new or corrected drawings, with full-library verification kept private.
+
 ## 2.7.1 — 2026-11-07
 
 * Add Hui's exercise blacklist and remove Standing cable pull-through from Exercises library and generated public illustration assets, leaving seventy-seven cards.

@@ -1,10 +1,10 @@
 {
   "approval": {
-    "approvedAt": "2026-11-07T02:42:06.694Z",
+    "approvedAt": "2026-11-08T02:23:09.956Z",
     "approvedBy": "Hui",
-    "entrySetSha256": "a9f1d1db0a65dfabfd09d344a3b1bad0cfcaecea0c0dabff038347fef9970ca9",
+    "entrySetSha256": "d67cfb9e983fa7806fed11414360930801ab0482e4ed3f6994ad88a06f19d461",
     "mode": "direct_hui",
-    "previewDigest": "918a34a0c9495a47a613b928cb6e58020fe88d447b04553b41ea84dba9e5f4c2"
+    "previewDigest": "06e83b114ad134bb6333e3a882f86a0e5eee5f01f529b6244f49d828f83209f5"
   },
   "entries": [
     {
@@ -813,8 +813,8 @@
       "equipment": "Machine",
       "id": "nick-walker-chest-biceps-6ex43ugbqx4:1:4",
       "image": {
-        "sha256": "1306221dd9f5c221cad10f756ec4c6c408ced621934ed55e5a9f9f759d8b607f",
-        "src": "/media/illustrations/nick-walker-chest-biceps-6ex43ugbqx4_1_4/v1-1306221dd9f5.png"
+        "sha256": "896e1120e864560feb0b3649e4fb9450d05c2f059be6e1eeb6f4c7e54a969771",
+        "src": "/media/illustrations/nick-walker-chest-biceps-6ex43ugbqx4_1_4/v1-896e1120e864.png"
       },
       "muscles": [
         "Lateral deltoids"

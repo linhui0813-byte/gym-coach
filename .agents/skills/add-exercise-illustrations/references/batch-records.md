@@ -134,6 +134,14 @@ Read the current helper implementations before calling their exported APIs:
   prepare/promote commands are the one-time eleven-image integration, not a
   general append workflow.
 
+For Hui's review, make a drawing-only demo containing only the current request's
+new or corrected illustrations. Exclude all baseline library cards and unrelated
+exercises from its page, screenshots and handoff. A single correction displays
+one drawing. Record `displayedIds`, exact PNG hashes and drawing-demo file hashes
+in the same digest as the complete candidate build. Verify that the demo uses
+the candidate PNG bytes and that every displayed ID belongs to this request.
+The full library remains available only for internal regression verification.
+
 Stage the entire baseline-plus-candidate registry and exact assets privately;
 normal builds continue to use only the approved public registry. Include held
 drawings in this private rendered registry when their references, reservations

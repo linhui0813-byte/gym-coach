@@ -1,6 +1,6 @@
 # Exercise illustrations
 
-Version 2.7.1 contains seventy-seven illustrations on the normal
+Version 2.7.2 contains seventy-five illustrations on the normal
 `#exercise-library` route. Hui approved the initial eleven on 2026-11-02,
 six additional drawings and a thirty-drawing batch on 2026-11-03, and twenty-five
 additional drawings on 2026-11-05, followed by six source-exercise additions
@@ -12,6 +12,25 @@ notes pages.
 
 Implementation scope and status: [production integration plan](../plans/exercise-library-production-2.6.0.md).
 Accepted architecture: [ADR 0032](decisions/0032-add-approved-exercise-illustrations.md).
+
+Hui approved the corrected Plate-loaded standing lateral raise drawing on
+2026-11-08. Its machine follows Hui's reference video `PpFtW-xQ6SA`; the original
+historical source reference remains unchanged. Grok scored the replacement 91/100.
+The private approval record binds the drawing-only demo to preview digest
+`06e83b114ad134bb6333e3a882f86a0e5eee5f01f529b6244f49d828f83209f5`.
+
+## Drawing-only demos
+
+When showing Hui new illustration work, show only the new or corrected drawings
+in the current request. Do not show existing library cards or unrelated exercises.
+A single correction has a one-drawing demo; a batch demo contains only that batch's
+new drawings. This applies to local demo pages, screenshots and handoffs.
+
+Build and check the complete production library privately. The drawing-only demo
+uses the exact candidate PNG bytes from that build, with its displayed target IDs
+and image hashes bound to the same preview digest. Approval covers the displayed
+new or corrected drawings. Preserve unchanged baseline entries and verify their
+hashes separately. Review, publication and deployment requirements still apply.
 
 ## Exercise blacklist
 
@@ -28,8 +47,13 @@ blacklisted IDs and normalized names/aliases from display and generated media.
 Malformed exclusion data blocks the build. The blacklist can only remove entries;
 it grants no publication approval and adds no fields to the public display format.
 
-The approved seventy-eight-entry registry and historical PNG remain unchanged as
-approval history. The generated library contains the remaining seventy-seven cards.
+Hui also blacklisted Bodyweight squat (`spike-363da65b-5909-4306-9699-90e76be18b76`)
+and Floor dumbbell chest fly (`spike-110a6614-2fb1-452d-8f35-0fa9213f4ef9`) on
+2026-11-07. Their cards and public images are excluded, and their retired image
+directories redirect to Exercises library.
+
+The approved seventy-eight-entry registry and historical PNGs remain as
+approval history. The generated library contains the remaining seventy-five cards.
 Existing personal workouts are not rewritten; a saved reference to the removed
 standalone exercise uses the existing unavailable-exercise behavior.
 
@@ -91,8 +115,11 @@ review retain their separate model settings.
    advice for one GPT redraw. A remaining failure requires Hui's intervention.
    Keep every attempt and review; acceptance of an image is separate from
    publication approval. Keep scores and evidence in private records.
-6. Show Hui a working Exercises library demo containing the drawn candidates
-   and ask for approval of that exact preview. This is the planned Hui approval
+6. Show Hui a drawing-only demo containing only the new or corrected drawings
+   for the current request, without existing library cards or unrelated exercises,
+   and ask for approval of that exact preview. Verify the complete production
+   library privately and bind the displayed IDs and PNG hashes to its preview
+   digest. This is the planned Hui approval
    checkpoint for each authorized illustration batch. Keep candidates private
    until approval, retain any failed status, and preserve the separate
    publication and deployment gates. Ask before drawing only if an unresolved
