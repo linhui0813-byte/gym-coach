@@ -27,6 +27,98 @@
       "excludedBy": "Hui",
       "excludedAt": "2026-11-07",
       "reason": "Hui requested blacklisting and removal of the exercise shown in Image #3."
+    },
+    {
+      "id": "spike-0978e1f3-a6c3-4051-a526-74e872f120e3",
+      "name": "Incline dumbbell squeeze press",
+      "aliases": [
+        "Incline dumbbell crush press",
+        "Incline dumbbell hex press",
+        "Incline squeeze press"
+      ],
+      "excludedBy": "Hui",
+      "excludedAt": "2026-11-08",
+      "reason": "Hui requested blacklisting this exercise in the 2026-11-08 drawing-preview feedback (demo #2)."
+    },
+    {
+      "id": "spike-b71dc496-1eca-4deb-95e3-6054fa2fd0cf",
+      "name": "Decline barbell bench press",
+      "aliases": [
+        "Decline barbell press",
+        "Decline bench press"
+      ],
+      "excludedBy": "Hui",
+      "excludedAt": "2026-11-08",
+      "reason": "Hui requested blacklisting this exercise in the 2026-11-08 drawing-preview feedback (demo #4)."
+    },
+    {
+      "id": "spike-ed7d35da-b377-41c5-9852-7732fe1c8d91",
+      "name": "Seated cable pec fly",
+      "aliases": [
+        "Seated cable chest fly",
+        "Seated cable fly"
+      ],
+      "excludedBy": "Hui",
+      "excludedAt": "2026-11-08",
+      "reason": "Hui requested blacklisting this exercise in the 2026-11-08 drawing-preview feedback (demo #5)."
+    },
+    {
+      "id": "spike-97d0aa87-f953-4dea-851c-b0d512c54df5",
+      "name": "Chest-supported incline dumbbell rear-delt fly",
+      "aliases": [
+        "Chest-supported dumbbell reverse fly",
+        "Incline bench dumbbell rear-delt fly",
+        "Incline dumbbell reverse fly"
+      ],
+      "excludedBy": "Hui",
+      "excludedAt": "2026-11-08",
+      "reason": "Hui requested blacklisting this exercise in the 2026-11-08 drawing-preview feedback (demo #9)."
+    },
+    {
+      "id": "spike-4774c1d7-23b7-441e-8b8a-dc7585b9a6f9",
+      "name": "Pike push-up",
+      "aliases": [
+        "Pike press",
+        "Pike pushup"
+      ],
+      "excludedBy": "Hui",
+      "excludedAt": "2026-11-08",
+      "reason": "Hui requested blacklisting this exercise in the 2026-11-08 drawing-preview feedback (demo #10)."
+    },
+    {
+      "id": "spike-ebef002c-add8-414a-a888-45836bcd18a5",
+      "name": "Barbell front squat",
+      "aliases": [
+        "Barbell front rack squat",
+        "Front squat"
+      ],
+      "excludedBy": "Hui",
+      "excludedAt": "2026-11-08",
+      "reason": "Hui requested blacklisting this exercise in the 2026-11-08 drawing-preview feedback (demo #16)."
+    },
+    {
+      "id": "spike-59243eee-fc52-43a8-b6b1-20ab3171e30c",
+      "name": "Nordic hamstring curl",
+      "aliases": [
+        "Nordic curl",
+        "Nordic ham curl",
+        "Russian leg curl"
+      ],
+      "excludedBy": "Hui",
+      "excludedAt": "2026-11-08",
+      "reason": "Hui requested blacklisting this exercise in the 2026-11-08 drawing-preview feedback (demo #19)."
+    },
+    {
+      "id": "spike-5306e063-1d12-42c9-a591-c6ee2c48fd29",
+      "name": "Side-lying banded clamshell",
+      "aliases": [
+        "Banded clamshell",
+        "Side-lying clamshell",
+        "Clamshell exercise"
+      ],
+      "excludedBy": "Hui",
+      "excludedAt": "2026-11-08",
+      "reason": "Hui requested blacklisting this exercise in the 2026-11-08 drawing-preview feedback (demo #25)."
     }
   ]
 }

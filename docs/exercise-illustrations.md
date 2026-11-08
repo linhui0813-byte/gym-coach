@@ -1,10 +1,11 @@
 # Exercise illustrations
 
-Version 2.7.2 contains seventy-five illustrations on the normal
+Version 2.7.3 contains ninety-two illustrations on the normal
 `#exercise-library` route. Hui approved the initial eleven on 2026-11-02,
 six additional drawings and a thirty-drawing batch on 2026-11-03, and twenty-five
 additional drawings on 2026-11-05, followed by six source-exercise additions
-and the revised single-leg leg press on 2026-11-07. It uses the existing Preview, Save workout,
+and the revised single-leg leg press on 2026-11-07, and seventeen additional
+illustrations on 2026-11-08. It uses the existing Preview, Save workout,
 My Workouts and Google account sync. Existing IDs, the version-1 personal-workout
 envelope and `gym-coach.workouts.v1` remain stable. Standalone illustrations
 remain separate from the reviewed routine catalog and its Exercises and Video
@@ -52,8 +53,18 @@ and Floor dumbbell chest fly (`spike-110a6614-2fb1-452d-8f35-0fa9213f4ef9`) on
 2026-11-07. Their cards and public images are excluded, and their retired image
 directories redirect to Exercises library.
 
-The approved seventy-eight-entry registry and historical PNGs remain as
-approval history. The generated library contains the remaining seventy-five cards.
+On 2026-11-08, Hui also blacklisted eight pending batch movements: Incline
+dumbbell squeeze press, Decline barbell bench press, Seated cable pec fly,
+Chest-supported incline dumbbell rear-delt fly, Pike push-up, Barbell front
+squat, Nordic hamstring curl, and Side-lying banded clamshell. Their permanent
+IDs and aliases are in the blacklist. These candidates were never adopted;
+their original images and review history remain private, and future batches
+must exclude equivalent movements. The eight excluded candidates remain outside
+the approved registry.
+
+The approved ninety-five-entry registry and historical PNGs remain as
+approval history. The generated library contains ninety-two cards after excluding
+the three previously approved movements on the blacklist.
 Existing personal workouts are not rewritten; a saved reference to the removed
 standalone exercise uses the existing unavailable-exercise behavior.
 
@@ -124,6 +135,26 @@ review retain their separate model settings.
    until approval, retain any failed status, and preserve the separate
    publication and deployment gates. Ask before drawing only if an unresolved
    duplicate or missing source evidence prevents the work.
+
+## Seventeen-drawing acceptance on 2026-11-08
+
+Hui approved the exact seventeen-drawing preview and authorized its release with
+"Commit push and deploy." The preview digest is
+`c82d0877b8bbc09bcf0e4a946ce95771e8128db0a6b386656db81bd903dd7c11`.
+Original batch numbers remain attached to the private approval record.
+
+Thirteen retain verified Grok passes. Parallel-bar chest dip, Seated barbell
+reverse wrist curl, Forearm side plank and the corrected Standing reverse cable
+fly retain their failed Grok results and separate direct-Hui acceptance. The cable
+image has two separate crossing strands as requested by Hui; its prior drawings,
+reference observations and reviewer disagreement remain private.
+
+Sixteen additions retain standalone IDs and Standing EZ-bar reverse curl uses its
+existing source ID. The prior seventy-eight registry entries and all historical
+PNG bytes remain unchanged. The eight newly blacklisted candidates are excluded;
+five back-reference slots remain incomplete and add no placeholder cards.
+The source routine catalog, workout storage, Google sync and browsing taxonomy
+are unchanged.
 
 ## Six-source-exercise acceptance on 2026-11-07
 

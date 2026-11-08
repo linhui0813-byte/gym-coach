@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.7.3 — 2026-11-08
+
+* Add seventeen Hui-approved illustrations, expanding Exercises library from seventy-five to ninety-two cards while preserving existing IDs, source routines and saved workouts.
+* Include the X-crossing cable-fly correction accepted by Hui and retain the original Grok results separately from direct acceptance of held drawings.
+* Blacklist eight rejected pending movements and their aliases so they remain excluded from this release and future batches.
+* Preserve the exact approved drawing set, historical image bytes and private reference, generation and review evidence.
+
 ## 2.7.2 — 2026-11-08
 
 * Blacklist Bodyweight squat and Floor dumbbell chest fly at Hui's request, leaving seventy-five Exercises library cards.

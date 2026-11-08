@@ -1,10 +1,10 @@
 {
   "approval": {
-    "approvedAt": "2026-11-08T02:23:09.956Z",
+    "approvedAt": "2026-11-08T08:11:33.039Z",
     "approvedBy": "Hui",
-    "entrySetSha256": "d67cfb9e983fa7806fed11414360930801ab0482e4ed3f6994ad88a06f19d461",
+    "entrySetSha256": "0c97255faffb1e1cab0daa9eec5da7b10e1563ad315611fedfeaa5ff7701bddc",
     "mode": "direct_hui",
-    "previewDigest": "06e83b114ad134bb6333e3a882f86a0e5eee5f01f529b6244f49d828f83209f5"
+    "previewDigest": "c82d0877b8bbc09bcf0e4a946ce95771e8128db0a6b386656db81bd903dd7c11"
   },
   "entries": [
     {
@@ -1397,6 +1397,310 @@
         "Latissimus dorsi"
       ],
       "name": "Lying dumbbell pullover"
+    },
+    {
+      "classification": {
+        "group": "chest",
+        "sourceName": "Incline dumbbell bench press",
+        "subgroup": "upper-chest"
+      },
+      "equipment": "Dumbbells and incline bench",
+      "id": "spike-baf4f742-6271-4386-8c78-334482837bad",
+      "image": {
+        "sha256": "0da3bc33aa648cb66691e4a9a38b78a335feaf473247d4a0528ae91a7c18612d",
+        "src": "/media/illustrations/spike-baf4f742-6271-4386-8c78-334482837bad/v1-0da3bc33aa64.png"
+      },
+      "muscles": [
+        "Pectorals",
+        "Anterior deltoids",
+        "Triceps"
+      ],
+      "name": "Incline dumbbell bench press"
+    },
+    {
+      "classification": {
+        "group": "chest",
+        "sourceName": "Parallel-bar chest dip",
+        "subgroup": "mid-lower-chest"
+      },
+      "equipment": "Bodyweight and parallel bars",
+      "id": "spike-92cc30c2-acc4-4f5a-85f0-eefac7fb3217",
+      "image": {
+        "sha256": "05b9d62ca5232be797874683af0a7a5a954f5a71fd89250ff36c8442f0532e4c",
+        "src": "/media/illustrations/spike-92cc30c2-acc4-4f5a-85f0-eefac7fb3217/v1-05b9d62ca523.png"
+      },
+      "muscles": [
+        "Pectorals",
+        "Anterior deltoids",
+        "Triceps"
+      ],
+      "name": "Parallel-bar chest dip"
+    },
+    {
+      "classification": {
+        "group": "shoulders",
+        "sourceName": "Standing single-arm landmine shoulder press",
+        "subgroup": "front-delts"
+      },
+      "equipment": "Barbell and landmine anchor",
+      "id": "spike-e2993b5e-eda5-401c-b499-e7df84a3747a",
+      "image": {
+        "sha256": "1c6f039c1c620b85afda6a010c6ad3105b5da90cd6d5f82f2f817e791f851d5e",
+        "src": "/media/illustrations/spike-e2993b5e-eda5-401c-b499-e7df84a3747a/v1-1c6f039c1c62.png"
+      },
+      "muscles": [
+        "Anterior deltoids",
+        "Lateral deltoids",
+        "Triceps brachii"
+      ],
+      "name": "Standing single-arm landmine shoulder press"
+    },
+    {
+      "classification": {
+        "group": "shoulders",
+        "sourceName": "Standing barbell upright row",
+        "subgroup": "side-delts"
+      },
+      "equipment": "Barbell",
+      "id": "spike-777900d8-b227-4b18-8889-f942b070b7ad",
+      "image": {
+        "sha256": "71e877ca8a974632feb27d46f190fcba76ca009bf595782e93234f6c16858ffe",
+        "src": "/media/illustrations/spike-777900d8-b227-4b18-8889-f942b070b7ad/v1-71e877ca8a97.png"
+      },
+      "muscles": [
+        "Lateral deltoids",
+        "Upper trapezius"
+      ],
+      "name": "Standing barbell upright row"
+    },
+    {
+      "classification": {
+        "group": "shoulders",
+        "sourceName": "Standing reverse cable fly",
+        "subgroup": "rear-delts"
+      },
+      "equipment": "Dual cable machine with opposite cable-end grips",
+      "id": "spike-f9270100-159d-48b6-9095-25c7d55a6f75",
+      "image": {
+        "sha256": "280bafa1c4a0916c9e5559310855e6b91b6e5d4685593579f775c5db33c704bc",
+        "src": "/media/illustrations/spike-f9270100-159d-48b6-9095-25c7d55a6f75/v1-280bafa1c4a0.png"
+      },
+      "muscles": [
+        "Posterior deltoids"
+      ],
+      "name": "Standing reverse cable fly"
+    },
+    {
+      "classification": {
+        "group": "arms",
+        "sourceName": "Standing EZ-bar reverse curl",
+        "subgroup": "forearms"
+      },
+      "equipment": "EZ-bar",
+      "id": "chris-bumstead-shoulders-and-arms-donut-pump:2:9",
+      "image": {
+        "sha256": "09ef59dce1cdf8ff9539f6404e9e42a65836491c1d65c66b2406ccbd922cfd11",
+        "src": "/media/illustrations/chris-bumstead-shoulders-and-arms-donut-pump_2_9/v1-09ef59dce1cd.png"
+      },
+      "muscles": [
+        "Brachioradialis",
+        "Brachialis",
+        "Biceps brachii"
+      ],
+      "name": "Standing EZ-bar reverse curl"
+    },
+    {
+      "classification": {
+        "group": "arms",
+        "sourceName": "Seated dumbbell concentration curl",
+        "subgroup": "biceps"
+      },
+      "equipment": "Dumbbell and flat bench",
+      "id": "spike-fea300d9-6b6a-4f79-8267-7a77d3a293f1",
+      "image": {
+        "sha256": "dadc79f1dc7c98ac6a56ca7e5868924dd8e2089b30c64e0fc3a101313383df46",
+        "src": "/media/illustrations/spike-fea300d9-6b6a-4f79-8267-7a77d3a293f1/v1-dadc79f1dc7c.png"
+      },
+      "muscles": [
+        "Biceps brachii"
+      ],
+      "name": "Seated dumbbell concentration curl"
+    },
+    {
+      "classification": {
+        "group": "arms",
+        "sourceName": "Bench-supported dumbbell triceps kickback",
+        "subgroup": "triceps"
+      },
+      "equipment": "Dumbbell and flat bench",
+      "id": "spike-fc735b74-d96b-4e3e-8104-d84b3c5a5f1f",
+      "image": {
+        "sha256": "0058257f655b3dde4b47fd0a64d6c24f2bcfc756bb620d0dcfc4853f938ad8f0",
+        "src": "/media/illustrations/spike-fc735b74-d96b-4e3e-8104-d84b3c5a5f1f/v1-0058257f655b.png"
+      },
+      "muscles": [
+        "Triceps brachii"
+      ],
+      "name": "Bench-supported dumbbell triceps kickback"
+    },
+    {
+      "classification": {
+        "group": "arms",
+        "sourceName": "Close-grip barbell bench press",
+        "subgroup": "triceps"
+      },
+      "equipment": "Barbell and flat bench with rack",
+      "id": "spike-10e7047e-9eab-4ef0-ba5b-51c1e8189f83",
+      "image": {
+        "sha256": "daf603c625115b4a2900f2c068ae92912ef964c0b5a183271534d574ea91fc02",
+        "src": "/media/illustrations/spike-10e7047e-9eab-4ef0-ba5b-51c1e8189f83/v1-daf603c62511.png"
+      },
+      "muscles": [
+        "Triceps brachii",
+        "Pectorals",
+        "Anterior deltoids"
+      ],
+      "name": "Close-grip barbell bench press"
+    },
+    {
+      "classification": {
+        "group": "arms",
+        "sourceName": "Seated barbell reverse wrist curl",
+        "subgroup": "forearms"
+      },
+      "equipment": "Straight barbell and flat bench",
+      "id": "spike-63ec8815-7455-4b9a-a850-df8cddd9bec1",
+      "image": {
+        "sha256": "ed5d4601fcc9f914c037da2c6651a98c8fd4976c7487db70d44292ba85cc824c",
+        "src": "/media/illustrations/spike-63ec8815-7455-4b9a-a850-df8cddd9bec1/v1-ed5d4601fcc9.png"
+      },
+      "muscles": [
+        "Wrist extensors"
+      ],
+      "name": "Seated barbell reverse wrist curl"
+    },
+    {
+      "classification": {
+        "group": "legs",
+        "sourceName": "Plate-loaded hack squat",
+        "subgroup": "quadriceps"
+      },
+      "equipment": "Plate-loaded hack squat machine",
+      "id": "spike-d51421c1-0648-461d-9d7f-054a156758b3",
+      "image": {
+        "sha256": "58776c7b3af24802e9ffdfe60398e6966e8a9ad39b70ada03b092e47e2e1e500",
+        "src": "/media/illustrations/spike-d51421c1-0648-461d-9d7f-054a156758b3/v1-58776c7b3af2.png"
+      },
+      "muscles": [
+        "Quadriceps"
+      ],
+      "name": "Plate-loaded hack squat"
+    },
+    {
+      "classification": {
+        "group": "legs",
+        "sourceName": "Conventional barbell deadlift",
+        "subgroup": null
+      },
+      "equipment": "Barbell and floor",
+      "id": "spike-913bc476-3cf9-472e-8b6d-001e08371d2e",
+      "image": {
+        "sha256": "7721d5122ea24fd1692c97457525d4cd407c336ccb1edd900719a15fe6dfa017",
+        "src": "/media/illustrations/spike-913bc476-3cf9-472e-8b6d-001e08371d2e/v1-7721d5122ea2.png"
+      },
+      "muscles": [
+        "Quadriceps",
+        "Hamstrings",
+        "Spinal erectors"
+      ],
+      "name": "Conventional barbell deadlift"
+    },
+    {
+      "classification": {
+        "group": "legs",
+        "sourceName": "Dumbbell step-up",
+        "subgroup": "quadriceps"
+      },
+      "equipment": "Dumbbells and elevated step platform",
+      "id": "spike-f0c924d5-80c7-4d34-90aa-beacc7675394",
+      "image": {
+        "sha256": "0eeccec04eac2fa9f934d19ef78f44a82c9e1686f729c5cbe165c39b059b8cb0",
+        "src": "/media/illustrations/spike-f0c924d5-80c7-4d34-90aa-beacc7675394/v1-0eeccec04eac.png"
+      },
+      "muscles": [
+        "Quadriceps"
+      ],
+      "name": "Dumbbell step-up"
+    },
+    {
+      "classification": {
+        "group": "core",
+        "sourceName": "Forearm side plank",
+        "subgroup": "obliques"
+      },
+      "equipment": "Exercise mat",
+      "id": "spike-1676b11b-7bb0-4ae5-ac2a-ec60755e5a09",
+      "image": {
+        "sha256": "179236f13ac22322eae5d4279a7233738a71644f00b70249f8a3ffc4e7d6bfc4",
+        "src": "/media/illustrations/spike-1676b11b-7bb0-4ae5-ac2a-ec60755e5a09/v1-179236f13ac2.png"
+      },
+      "muscles": [
+        "External obliques"
+      ],
+      "name": "Forearm side plank"
+    },
+    {
+      "classification": {
+        "group": "core",
+        "sourceName": "Standing cable Pallof press",
+        "subgroup": "deep-core"
+      },
+      "equipment": "Cable machine with one D-handle",
+      "id": "spike-b534f6ad-c89a-4481-9340-1d4842419e90",
+      "image": {
+        "sha256": "5caf6f8969f9807bba3b61a8eb33adb143b86d8bed4ca1290763713537e8c81d",
+        "src": "/media/illustrations/spike-b534f6ad-c89a-4481-9340-1d4842419e90/v1-5caf6f8969f9.png"
+      },
+      "muscles": [
+        "Rectus abdominis",
+        "External obliques"
+      ],
+      "name": "Standing cable Pallof press"
+    },
+    {
+      "classification": {
+        "group": "core",
+        "sourceName": "Kneeling ab wheel rollout",
+        "subgroup": "abs"
+      },
+      "equipment": "Ab wheel and floor",
+      "id": "spike-21aada9f-4009-48a4-abc2-f566ef4a7e18",
+      "image": {
+        "sha256": "54e01aeddb13243b85d25d6756db94668c4d3900208eb844ccae737024a5c67b",
+        "src": "/media/illustrations/spike-21aada9f-4009-48a4-abc2-f566ef4a7e18/v1-54e01aeddb13.png"
+      },
+      "muscles": [
+        "Rectus abdominis",
+        "External obliques"
+      ],
+      "name": "Kneeling ab wheel rollout"
+    },
+    {
+      "classification": {
+        "group": "core",
+        "sourceName": "Floor reverse crunch with pelvic curl",
+        "subgroup": "abs"
+      },
+      "equipment": "Bodyweight and floor",
+      "id": "spike-5b262208-3fb4-4034-977b-993733685165",
+      "image": {
+        "sha256": "5b67cacb2386c750ce0b034b48c0f5dbb9f9021360173171286f23578824f4fb",
+        "src": "/media/illustrations/spike-5b262208-3fb4-4034-977b-993733685165/v1-5b67cacb2386.png"
+      },
+      "muscles": [
+        "Rectus abdominis"
+      ],
+      "name": "Floor reverse crunch with pelvic curl"
     }
   ],
   "registryVersion": 1
