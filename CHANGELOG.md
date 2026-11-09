@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.4 — 2026-11-09
+
+* Add six Hui-approved exercise illustrations, expanding Exercises library from ninety-two to ninety-eight cards while preserving existing exercise IDs, source routines and saved workouts.
+* Blacklist the other eighteen drawings from the reviewed batch and their known aliases, retaining all previous exclusions.
+* Preserve the exact approved PNG bytes and original Grok review outcomes, with separate Hui acceptance of the cable-fly editorial hold.
+
 ## 2.7.3 — 2026-11-08
 
 * Add seventeen Hui-approved illustrations, expanding Exercises library from seventy-five to ninety-two cards while preserving existing IDs, source routines and saved workouts.

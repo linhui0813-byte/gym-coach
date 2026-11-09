@@ -15,7 +15,9 @@
     {
       "id": "spike-363da65b-5909-4306-9699-90e76be18b76",
       "name": "Bodyweight squat",
-      "aliases": ["Air squat"],
+      "aliases": [
+        "Air squat"
+      ],
       "excludedBy": "Hui",
       "excludedAt": "2026-11-07",
       "reason": "Hui requested blacklisting and removal of the exercise shown in Image #1."
@@ -23,7 +25,11 @@
     {
       "id": "spike-110a6614-2fb1-452d-8f35-0fa9213f4ef9",
       "name": "Floor dumbbell chest fly",
-      "aliases": ["Dumbbell floor fly", "Floor dumbbell fly", "Floor chest fly"],
+      "aliases": [
+        "Dumbbell floor fly",
+        "Floor dumbbell fly",
+        "Floor chest fly"
+      ],
       "excludedBy": "Hui",
       "excludedAt": "2026-11-07",
       "reason": "Hui requested blacklisting and removal of the exercise shown in Image #3."
@@ -119,6 +125,179 @@
       "excludedBy": "Hui",
       "excludedAt": "2026-11-08",
       "reason": "Hui requested blacklisting this exercise in the 2026-11-08 drawing-preview feedback (demo #25)."
+    },
+    {
+      "id": "spike-14f8f84c-d1ae-4cbf-aa52-bf17c16e69cb",
+      "name": "Inverted row",
+      "aliases": [],
+      "excludedBy": "Hui",
+      "excludedAt": "2026-11-09",
+      "reason": "Hui requested blacklisting the unselected drawings from the 24-drawing second batch preview (original demo #1)."
+    },
+    {
+      "id": "spike-cc9bad00-8235-48ad-b24c-b7329507ddc1",
+      "name": "Chest-supported incline dumbbell row",
+      "aliases": [],
+      "excludedBy": "Hui",
+      "excludedAt": "2026-11-09",
+      "reason": "Hui requested blacklisting the unselected drawings from the 24-drawing second batch preview (original demo #2)."
+    },
+    {
+      "id": "spike-bd62bde3-415c-4468-b3f9-20f3e06f64bf",
+      "name": "Pendlay row",
+      "aliases": [],
+      "excludedBy": "Hui",
+      "excludedAt": "2026-11-09",
+      "reason": "Hui requested blacklisting the unselected drawings from the 24-drawing second batch preview (original demo #3)."
+    },
+    {
+      "id": "spike-f0c4a7e1-2ca0-4b57-909b-70fd7418bd10",
+      "name": "Meadows row",
+      "aliases": [],
+      "excludedBy": "Hui",
+      "excludedAt": "2026-11-09",
+      "reason": "Hui requested blacklisting the unselected drawings from the 24-drawing second batch preview (original demo #4)."
+    },
+    {
+      "id": "spike-9db13a38-2cbf-47d3-9390-1b99e87047f1",
+      "name": "Standing underhand cable chest press",
+      "aliases": [],
+      "excludedBy": "Hui",
+      "excludedAt": "2026-11-09",
+      "reason": "Hui requested blacklisting the unselected drawings from the 24-drawing second batch preview (original demo #5)."
+    },
+    {
+      "id": "spike-1956a0d1-2a2a-4e79-a713-3f5eb3dceecc",
+      "name": "Dumbbell floor press",
+      "aliases": [
+        "Dumbbell floor chest press"
+      ],
+      "excludedBy": "Hui",
+      "excludedAt": "2026-11-09",
+      "reason": "Hui requested blacklisting the unselected drawings from the 24-drawing second batch preview (original demo #7)."
+    },
+    {
+      "id": "spike-176a5e79-6f42-428d-afd7-b942f054ff8d",
+      "name": "Feet-elevated ring push-up",
+      "aliases": [],
+      "excludedBy": "Hui",
+      "excludedAt": "2026-11-09",
+      "reason": "Hui requested blacklisting the unselected drawings from the 24-drawing second batch preview (original demo #8)."
+    },
+    {
+      "id": "spike-af5fe23b-5355-40da-8804-b641d52e9f35",
+      "name": "Kneeling two-hand landmine chest press",
+      "aliases": [
+        "Tall kneeling two-hand landmine press"
+      ],
+      "excludedBy": "Hui",
+      "excludedAt": "2026-11-09",
+      "reason": "Hui requested blacklisting the unselected drawings from the 24-drawing second batch preview (original demo #9)."
+    },
+    {
+      "id": "spike-aee511f2-2042-4b4c-8b30-95748d53056f",
+      "name": "Seated Arnold press",
+      "aliases": [
+        "Dumbbell Arnold press",
+        "Seated dumbbell Arnold press"
+      ],
+      "excludedBy": "Hui",
+      "excludedAt": "2026-11-09",
+      "reason": "Hui requested blacklisting the unselected drawings from the 24-drawing second batch preview (original demo #10)."
+    },
+    {
+      "id": "spike-8d52f205-cbcc-4240-ad3f-e696cf1137f6",
+      "name": "Standing underhand resistance-band pull-apart",
+      "aliases": [
+        "Underhand band pull-apart",
+        "Supinated-grip band pull-apart"
+      ],
+      "excludedBy": "Hui",
+      "excludedAt": "2026-11-09",
+      "reason": "Hui requested blacklisting the unselected drawings from the 24-drawing second batch preview (original demo #12)."
+    },
+    {
+      "id": "spike-5b44a122-19a7-4ef6-9316-1872938a2a35",
+      "name": "Rack-supported barbell sleeve wrist roller",
+      "aliases": [
+        "Racked barbell sleeve forearm roll",
+        "Barbell sleeve wrist roller"
+      ],
+      "excludedBy": "Hui",
+      "excludedAt": "2026-11-09",
+      "reason": "Hui requested blacklisting the unselected drawings from the 24-drawing second batch preview (original demo #16)."
+    },
+    {
+      "id": "spike-61fc107f-5dfa-4936-8dd7-0b70371f91c7",
+      "name": "Plate-loaded pendulum squat",
+      "aliases": [
+        "Pendulum machine squat"
+      ],
+      "excludedBy": "Hui",
+      "excludedAt": "2026-11-09",
+      "reason": "Hui requested blacklisting the unselected drawings from the 24-drawing second batch preview (original demo #17)."
+    },
+    {
+      "id": "spike-d50393ce-9468-4dbc-b3e5-49fb7aef803b",
+      "name": "Standing wall-supported tibialis raise",
+      "aliases": [
+        "Wall tibialis raise",
+        "Wall-supported toe raise"
+      ],
+      "excludedBy": "Hui",
+      "excludedAt": "2026-11-09",
+      "reason": "Hui requested blacklisting the unselected drawings from the 24-drawing second batch preview (original demo #18)."
+    },
+    {
+      "id": "spike-619da587-3b9c-4f78-9992-8b23557bd53f",
+      "name": "Supine stability-ball hamstring curl",
+      "aliases": [
+        "Stability-ball leg curl",
+        "Swiss-ball hamstring curl"
+      ],
+      "excludedBy": "Hui",
+      "excludedAt": "2026-11-09",
+      "reason": "Hui requested blacklisting the unselected drawings from the 24-drawing second batch preview (original demo #19)."
+    },
+    {
+      "id": "spike-e1720ed5-53f4-47b1-af13-50b414c0a486",
+      "name": "Standing assisted-machine single-leg heel press",
+      "aliases": [
+        "Assisted dip-machine heel press"
+      ],
+      "excludedBy": "Hui",
+      "excludedAt": "2026-11-09",
+      "reason": "Hui requested blacklisting the unselected drawings from the 24-drawing second batch preview (original demo #20)."
+    },
+    {
+      "id": "spike-cc61c7e4-9cc7-4f5a-9eb4-269cd3919385",
+      "name": "Bodyweight GHD-supported reverse hyperextension",
+      "aliases": [
+        "GHD reverse hyperextension"
+      ],
+      "excludedBy": "Hui",
+      "excludedAt": "2026-11-09",
+      "reason": "Hui requested blacklisting the unselected drawings from the 24-drawing second batch preview (original demo #21)."
+    },
+    {
+      "id": "spike-8d045a03-73ef-4f1c-be35-fee34301487e",
+      "name": "Kneeling cable abdominal crunch",
+      "aliases": [
+        "Kneeling cable rope crunch"
+      ],
+      "excludedBy": "Hui",
+      "excludedAt": "2026-11-09",
+      "reason": "Hui requested blacklisting the unselected drawings from the 24-drawing second batch preview (original demo #23)."
+    },
+    {
+      "id": "spike-d4ed44ee-74fa-496a-8a27-a425a83403a4",
+      "name": "Kettlebell suitcase carry",
+      "aliases": [
+        "One-arm kettlebell farmer walk"
+      ],
+      "excludedBy": "Hui",
+      "excludedAt": "2026-11-09",
+      "reason": "Hui requested blacklisting the unselected drawings from the 24-drawing second batch preview (original demo #24)."
     }
   ]
 }

@@ -46,10 +46,10 @@ it('removes exactly the three Hui-blacklisted exercises from the current product
   const registry = JSON.parse(await readFile(join(rootDir, 'content/exercise-illustrations.json'), 'utf8'));
   const before = structuredClone(registry), routines = JSON.parse(await readFile(join(rootDir, 'public/data/catalog.json'), 'utf8')).routines;
   const prepared = await prepareIllustrationCatalog({ rootDir, routines, registry });
-  expect(registry.entries).toHaveLength(95);
-  expect(prepared.manifest.entries).toHaveLength(92);
+  expect(registry.entries).toHaveLength(101);
+  expect(prepared.manifest.entries).toHaveLength(98);
   expect(prepared.manifest.entries.map(e => e.sourceKey)).toEqual(registry.entries.filter(e => !blockedIds.includes(e.id)).map(e => e.id));
-  expect(prepared.assets).toHaveLength(92);
+  expect(prepared.assets).toHaveLength(98);
   expect(prepared.assets.some(a => blockedIds.some(id => a.tail.includes(id)))).toBe(false);
   expect(registry).toEqual(before);
   const blacklist = JSON.parse(await readFile(join(rootDir, 'content/exercise-blacklist.json'), 'utf8'));

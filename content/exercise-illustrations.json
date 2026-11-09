@@ -1,10 +1,10 @@
 {
   "approval": {
-    "approvedAt": "2026-11-08T08:11:33.039Z",
+    "approvedAt": "2026-11-09T11:51:58.957Z",
     "approvedBy": "Hui",
-    "entrySetSha256": "0c97255faffb1e1cab0daa9eec5da7b10e1563ad315611fedfeaa5ff7701bddc",
+    "entrySetSha256": "a5f5a2e49061ddeaaf6558c376da57629f1ff41742a8f9781c5613b522a71c3a",
     "mode": "direct_hui",
-    "previewDigest": "c82d0877b8bbc09bcf0e4a946ce95771e8128db0a6b386656db81bd903dd7c11"
+    "previewDigest": "d6d7cfbe3b5b56d266eca45247b3be5e8da274233e9fcf1c5dee78a3916b813a"
   },
   "entries": [
     {
@@ -1701,6 +1701,112 @@
         "Rectus abdominis"
       ],
       "name": "Floor reverse crunch with pelvic curl"
+    },
+    {
+      "classification": {
+        "group": "chest",
+        "sourceName": "Standing low-to-high cable fly",
+        "subgroup": "upper-chest"
+      },
+      "equipment": "Two independent cable handles with floor-level pulleys",
+      "id": "spike-7294c76b-e85f-4a31-8e9e-3c57f43b79c0",
+      "image": {
+        "sha256": "632e817d9ee45cda4c8165db88ad4ba3481ed05633fe18037a09205149823f11",
+        "src": "/media/illustrations/spike-7294c76b-e85f-4a31-8e9e-3c57f43b79c0/v1-632e817d9ee4.png"
+      },
+      "muscles": [
+        "Pectorals"
+      ],
+      "name": "Standing low-to-high cable fly"
+    },
+    {
+      "classification": {
+        "group": "shoulders",
+        "sourceName": "Seated machine shoulder press",
+        "subgroup": "front-delts"
+      },
+      "equipment": "Selectorized shoulder-press machine with bilateral lever handles and supported adjustable seat",
+      "id": "first-arm-day-in-a-long-time-road-to-4-nzqqs6nxrwa:1:9",
+      "image": {
+        "sha256": "9f17aef083f48b69854883de4c8c7fb9c5c4ac216d9e74552ce3a459ab4a7323",
+        "src": "/media/illustrations/first-arm-day-in-a-long-time-road-to-4-nzqqs6nxrwa_1_9/v1-9f17aef083f4.png"
+      },
+      "muscles": [
+        "Anterior deltoids",
+        "Lateral deltoids",
+        "Triceps brachii"
+      ],
+      "name": "Seated machine shoulder press"
+    },
+    {
+      "classification": {
+        "group": "shoulders",
+        "sourceName": "Standing dumbbell upright row",
+        "subgroup": "side-delts"
+      },
+      "equipment": "Two independent dumbbells",
+      "id": "spike-6bdb3554-ea6a-4cbc-ad77-ad7610a2adfe",
+      "image": {
+        "sha256": "d4c1afe8633e7fa5f86e80c489fece24257a4de1939464bd19ada9bc9af83fb0",
+        "src": "/media/illustrations/spike-6bdb3554-ea6a-4cbc-ad77-ad7610a2adfe/v1-d4c1afe8633e.png"
+      },
+      "muscles": [
+        "Lateral deltoids",
+        "Upper trapezius"
+      ],
+      "name": "Standing dumbbell upright row"
+    },
+    {
+      "classification": {
+        "group": "arms",
+        "sourceName": "Standing single-arm Bayesian cable curl",
+        "subgroup": "biceps"
+      },
+      "equipment": "Low cable machine and one D-handle",
+      "id": "spike-e91e3b44-87b8-47e0-b517-8cd9c8321153",
+      "image": {
+        "sha256": "667cdeb6b2bc62dbac6883fc74cbc57bac5acfbb79d6ee71b3e3ec165cb0a7e1",
+        "src": "/media/illustrations/spike-e91e3b44-87b8-47e0-b517-8cd9c8321153/v1-667cdeb6b2bc.png"
+      },
+      "muscles": [
+        "Biceps brachii"
+      ],
+      "name": "Standing single-arm Bayesian cable curl"
+    },
+    {
+      "classification": {
+        "group": "arms",
+        "sourceName": "Standing dumbbell Zottman curl",
+        "subgroup": "biceps"
+      },
+      "equipment": "Two dumbbells",
+      "id": "spike-340bc260-1239-41da-856b-705cece942d7",
+      "image": {
+        "sha256": "91d9838d76a80f2b0e0ebf8a204557e86ec23a4285abfe1d39edc5ac4805c395",
+        "src": "/media/illustrations/spike-340bc260-1239-41da-856b-705cece942d7/v1-91d9838d76a8.png"
+      },
+      "muscles": [
+        "Biceps brachii",
+        "Brachioradialis"
+      ],
+      "name": "Standing dumbbell Zottman curl"
+    },
+    {
+      "classification": {
+        "group": "glutes",
+        "sourceName": "Standing cable hip abduction",
+        "subgroup": "gluteus-medius-minimus"
+      },
+      "equipment": "Low cable pulley, ankle cuff and fixed hand-support rail",
+      "id": "spike-1a65eb8a-c6a9-4dad-b421-c9ddc47b81f8",
+      "image": {
+        "sha256": "e83d59d0bcbe58ea7534214e3ebc138a1e23786bdd5f3c4693c9d80911234997",
+        "src": "/media/illustrations/spike-1a65eb8a-c6a9-4dad-b421-c9ddc47b81f8/v1-e83d59d0bcbe.png"
+      },
+      "muscles": [
+        "Gluteus medius"
+      ],
+      "name": "Standing cable hip abduction"
     }
   ],
   "registryVersion": 1
