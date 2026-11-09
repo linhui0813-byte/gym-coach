@@ -1,11 +1,12 @@
 # Exercise illustrations
 
-Version 2.7.3 contains ninety-two illustrations on the normal
+Version 2.7.5 contains ninety-eight illustrations on the normal
 `#exercise-library` route. Hui approved the initial eleven on 2026-11-02,
 six additional drawings and a thirty-drawing batch on 2026-11-03, and twenty-five
 additional drawings on 2026-11-05, followed by six source-exercise additions
 and the revised single-leg leg press on 2026-11-07, and seventeen additional
-illustrations on 2026-11-08. It uses the existing Preview, Save workout,
+illustrations on 2026-11-08 and six additional illustrations on 2026-11-09. It uses
+the existing Preview, Save workout,
 My Workouts and Google account sync. Existing IDs, the version-1 personal-workout
 envelope and `gym-coach.workouts.v1` remain stable. Standalone illustrations
 remain separate from the reviewed routine catalog and its Exercises and Video
@@ -19,6 +20,18 @@ Hui approved the corrected Plate-loaded standing lateral raise drawing on
 historical source reference remains unchanged. Grok scored the replacement 91/100.
 The private approval record binds the drawing-only demo to preview digest
 `06e83b114ad134bb6333e3a882f86a0e5eee5f01f529b6244f49d828f83209f5`.
+
+## Browsing order
+
+Exercises library shows cards in English A–Z order by exercise name, ignoring
+case. This applies to All, every body region and every muscle subgroup. Sort a
+copy of the validated display entries when rendering; do not reorder the approved
+registry or rewrite exercise IDs, current selections or saved workouts.
+
+Verify this behavior with `tests/unit/production-illustration-library.test.js`
+and desktop/390 CSS-pixel QA. Check alphabetical order after changing regions,
+subgroups and clearing filters, and confirm that Preview and Save/reload retain
+the order in which the user selected exercises.
 
 ## Drawing-only demos
 
@@ -62,8 +75,12 @@ their original images and review history remain private, and future batches
 must exclude equivalent movements. The eight excluded candidates remain outside
 the approved registry.
 
-The approved ninety-five-entry registry and historical PNGs remain as
-approval history. The generated library contains ninety-two cards after excluding
+On 2026-11-09, Hui approved six drawings from the next batch and blacklisted its
+other eighteen displayed movements and known aliases. Those eighteen candidates
+remain private and outside the approved registry.
+
+The approved registry has 101 entries, with historical PNGs retained as approval
+history. The generated library contains ninety-eight cards after excluding
 the three previously approved movements on the blacklist.
 Existing personal workouts are not rewritten; a saved reference to the removed
 standalone exercise uses the existing unavailable-exercise behavior.

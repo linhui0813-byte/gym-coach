@@ -29,7 +29,9 @@ export function validateIllustrationManifest(manifest, sourceEntries) {
 }
 
 export function renderIllustrationLibrary(container, manifest, sourceEntries, { selection } = {}) {
-  const entries = validateIllustrationManifest(manifest, sourceEntries);
+  const entries = [...validateIllustrationManifest(manifest, sourceEntries)].sort((a, b) =>
+    a.name.toLocaleLowerCase("en").localeCompare(b.name.toLocaleLowerCase("en"), "en") ||
+    a.sourceKey.localeCompare(b.sourceKey));
   container.replaceChildren();
   container.className = "illustration-library";
   const intro = node("header", "illustration-library__intro");

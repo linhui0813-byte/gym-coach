@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.5 — 2026-11-09
+
+* Sort Exercises library cards alphabetically by name, ignoring case, in All, each body region and each muscle subgroup.
+* Preserve exercise identities, approved illustration data, selection order and saved workouts while changing only the browsing order.
+* Record the alphabetical browsing rule in the project instructions, illustration guide and README.
+
 ## 2.7.4 — 2026-11-09
 
 * Add six Hui-approved exercise illustrations, expanding Exercises library from ninety-two to ninety-eight cards while preserving existing exercise IDs, source routines and saved workouts.

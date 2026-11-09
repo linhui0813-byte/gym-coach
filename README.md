@@ -92,4 +92,4 @@ Content-launch-ready additionally requires a launch target and category minimums
 
 See [plans/gym-coach-mvp-plan.md](plans/gym-coach-mvp-plan.md) for the complete acceptance criteria and safety boundaries. Architecture rationale and decision history are recorded in [docs/decisions/README.md](docs/decisions/README.md).
 
-The Exercises library production integration is documented in [docs/exercise-illustrations.md](docs/exercise-illustrations.md). Its eleven illustrations are bound to Hui's approved preview and accepted ADR 0032; generation and review records remain private.
+The Exercises library production integration is documented in [docs/exercise-illustrations.md](docs/exercise-illustrations.md). Its initial eleven illustrations were bound to Hui's approved preview and accepted ADR 0032; generation and review records remain private. Cards appear in case-insensitive English A–Z order in All, every body region and every muscle subgroup. Browsing order does not change the order of exercise selections or saved workouts.
