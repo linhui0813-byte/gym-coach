@@ -33,3 +33,9 @@ notes:
 - Repository checks passed: npm test (483 unit, 409 integration, 1 skipped) and npm run build. Android checks passed: run.sh (5 workout, 595 updater), catalog tests (2), and pair.sh with disposable TEST keys only (two non-debuggable release APKs, signer continuity, staging, rollback and failure cases). No phone install.
 - Build cleanup verified: the build worktree is at this head and keeps only its ignored dependencies for retesting. No disposable logs, APKs or scratch files remain there.
 - Review cleanup verified: generated build output, catalog output, test reports and the temporary dependency link were removed. The branch was not edited.
+
+## factory · 2026-12-17 00:30
+
+Merged the reviewed head 0a7c7f9789b37b6f16c732905537a5726921b3ee into android/spike at 9faa5ad3bf2205cb7c80590488f3643d71ca7ee9. The merged tree matches the reviewed tree. No linked issues or PRs to close. Branch retained. No Factory tag; the separately approved Android release uses android-v0.0.1.
+
+Merged checks: npm test (483 unit and 409 integration passed, 1 skipped) and npm run build passed with standard settings after transient test timeouts under load. Android: 5 workout tests, 595 updater checks, 2 catalog tests and the disposable-key release pair passed. Verified the non-debuggable 0.0.1 release signer, APK and signed feed; all 107 non-RSA archive entries matched a fresh merged build byte for byte. Device permission, cancellation, install and saved-workout continuity still require phone testing.
