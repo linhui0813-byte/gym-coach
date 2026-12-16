@@ -22,6 +22,9 @@ public/media/exercises/
 !.env.example
 .dev.vars*
 .codex/tdd-guardian/state.json
+.codex/tdd-guardian/receipts.json
+.codex/tdd-guardian/.receipts.lock/
+.codex/tdd-guardian/.*.tmp
 .codex/execute-plan/
 .claude/nlpm-history.json
 .cc-suite/
