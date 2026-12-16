@@ -1,0 +1,27 @@
+---
+branch: factory/GC2-debug-updates
+round: 1
+---
+# Signed Android releases and in-app GitHub updates
+
+## factory · 2026-12-16 22:46
+
+At Hui’s request, add a top-right Check for Updates action so testing can continue between debug builds. Show the version and changes, offer Update Now, download and verify the APK, and ask Android to confirm installation. Preserve saved workouts across future updates. Keep the two tabs and offline use. GC1 used a one-off key: leave any installation and its data intact. No website or main changes, deployment, distribution, phone installation, or migration in this build.
+
+## factory · plan · 2026-12-16 23:23
+
+**Behaviour** — Use the top-right Check for Updates action to show the installed version, signed changes and size. Update Now fetches a newer release on demand and asks Android for installation confirmation. Remain useful offline, handle cancellation, permission and network errors, and preserve local workouts.
+
+**Scope** — Hui superseded the original debug request: signed non-debuggable Android releases from this repository’s public GitHub Releases. The item and branch keep their original identifiers for continuity. No private feed, website changes, deployment, migration or publish step in this build.
+
+**Decisions** — Use a new stable app ID alongside the one-off GC1 package and a dedicated long-lived release signer managed outside the repository. Use the public GitHub Releases download URLs directly, without API keys, cookies or the REST API. Check signed metadata and constrain redirects, then verify size, digest, package, version and signer before Android receives the file. Separate local staging from release publication.
+
+**Checking** — Run Android tests with two disposable-key release builds, including redirect, rollback, signature and corruption cases, plus repository tests. Confirm on-device permission, cancellation, install and persistence separately.
+
+## factory · 2026-12-16 23:23
+
+Built 0a7c7f9 against android/spike. Hui changed the request to signed release APKs, not a debug build. Added manual GitHub release checks, verified downloads and Android installer handoff, plus local build and staging commands in android/README.md. No distribution or device installation in the build. No web changes. GC1 remains a different app; no migration.
+
+Checks: failing identity case first, 5 workout tests, 595 updater checks, 2 catalog tests; two release-mode APKs with a disposable test signer and 98 packaged image checks each. Tested bad signatures, redirects, digest/size errors and rollback. The sandbox blocked local integration servers; manager reran npm test (483 unit and 409 integration passed, one skipped) and npm run build successfully. Rechecked the APK pair. No device or live update check yet. Still check the UI, permission denial, cancellation, install and preserved workouts on a phone.
+
+Used temporary JDK 21 and Android SDK 35 with Build Tools 35.0.0, existing Node 22 and restored pinned npm dependencies. No project dependency change. Build cleanup verified: removed disposable scratch files, logs, generated web assets and test reports; retained evidence and useful tooling separately. Only ignored node_modules remains in the build worktree. Review cleanup and an independent pass are still required before Ready.
