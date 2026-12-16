@@ -1,0 +1,53 @@
+package coach.spike.debug;
+
+import android.content.res.AssetManager;
+import android.text.TextUtils;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+final class Exercise {
+    final String name, equipment, muscles, image;
+
+    private Exercise(JSONObject entry) throws JSONException {
+        name = entry.getString("name");
+        equipment = entry.getString("equipment");
+        JSONArray highlights = entry.getJSONArray("muscles");
+        ArrayList<String> labels = new ArrayList<>();
+        for (int i = 0; i < highlights.length(); i++) labels.add(highlights.getString(i));
+        muscles = TextUtils.join(", ", labels);
+        String src = entry.getJSONObject("image").getString("src");
+        if (!src.startsWith("/media/illustrations/") || src.contains("..") || name.trim().isEmpty()) {
+            throw new JSONException("Invalid exercise");
+        }
+        image = src.substring(1);
+    }
+
+    static Map<String, Exercise> read(AssetManager assets) throws IOException, JSONException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (InputStream in = assets.open("library.json")) {
+            byte[] buffer = new byte[8192];
+            int n;
+            while ((n = in.read(buffer)) != -1) bytes.write(buffer, 0, n);
+        }
+        JSONObject library = new JSONObject(bytes.toString("UTF-8"));
+        if (library.getInt("libraryVersion") != 1) throw new JSONException("Unknown library");
+        JSONArray entries = library.getJSONArray("entries");
+        Map<String, Exercise> result = new LinkedHashMap<>();
+        for (int i = 0; i < entries.length(); i++) {
+            JSONObject entry = entries.getJSONObject(i);
+            String id = entry.getString("sourceKey");
+            if (id.isEmpty() || result.put(id, new Exercise(entry)) != null) {
+                throw new JSONException("Invalid exercise ID");
+            }
+        }
+        return result;
+    }
+}
