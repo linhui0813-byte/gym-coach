@@ -39,3 +39,11 @@ Not checked: actual UI or touch interactions, OPPO or emulator, browser/E2E and 
 ## factory · review · 2026-12-16 21:47
 head: 4a9933e9838b22aa0ad6f3afefd969cc954c604e
 verdict: pass
+
+## factory · 2026-12-16 22:15
+
+Merged the reviewed `4a9933e` into `android/spike` at [bcbf815](https://github.com/linhui0813-byte/gym-coach/commit/bcbf815392a55d42360e95767422d471ac37c664). The merged tree matches the reviewed tree. No tag, no linked issues or PRs to close, item branch retained. No change to `main`, deployment or APK release.
+
+Checks on the merge: 2 Android catalog and 5 JVM tests passed. Three integration tests timed out on the first attempt; both affected suites passed separately, then `npm test && npm run build` passed unchanged (483 unit, 409 integration, 1 skipped). Used temporary Node 22.20.0, npm 10.9.3 and Temurin 21.0.13.1 with the locked dependencies.
+
+Cleanup verified after the original review: removed the GC1 build's disposable dependencies, test outputs and duplicate media; no review worktree or review temporary directory remained. Preserved the debug APK and evidence. Checked the original APK and all 98 packaged image hashes. OPPO testing is still pending.
