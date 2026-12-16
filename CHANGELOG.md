@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.6 — 2026-12-16
+
+* Remove obsolete spike notes, superseded plans, an applied patch, and two replaced illustrations from the working tree.
+* Update the project-local TDD Guardian to 0.2.0, keep its generated receipts out of Git, and preserve the 2.7.0 and 2.7.1 verification and deployment notes.
+* Keep registered exercise IDs, approved content, and the public website files unchanged.
+
 ## 2.7.5 — 2026-11-09
 
 * Sort Exercises library cards alphabetically by name, ignoring case, in All, each body region and each muscle subgroup.

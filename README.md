@@ -2,7 +2,7 @@
 
 Gym Coach is a static, responsive exercise and routine library built with vanilla HTML, CSS, JavaScript, and Vite. Browse individual exercises by muscle group, select cards, click **Save workout**, name the selection, and reopen it under **My Workouts**. Version 2.1.0 adds Google sign-in and private Firebase workout sync when configured. Guest saves remain local to the current browser. Existing local workouts move online only after an explicit import preview and confirmation.
 
-The original video notebook remains available under **Video notes**, with reviewed source-attributed routines, keyword search, combined filters, and routine details. See [CHANGELOG.md](CHANGELOG.md) for upgrade versions and the [exercise-library guide](plans/exercise-library-spike.md) for the current workflow. Personal selections preserve the original exercise demonstrations and do not change source programming or content-publication gates.
+The original video notebook remains available under **Video notes**, with reviewed source-attributed routines, keyword search, combined filters, and routine details. See [CHANGELOG.md](CHANGELOG.md) for upgrade versions and the [exercise-library guide](docs/exercise-illustrations.md) for the current workflow. Personal selections preserve the original exercise demonstrations and do not change source programming or content-publication gates.
 
 ## Requirements and setup
 
