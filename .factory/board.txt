@@ -1,13 +1,13 @@
 gym-coach - factory board
 =========================
-Nothing at your gates | 0 with the agent | 0 done
-Drawn Dec 16, 20:13 | https://github.com/linhui0813-byte/gym-coach
+Nothing at your gates | 1 with the agent | 0 done
+Drawn Dec 16, 20:29 | https://github.com/linhui0813-byte/gym-coach
 
 BACKLOG (0)                                 never built
     Nothing here
 
-NEW (0)
-    Nothing here
+NEW (1)
+    GC1     1m  Native Android prototype: Exercises Library and My Workouts
 
 REVIEW (0)
     Nothing here
