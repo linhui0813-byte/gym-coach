@@ -1,4 +1,4 @@
-package coach.spike.debug;
+package io.github.linhui0813byte.gymcoach;
 
 import java.io.IOException;
 import java.util.ArrayList;

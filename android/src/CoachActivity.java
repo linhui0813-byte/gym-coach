@@ -1,4 +1,4 @@
-package coach.spike.debug;
+package io.github.linhui0813byte.gymcoach;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -33,10 +33,11 @@ import static android.view.View.*;
 import static android.view.ViewGroup.LayoutParams.*;
 import static android.widget.LinearLayout.HORIZONTAL;
 import static android.widget.LinearLayout.VERTICAL;
-import static coach.spike.debug.Coach.Tab.*;
-import static coach.spike.debug.Views.*;
+import static io.github.linhui0813byte.gymcoach.Coach.Tab.*;
+import static io.github.linhui0813byte.gymcoach.Views.*;
 
 public final class CoachActivity extends Activity {
+    private final Updater updater = new Updater(this);
     private Views ui;
     private Illustrations illustrations;
     private Map<String, Exercise> exercises;
@@ -93,10 +94,10 @@ public final class CoachActivity extends Activity {
         TextView title = ui.text("Gym Coach", 23, INK, true);
         title.setPadding(ui.dp(10), 0, 0, 0);
         brand.addView(title, ui.share());
-        TextView offline = ui.text("Offline", 13, GREEN, true);
-        ui.surface(offline, MINT, 16, 0);
-        offline.setPadding(ui.dp(12), ui.dp(5), ui.dp(12), ui.dp(5));
-        brand.addView(offline);
+        Button updates = ui.button("Check for Updates", v -> updater.check());
+        updates.setTextSize(13);
+        updates.setMaxWidth(ui.dp(140));
+        brand.addView(updates);
         screen.addView(brand, ui.fill());
 
         LinearLayout tabs = ui.box(HORIZONTAL, 16, 0);
@@ -325,7 +326,18 @@ public final class CoachActivity extends Activity {
         else super.onBackPressed();
     }
 
+    @Override protected void onActivityResult(int request, int result, android.content.Intent data) {
+        super.onActivityResult(request, result, data);
+        updater.result(request, result);
+    }
+
+    @Override protected void onStop() {
+        updater.stop();
+        super.onStop();
+    }
+
     @Override protected void onDestroy() {
+        updater.close();
         if (dialog != null) dialog.dismiss();
         illustrations.close();
         super.onDestroy();

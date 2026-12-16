@@ -1,4 +1,4 @@
-package coach.spike.debug;
+package io.github.linhui0813byte.gymcoach;
 
 import android.content.Context;
 import android.content.res.ColorStateList;

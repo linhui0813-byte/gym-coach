@@ -1,4 +1,4 @@
-package coach.spike.debug;
+package io.github.linhui0813byte.gymcoach;
 
 import android.content.Context;
 import android.view.Gravity;
@@ -12,7 +12,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import static android.view.ViewGroup.LayoutParams.*;
-import static coach.spike.debug.Views.*;
+import static io.github.linhui0813byte.gymcoach.Views.*;
 
 final class ExerciseCard extends LinearLayout {
     private final Views ui;
