@@ -25,3 +25,11 @@ Built 0a7c7f9 against android/spike. Hui changed the request to signed release A
 Checks: failing identity case first, 5 workout tests, 595 updater checks, 2 catalog tests; two release-mode APKs with a disposable test signer and 98 packaged image checks each. Tested bad signatures, redirects, digest/size errors and rollback. The sandbox blocked local integration servers; manager reran npm test (483 unit and 409 integration passed, one skipped) and npm run build successfully. Rechecked the APK pair. No device or live update check yet. Still check the UI, permission denial, cancellation, install and preserved workouts on a phone.
 
 Used temporary JDK 21 and Android SDK 35 with Build Tools 35.0.0, existing Node 22 and restored pinned npm dependencies. No project dependency change. Build cleanup verified: removed disposable scratch files, logs, generated web assets and test reports; retained evidence and useful tooling separately. Only ignored node_modules remains in the build worktree. Review cleanup and an independent pass are still required before Ready.
+
+## factory · review · 2026-12-17 00:08
+head: 0a7c7f9789b37b6f16c732905537a5726921b3ee
+verdict: pass
+notes:
+- Repository checks passed: npm test (483 unit, 409 integration, 1 skipped) and npm run build. Android checks passed: run.sh (5 workout, 595 updater), catalog tests (2), and pair.sh with disposable TEST keys only (two non-debuggable release APKs, signer continuity, staging, rollback and failure cases). No phone install.
+- Build cleanup verified: the build worktree is at this head and keeps only its ignored dependencies for retesting. No disposable logs, APKs or scratch files remain there.
+- Review cleanup verified: generated build output, catalog output, test reports and the temporary dependency link were removed. The branch was not edited.
