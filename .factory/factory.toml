@@ -14,6 +14,8 @@ rules = [
   "Use android/spike as the only integration branch. Never merge into or push to main.",
   "Keep Android work separate from the website. Run and report the relevant platform tests for each item in addition to the repository checks.",
   "Do not deploy, publish content, migrate user data or release an APK as part of a build or review.",
+  "After each build, fix and review, remove unneeded files and caches created by that run in its isolated task space. Preserve deliverables (including test APKs), required evidence, existing files and shared caches.",
+  "Before every move to ready/, verify and record build and review cleanup. If cleanup is incomplete or uncertain, keep the item in review/ and report why. See .factory/AGENTS.md on factory_board.",
 ]
 max_rounds = 1
 
