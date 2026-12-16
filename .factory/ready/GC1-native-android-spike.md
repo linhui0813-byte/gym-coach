@@ -35,3 +35,7 @@ Temporary tooling only: pip in an isolated environment for Node 22.20.0/npm 10.9
 Checks: 2 catalog tests (`node_modules/.bin/vitest run --config android/vitest.config.mjs`), 5 JVM tests (`sh android/test/run.sh`) passed, including navigation state, ordering, persistence across a new store, and error cases. Verified the signed debug APK, alignment, native launcher, permissions, backup settings, packaged IDs and all 98 PNG hashes. The coding sandbox blocked some integration checks and Git staging. The manager committed the scoped files and independently reran `npm test && npm run build` successfully: 483 unit and 409 integration tests passed, 1 skipped. No remaining failures in the configured checks.
 
 Not checked: actual UI or touch interactions, OPPO or emulator, browser/E2E and Firebase emulator checks. Full TDD Guardian gate not completed; enforcement left off. Check offline cold launch, insets, scrolling, image clarity, selection, naming, cancellation, saving, and order on reopening after a full restart on the OPPO. No review or shipment yet.
+
+## factory · review · 2026-12-16 21:47
+head: 4a9933e9838b22aa0ad6f3afefd969cc954c604e
+verdict: pass
