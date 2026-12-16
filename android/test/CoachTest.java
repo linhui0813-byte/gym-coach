@@ -1,4 +1,4 @@
-package coach.spike.debug;
+package io.github.linhui0813byte.gymcoach;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -7,8 +7,8 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-import static coach.spike.debug.Coach.Tab.*;
-import static coach.spike.debug.Coach.Result.*;
+import static io.github.linhui0813byte.gymcoach.Coach.Tab.*;
+import static io.github.linhui0813byte.gymcoach.Coach.Result.*;
 
 public final class CoachTest {
     private static final String A = "test-session:1:3";

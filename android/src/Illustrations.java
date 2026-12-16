@@ -1,4 +1,4 @@
-package coach.spike.debug;
+package io.github.linhui0813byte.gymcoach;
 
 import android.content.res.AssetManager;
 import android.graphics.Bitmap;
