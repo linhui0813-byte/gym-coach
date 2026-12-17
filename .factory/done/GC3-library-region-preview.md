@@ -43,3 +43,8 @@ notes:
 - Checks passed: npm test (483 unit, 409 integration, 1 skipped) and npm run build. Android: run.sh (11 workout/library, 595 updater), catalog tests (3; All 98, Back 12, Chest 14, Shoulders 16, Arms 23, Legs 16, Core 11, Glutes 6), and pair.sh with disposable TEST keys only. No APK installed or published.
 - Build cleanup verified: the build worktree is at this head and keeps only ignored dependencies. Review cleanup verified: generated site output, catalog output, wrangler files and test results were removed. Ignored review dependencies remain for retesting. The branch was not edited.
 - Not checked on a phone: narrow-screen chip reach, real drag gestures, TalkBack, rotation and Android Back.
+
+## factory · 2026-12-17 19:50
+Merged reviewed head 463b536cc7c5319f306b2d99b37a00f3ab2ca7c2 into android/spike at 3fab23b1db25733f9abc7bdc3ae353da42918800. Verified the push on GitHub. No linked issues or pull requests to close. Branch retained. No tag, signed release for distribution, website deployment or phone install in this ship.
+
+The merged tree matches the reviewed code. Passed: 11 Android workout/library cases, 595 updater checks, 3 catalog tests (all 98 exercises and all eight filters match), two disposable-key APK builds and update checks, npm test (483 unit, 409 integration passed, 1 skipped) and npm run build. No new tools or dependencies. The P3 scroll note and phone checks from review remain open.
