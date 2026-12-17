@@ -47,3 +47,9 @@ notes:
 - Checks passed: npm test (483 unit, 409 integration, 1 skipped) and npm run build. Android: run.sh (13 Coach, 6 saved workout, 595 updater), catalog tests (3; All 98, Back 12, Chest 14, Shoulders 16, Arms 23, Legs 16, Core 11, Glutes 6), and pair.sh with disposable TEST keys only. No APK installed or published.
 - Build cleanup verified: the build worktree is at this head and keeps only ignored dependencies and its local TDD receipt. No task processes. Review cleanup verified: generated site output, catalog output, media output, wrangler files and test results were removed. Ignored review dependencies remain for retesting. The branch was not edited.
 - Not checked on a phone: narrow layout, real drag gestures, scrolling and cancellation, TalkBack, rotation and Android Back.
+
+## factory · 2026-12-17 22:46
+
+Merged bcc5e4223673ff66dbca0d6cc5340c1704ad5979 into android/spike at aaed612d41b79b7913c7467cdcc5d42136dd9123 and pushed. No linked issues or PRs to close. Branch retained; no tag, APK publication or install.
+
+Android checks passed on the merge (13 Coach, 6 saved workout, 595 updater, 3 catalog tests and paired builds with disposable keys). After timeouts and a build timing warning on the first run, the unchanged tree passed npm test (483 unit, 409 integration, 1 skipped) and npm run build. Phone checks remain open.
