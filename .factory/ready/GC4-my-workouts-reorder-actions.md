@@ -38,3 +38,12 @@ Tests first: reproduced the empty snapshot and collapse failures, then verified 
 No visual or phone tests. Check the narrow layout with large text, actual drags, scrolling and cancellation, TalkBack, Android Back and rotation on a device per android/README.md.
 
 Build cleanup verified: no task processes holding the workspace. Removed generated site, catalog and media outputs, test results, throwaway test homes and test scratch. Retained the build worktree, ignored node_modules and local TDD receipt for retesting. Shared caches, existing tools and releases untouched. No final cleanup before verified Ship.
+
+## factory · review · 2026-12-17 22:15
+head: bcc5e4223673ff66dbca0d6cc5340c1704ad5979
+verdict: pass
+notes:
+- Reviewed bcc5e42 against origin/android/spike at 3fab23b1db25733f9abc7bdc3ae353da42918800. Android-only; no website, never-path, or main changes. Merges cleanly. The build worktree was idle and was not edited.
+- Checks passed: npm test (483 unit, 409 integration, 1 skipped) and npm run build. Android: run.sh (13 Coach, 6 saved workout, 595 updater), catalog tests (3; All 98, Back 12, Chest 14, Shoulders 16, Arms 23, Legs 16, Core 11, Glutes 6), and pair.sh with disposable TEST keys only. No APK installed or published.
+- Build cleanup verified: the build worktree is at this head and keeps only ignored dependencies and its local TDD receipt. No task processes. Review cleanup verified: generated site output, catalog output, media output, wrangler files and test results were removed. Ignored review dependencies remain for retesting. The branch was not edited.
+- Not checked on a phone: narrow layout, real drag gestures, scrolling and cancellation, TalkBack, rotation and Android Back.
