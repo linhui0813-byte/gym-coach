@@ -313,12 +313,35 @@ public final class CoachTest {
         }
     }
 
+    private static void emptySnapshot(Path file) throws Exception {
+        new WorkoutStore(file).write(Collections.emptyList());
+        Coach c = launch(file);
+        check(!c.unreadable && c.workouts.isEmpty(), "last deletion must reload as a readable empty list");
+        c.toggle(A);
+        c.name = "Start over";
+        check(c.save() == SAVED && launch(file).workouts.size() == 1, "save again after last deletion");
+    }
+
+    private static void expandInline(Path file) throws Exception {
+        new WorkoutStore(file).write(Arrays.asList(new Workout("Same", LIBRARY),
+                new Workout("Same", Collections.singletonList(C))));
+        Coach c = launch(file);
+        c.show(WORKOUTS);
+        c.open(0);
+        c.open(1);
+        check(c.opened == c.workouts.get(1) && c.rows().equals(Collections.singletonList(C)),
+                "only the second namesake is open");
+        c.open(1);
+        check(c.opened == null && !c.back(), "tap an expanded header again to collapse it");
+    }
+
     interface Case { void run(Path file) throws Exception; }
 
     public static void main(String[] args) throws Exception {
         Case[] cases = {CoachTest::start, CoachTest::draft, CoachTest::roundTrip,
                 CoachTest::writeFailure, CoachTest::corrupt, CoachTest::regions, CoachTest::filteredDraft,
-                CoachTest::namingGuards, CoachTest::preview, CoachTest::moves, CoachTest::restoreAndSave};
+                CoachTest::namingGuards, CoachTest::preview, CoachTest::moves, CoachTest::restoreAndSave,
+                CoachTest::emptySnapshot, CoachTest::expandInline};
         int failed = 0;
         for (int i = 0; i < cases.length; i++) {
             try {

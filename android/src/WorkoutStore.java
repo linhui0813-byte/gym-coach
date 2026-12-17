@@ -64,7 +64,7 @@ final class WorkoutStore {
         DataInputStream in = new DataInputStream(new ByteArrayInputStream(bytes));
         require(in.readInt() == FORMAT);
         int count = in.readInt();
-        require(count > 0 && count <= 10000);
+        require(count >= 0 && count <= 10000);
         List<Workout> saved = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             String name = in.readUTF();
@@ -82,6 +82,17 @@ final class WorkoutStore {
         }
         require(in.readInt() == (int) checksum.getValue() && in.read() == -1);
         return saved;
+    }
+
+    // Version 1 has no record IDs. Compare every ordered field, including unavailable IDs.
+    boolean matches(List<Workout> expected) throws IOException {
+        List<Workout> actual = read();
+        if (actual.size() != expected.size()) return false;
+        for (int i = 0; i < expected.size(); i++) {
+            Workout a = actual.get(i), b = expected.get(i);
+            if (!a.name.equals(b.name) || !a.ids.equals(b.ids)) return false;
+        }
+        return true;
     }
 
     void write(List<Workout> workouts) throws IOException {

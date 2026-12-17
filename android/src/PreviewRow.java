@@ -29,10 +29,7 @@ final class PreviewRow extends LinearLayout {
         ui.surface(this, PAPER, 18, 0);
 
         LinearLayout info = ui.box(HORIZONTAL, 0, 0);
-        grip = ui.text("≡", 32, GREEN, true);
-        grip.setGravity(Gravity.CENTER);
-        grip.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        ui.surface(grip, MINT, 12, 0);
+        grip = ui.grip();
         info.addView(grip, ui.dp(48), ui.dp(64));
         title = ui.text("", 17, INK, true);
         title.setPadding(ui.dp(8), 0, ui.dp(6), 0);
@@ -75,15 +72,7 @@ final class PreviewRow extends LinearLayout {
         title.setText((index + 1) + ". " + entry.name);
         picture.setContentDescription("Enlarge " + entry.name + " illustration");
         illustrations.load(picture, status, entry.image, size, size);
-        grip.setEnabled(total > 1);
-        grip.setAlpha(total > 1 ? 1f : 0.4f);
-        grip.setTooltipText("Drag to reorder " + entry.name);
-        up.setContentDescription("Move " + entry.name + " up");
-        down.setContentDescription("Move " + entry.name + " down");
+        bindMoves(grip, up, down, entry.name, index, total);
         remove.setContentDescription("Deselect " + entry.name);
-        up.setEnabled(index > 0);
-        down.setEnabled(index < total - 1);
-        up.setAlpha(up.isEnabled() ? 1f : 0.45f);
-        down.setAlpha(down.isEnabled() ? 1f : 0.45f);
     }
 }
