@@ -10,7 +10,7 @@ node_modules/.bin/vitest run --config android/vitest.config.mjs
 sh android/test/pair.sh
 ```
 
-The JVM checks exercise library navigation, cross-region selection and the saved order in temporary workout files. The catalog check feeds the exported IDs and primary groups into the Java state and compares every chip and ordered result with the web library. Entries without a recognized primary group belong only to All.
+The JVM checks use temporary workout files. They cover Library navigation, cross-region selection, both saved orders, copying, deletion, stale actions and failed writes. They also exercise the drop calculation with clipped rows and a 1,000-movement workout. Actual touch dispatch, scrolling and accessibility need the phone checks below. The catalog check feeds the exported IDs and primary groups into the Java state and compares every chip and ordered result with the web library. Entries without a recognized primary group belong only to All.
 
 The pair test creates disposable RSA keys, builds two release APKs, checks their packaged contents and signed metadata, tests rejection cases and removes its scratch directory. Never distribute those builds or keys. Redirect tests use simulated HTTPS responses.
 
@@ -41,6 +41,17 @@ On a narrow phone, check these steps offline with a test workout.
 3. With enough rows to scroll, drag a grip to each end and hold it near the edge. Drop, then try canceling another drag. Check that a swipe away from the grip scrolls normally. With TalkBack, check the named move and deselect controls, disabled first and last moves, and the new position after each move.
 4. Deselect a hidden choice. Try Close and Android Back on separate visits. Check the previous region, scroll position, selection numbers and unchanged My Workouts. Rotate while browsing, in Preview and while entering a name. Cancel naming and reopen Preview.
 5. Save from Preview, relaunch and check the order in My Workouts. Start another selection and remove the final item in Preview. Check that the library returns with zero selected and both actions disabled.
+
+### My Workouts
+
+Use disposable workouts offline. Start with an empty list, then save three workouts. Give two the same name with different first exercises. Make the middle workout long enough to scroll several screens.
+
+1. At a narrow width (about 320–360 dp), try large text and a long name. Check the grip, count, expand arrow, move controls, Back to preview and red Delete for wrapping, clipping and overlap. Expand one workout and then another. Only the second stays open. Enlarge a movement’s illustration and check the equipment and muscle details.
+2. Drag a header onto another header in both directions, including across the long expanded workout. The destination header should be outlined. Check that the expanded workout stays together and open. Drag its first movement to the last and back, holding near the edge to scroll. Check the insertion line, numbering, sibling order and other workouts. Relaunch and check both saved orders.
+3. Swipe outside a grip to scroll. At both levels try a short tap, a drop on the wrong type of row, a release outside the list and an interrupted drag. Rotate or background the app while scrolling at the edge. Check for unchanged order and no lingering marker or scrolling. Start a fresh drag.
+4. With TalkBack, check that names and positions distinguish the two workouts. Use Move up and Move down at both levels. Check the disabled end controls, spoken results and new positions. Rotate with one workout open, then use Android Back to collapse it.
+5. Reorder a saved workout’s exercises. Try Back to preview from both collapsed and expanded headers. It replaces the Library draft. Check the order and the prefilled name in Save workout. Edit the copy, cancel naming, and try Close and Android Back on separate visits. Check that the original stays unchanged. Save the edited copy and check that it appears first as a separate workout.
+6. Tap Delete on the second namesake. Check its name and position. Try Cancel, Android Back and rotation separately. Confirm only on a fresh prompt, check the surviving namesake and relaunch. Delete through the last workout, relaunch, check the initial empty message, then save again.
 
 ## Update verification
 

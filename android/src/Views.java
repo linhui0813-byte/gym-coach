@@ -46,6 +46,27 @@ final class Views {
         return view;
     }
 
+    TextView grip() {
+        TextView grip = text("≡", 32, GREEN, true);
+        grip.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 32);
+        grip.setGravity(Gravity.CENTER);
+        grip.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        surface(grip, MINT, 12, 0);
+        return grip;
+    }
+
+    static void bindMoves(TextView grip, Button up, Button down, String label, int index, int total) {
+        grip.setEnabled(total > 1);
+        grip.setAlpha(total > 1 ? 1f : 0.4f);
+        grip.setTooltipText("Drag to reorder " + label);
+        up.setContentDescription("Move " + label + " up");
+        down.setContentDescription("Move " + label + " down");
+        up.setEnabled(index > 0);
+        down.setEnabled(index < total - 1);
+        up.setAlpha(up.isEnabled() ? 1f : 0.45f);
+        down.setAlpha(down.isEnabled() ? 1f : 0.45f);
+    }
+
     private void style(TextView view, String label, int size, int color, boolean bold) {
         view.setText(label);
         view.setTextSize(size);

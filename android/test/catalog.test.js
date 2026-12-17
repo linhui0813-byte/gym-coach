@@ -27,7 +27,8 @@ it("matches every Android region label, count and ordered ID list to the rendere
     await exportLibrary(process.cwd(), dest);
     const { entries } = JSON.parse(await readFile(join(dest, "library.json"), "utf8"));
     execFileSync("javac", ["--release", "8", "-encoding", "UTF-8", "-d", dir,
-      "android/src/Coach.java", "android/src/WorkoutStore.java", "android/test/RegionProbe.java"]);
+      "android/src/Coach.java", "android/src/WorkoutStore.java", "android/src/SavedRows.java",
+      "android/test/RegionProbe.java"]);
     const output = execFileSync("java", ["-cp", dir, "io.github.linhui0813byte.gymcoach.RegionProbe",
       join(dir, "workouts.bin")], {
       input: entries.map(e => `${e.sourceKey}\t${e.classification.group}`).join("\n"), encoding: "utf8"

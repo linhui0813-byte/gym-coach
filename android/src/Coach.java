@@ -9,10 +9,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
 
-/** Navigation and draft state. Only a confirmed write consumes the draft. */
+/** Navigation, saved snapshot and independent Library draft. */
 final class Coach {
     enum Tab { LIBRARY_TAB, WORKOUTS }
     enum Result { EMPTY, NAME_REQUIRED, STORAGE_ERROR, SAVED }
+    enum Change { APPLIED, IGNORED, STALE, UNAVAILABLE, STORAGE_ERROR }
     enum Region {
         ALL, BACK, CHEST, SHOULDERS, ARMS, LEGS, CORE, GLUTES;
         final String key = name().toLowerCase(Locale.ROOT);
@@ -31,6 +32,7 @@ final class Coach {
     Region region = Region.ALL;
     List<Workout> workouts = Collections.emptyList();
     Workout opened;
+    private SavedRows.Row pendingDelete;
     String name = "";
     boolean preview, naming, unreadable;
 
@@ -58,7 +60,7 @@ final class Coach {
 
     private boolean reload() {
         try {
-            workouts = store.read();
+            workouts = Collections.unmodifiableList(store.read());
             unreadable = false;
             return true;
         } catch (IOException | SecurityException e) {
@@ -68,9 +70,11 @@ final class Coach {
     }
 
     void show(Tab destination) {
+        cancelDelete();
         tab = destination;
         opened = null;
         preview = false;
+        if (tab == Tab.WORKOUTS) reload();
     }
 
     boolean browsing() { return tab == Tab.LIBRARY_TAB && !preview; }
@@ -93,13 +97,89 @@ final class Coach {
     }
 
     boolean back() {
+        if (pendingDelete != null) {
+            cancelDelete();
+            return true;
+        }
         if (!preview && opened == null) return false;
-        show(tab);
+        preview = false;
+        opened = null;
         return true;
     }
 
     void open(int index) {
-        if (tab == Tab.WORKOUTS && !unreadable) opened = workouts.get(index);
+        if (tab != Tab.WORKOUTS || unreadable || pendingDelete != null || index < 0 || index >= workouts.size()) return;
+        Workout target = workouts.get(index);
+        opened = opened == target ? null : target;
+    }
+
+    Change moveSaved(SavedRows.Row row, int to) {
+        if (!row.current(this) || pendingDelete != null || to < 0 || to >= row.count() || to == row.index()) {
+            return Change.IGNORED;
+        }
+        List<Workout> next = new ArrayList<>(workouts);
+        Workout expanded = opened;
+        if (row.isHeader()) {
+            next.add(to, next.remove(row.workoutIndex));
+        } else {
+            List<String> ids = new ArrayList<>(row.workout.ids);
+            ids.add(to, ids.remove(row.exerciseIndex));
+            expanded = new Workout(row.workout.name, ids);
+            next.set(row.workoutIndex, expanded);
+        }
+        return commit(next, expanded);
+    }
+
+    boolean requestDelete(SavedRows.Row row) {
+        if (!row.current(this) || !row.isHeader() || pendingDelete != null) return false;
+        pendingDelete = row;
+        return true;
+    }
+
+    void cancelDelete() { pendingDelete = null; }
+
+    Change confirmDelete(SavedRows.Row row) {
+        if (pendingDelete != row || !row.current(this)) return Change.IGNORED;
+        cancelDelete();
+        List<Workout> next = new ArrayList<>(workouts);
+        next.remove(row.workoutIndex);
+        return commit(next, opened == row.workout ? null : opened);
+    }
+
+    Change copyToPreview(SavedRows.Row row) {
+        if (!row.current(this) || !row.isHeader() || pendingDelete != null) return Change.IGNORED;
+        Change check = checkSnapshot();
+        if (check != Change.APPLIED) return check;
+        Workout source = row.workout;
+        if (!library.get(Region.ALL).containsAll(source.ids)) return Change.UNAVAILABLE;
+        draft.clear();
+        draft.addAll(source.ids);
+        name = source.name;
+        show(Tab.LIBRARY_TAB);
+        openPreview();
+        return Change.APPLIED;
+    }
+
+    private Change checkSnapshot() {
+        try {
+            return store.matches(workouts) ? Change.APPLIED : Change.STALE;
+        } catch (IOException | SecurityException error) {
+            unreadable = true;
+            return Change.STORAGE_ERROR;
+        }
+    }
+
+    private Change commit(List<Workout> next, Workout expanded) {
+        Change check = checkSnapshot();
+        if (check != Change.APPLIED) return check;
+        try {
+            store.write(next);
+        } catch (IOException | SecurityException error) {
+            return Change.STORAGE_ERROR;
+        }
+        workouts = Collections.unmodifiableList(next);
+        opened = expanded;
+        return Change.APPLIED;
     }
 
     List<String> rows() {
@@ -141,11 +221,12 @@ final class Coach {
         } catch (IOException | SecurityException e) {
             return Result.STORAGE_ERROR;
         }
-        workouts = next;
+        workouts = Collections.unmodifiableList(next);
         draft.clear();
         name = "";
         naming = false;
-        show(Tab.WORKOUTS);
+        tab = Tab.WORKOUTS;
+        preview = false;
         return Result.SAVED;
     }
 }
