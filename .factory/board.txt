@@ -1,13 +1,13 @@
 gym-coach - factory board
 =========================
-Nothing at your gates | 0 with the agent | 2 done
-Drawn Dec 17, 00:30 | https://github.com/linhui0813-byte/gym-coach
+Nothing at your gates | 1 with the agent | 2 done
+Drawn Dec 17, 18:32 | https://github.com/linhui0813-byte/gym-coach
 
 BACKLOG (0)                                 never built
     Nothing here
 
-NEW (0)                                     avg stay 35m
-    Nothing here
+NEW (1)                                     avg stay 35m
+    GC3     1m  Exercises Library: Body region filter and Preview
 
 REVIEW (0)                                  avg stay 44m
     Nothing here
@@ -16,8 +16,8 @@ READY (0)                                   avg stay 25m
     Nothing here
 
 DONE (2)
-    GC2     1m  Signed Android releases and in-app GitHub updates
-    GC1     2h  Native Android prototype: Exercises Library and My Workouts
+    GC2    18h  Signed Android releases and in-app GitHub updates
+    GC1    20h  Native Android prototype: Exercises Library and My Workouts
 
 * waits for you. [!] a stage that holds one.
 Each item's thread is its file in .factory/<folder>/.
