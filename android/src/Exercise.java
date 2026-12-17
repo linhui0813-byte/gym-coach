@@ -14,10 +14,14 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 final class Exercise {
-    final String name, equipment, muscles, image;
+    final String name, equipment, muscles, image, group;
 
     private Exercise(JSONObject entry) throws JSONException {
         name = entry.getString("name");
+        // The exporter validates the primary path. Muscle highlights are display-only.
+        JSONObject classification = entry.optJSONObject("classification");
+        group = classification != null && name.equals(classification.optString("sourceName"))
+                ? classification.optString("group") : null;
         equipment = entry.getString("equipment");
         JSONArray highlights = entry.getJSONArray("muscles");
         ArrayList<String> labels = new ArrayList<>();
