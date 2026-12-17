@@ -1,24 +1,24 @@
 gym-coach - factory board
 =========================
 Nothing at your gates | 1 with the agent | 3 done
-Drawn Dec 17, 21:21 | https://github.com/linhui0813-byte/gym-coach
+Drawn Dec 17, 21:57 | https://github.com/linhui0813-byte/gym-coach
 
 BACKLOG (0)                                 never built
     Nothing here
 
-NEW (1)                                     avg stay 39m
-    GC4     3m  My Workouts: reorder workouts and exercises, Back to preview and
-                Delete
-
-REVIEW (0)                                  avg stay 35m
+NEW (0)                                     avg stay 38m
     Nothing here
+
+REVIEW (1)                                  avg stay 35m
+    GC4     1m  My Workouts: reorder workouts and exercises, Back to preview and
+                Delete
 
 READY (0)                                   avg stay 21m
     Nothing here
 
 DONE (3)
-    GC3     1h  Exercises Library: Body region filter and Preview
-    GC2    20h  Signed Android releases and in-app GitHub updates
+    GC3     2h  Exercises Library: Body region filter and Preview
+    GC2    21h  Signed Android releases and in-app GitHub updates
     GC1    23h  Native Android prototype: Exercises Library and My Workouts
 
 * waits for you. [!] a stage that holds one.
