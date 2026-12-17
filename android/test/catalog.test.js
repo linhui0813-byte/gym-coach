@@ -1,6 +1,7 @@
 import { it, expect, vi } from "vitest";
 import { JSDOM } from "jsdom";
 import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,6 +9,37 @@ import { validateRepository } from "../../scripts/lib/content-pipeline.mjs";
 import { routineExerciseEntries } from "../../scripts/lib/illustration-catalog.mjs";
 import { renderIllustrationLibrary } from "../../src/illustration-library.js";
 import { exportLibrary } from "../catalog.mjs";
+
+it("matches every Android region label, count and ordered ID list to the rendered web library", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "regions-"));
+  try {
+    const { routines, illustrations } = await validateRepository();
+    vi.stubGlobal("document", new JSDOM().window.document);
+    const section = document.createElement("section");
+    renderIllustrationLibrary(section, illustrations.manifest, routineExerciseEntries(routines));
+    const web = [...section.querySelectorAll("button[data-group]")].map(chip => {
+      chip.click();
+      const ids = [...section.querySelectorAll("[data-exercise-id]")].map(card => card.dataset.exerciseId);
+      return [chip.textContent, ...ids];
+    });
+    expect(web).toHaveLength(8);
+    const dest = join(dir, "assets");
+    await exportLibrary(process.cwd(), dest);
+    const { entries } = JSON.parse(await readFile(join(dest, "library.json"), "utf8"));
+    execFileSync("javac", ["--release", "8", "-encoding", "UTF-8", "-d", dir,
+      "android/src/Coach.java", "android/src/WorkoutStore.java", "android/test/RegionProbe.java"]);
+    const output = execFileSync("java", ["-cp", dir, "io.github.linhui0813byte.gymcoach.RegionProbe",
+      join(dir, "workouts.bin")], {
+      input: entries.map(e => `${e.sourceKey}\t${e.classification.group}`).join("\n"), encoding: "utf8"
+    });
+    const android = output.trimEnd().split(/\r?\n/).map(line => line.split("\t").filter(Boolean));
+    expect(android).toEqual(web);
+    console.log(android.map(([chip]) => chip).join(", "));
+  } finally {
+    vi.unstubAllGlobals();
+    await rm(dir, { recursive: true, force: true });
+  }
+}, 30000);
 
 it("ships exactly the visible cards in production A–Z order with their original PNG bytes", async () => {
   const dir = await mkdtemp(join(tmpdir(), "library-"));

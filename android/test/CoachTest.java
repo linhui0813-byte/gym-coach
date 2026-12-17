@@ -3,10 +3,12 @@ package io.github.linhui0813byte.gymcoach;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
+import static io.github.linhui0813byte.gymcoach.Coach.Region.*;
 import static io.github.linhui0813byte.gymcoach.Coach.Tab.*;
 import static io.github.linhui0813byte.gymcoach.Coach.Result.*;
 
@@ -21,7 +23,51 @@ public final class CoachTest {
     }
 
     private static Coach launch(Path file) {
-        return new Coach(LIBRARY, new WorkoutStore(file));
+        return new Coach(LIBRARY, id -> id.equals(B) ? "chest" : "back", new WorkoutStore(file));
+    }
+
+    private static void regions(Path file) {
+        String[] groups = {"arms", "back", null, "glutes", "legs", "chest", "core", "back", "shoulders", "other"};
+        for (int size : new int[]{0, 1, 7, 37, 1000}) {
+            List<String> ids = new ArrayList<>();
+            for (int i = 0; i < size; i++) ids.add(Integer.toString(i));
+            Coach c = new Coach(ids, id -> groups[Integer.parseInt(id) % groups.length], new WorkoutStore(file));
+            check(c.region == ALL && c.rows().equals(ids), "default All, including unclassified");
+            check(c.available() == (size > 0), "availability depends on full catalog");
+            for (Coach.Region region : Coach.Region.values()) {
+                List<String> expected = new ArrayList<>();
+                for (int i = 0; i < size; i++) {
+                    if (region == ALL || region.key.equals(groups[i % groups.length])) expected.add(ids.get(i));
+                }
+                c.filter(region);
+                c.filter(region);
+                check(c.region == region && c.rows().equals(expected), "stable subsequence for " + region);
+                check(c.count(region) == expected.size() && c.count(ALL) == size, "independent counts");
+                check(c.available() == (size > 0), "empty region is distinct from missing catalog");
+            }
+            c.filter(ALL);
+            check(c.rows().equals(ids), "All restores every card");
+        }
+    }
+
+    private static void filteredDraft(Path file) {
+        Coach c = launch(file);
+        c.filter(CHEST);
+        c.toggle(B);
+        c.filter(BACK);
+        c.toggle(A);
+        c.toggle(B); // A stale click from a now-hidden card must not deselect it.
+        check(c.rows().equals(Arrays.asList(A, C)) && c.count(CHEST) == 1, "filter cards only");
+        c.filter(LEGS);
+        check(c.rows().isEmpty() && c.available(), "empty region");
+        c.show(WORKOUTS);
+        c.show(LIBRARY_TAB);
+        check(c.region == LEGS && c.rows().isEmpty(), "tab switch keeps region");
+        c.filter(ALL);
+        check(c.rows().equals(LIBRARY) && c.selected.equals(Arrays.asList(B, A)), "global selection order");
+        c.filter(CHEST);
+        c.toggle(B);
+        check(c.selected.equals(Collections.singletonList(A)), "visible deselection leaves hidden IDs alone");
     }
 
     private static void start(Path file) {
@@ -34,7 +80,7 @@ public final class CoachTest {
         check(c.save() == EMPTY && !Files.exists(file), "no empty workouts");
         c.toggle("unknown");
         check(c.selected.isEmpty(), "unavailable exercises cannot be added");
-        Coach missing = new Coach(Collections.emptyList(), new WorkoutStore(file));
+        Coach missing = new Coach(Collections.emptyList(), id -> null, new WorkoutStore(file));
         check(missing.rows().isEmpty() && missing.save() == EMPTY, "empty library");
     }
 
@@ -82,7 +128,7 @@ public final class CoachTest {
             c.open(n - 1);
             check(c.opened.name.equals("Strength 💪 1") && c.rows().equals(LIBRARY), "first record intact");
         }
-        Coach missing = new Coach(Collections.singletonList(A), new WorkoutStore(file));
+        Coach missing = new Coach(Collections.singletonList(A), id -> null, new WorkoutStore(file));
         missing.show(WORKOUTS);
         missing.open(0);
         check(missing.rows().equals(Arrays.asList(C, B, A)), "missing references keep their positions");
@@ -99,6 +145,152 @@ public final class CoachTest {
                 && c.selected.equals(Collections.singletonList(C)), "failed write keeps draft");
         Files.delete(file.resolveSibling(file.getFileName() + ".new"));
         check(c.save() == SAVED && launch(file).workouts.size() == 1, "retry once");
+    }
+
+    private static void namingGuards(Path file) {
+        Coach c = launch(file);
+        c.toggle(A);
+        c.beginNaming();
+        c.toggle(A);
+        c.toggle(C);
+        check(c.naming && c.selected.equals(Collections.singletonList(A)), "ignore stale card taps during naming");
+        c.cancelNaming();
+        c.show(WORKOUTS);
+        c.beginNaming();
+        check(!c.naming && !Files.exists(file), "draft actions belong to the library");
+    }
+
+    private static void preview(Path file) {
+        Coach c = launch(file);
+        c.openPreview();
+        c.beginNaming();
+        check(!c.preview && !c.naming && !c.canUseSelection(), "empty actions disabled");
+        c.filter(BACK);
+        c.toggle(C);
+        c.filter(CHEST);
+        c.toggle(B);
+        c.filter(BACK);
+        c.toggle(A);
+        c.openPreview();
+        check(c.preview && c.tab == LIBRARY_TAB && c.rows().equals(Arrays.asList(C, B, A)), "include hidden choices");
+        c.filter(LEGS);
+        c.toggle(C);
+        c.deselect(B);
+        c.deselect(B);
+        check(c.rows().equals(Arrays.asList(C, A)) && c.rows().equals(c.selected), "remove hidden ID only once");
+        check(c.back() && !c.preview && c.region == BACK && c.rows().equals(Arrays.asList(A, C)), "Back to filter");
+        check(!c.back() && !Files.exists(file), "no save on close");
+        c.deselect(C);
+        check(!c.move(A, 0) && c.selected.equals(Arrays.asList(C, A)), "stale preview actions ignored");
+        c.filter(CHEST);
+        c.toggle(B);
+        c.openPreview();
+        check(c.rows().equals(Arrays.asList(C, A, B)), "reselect at end and reopen");
+        c.show(WORKOUTS);
+        c.openPreview();
+        check(!c.preview && !c.canUseSelection() && c.rows().isEmpty(), "no preview over workouts");
+        c.show(LIBRARY_TAB);
+        c.openPreview();
+        c.deselect(A);
+        c.deselect(B);
+        check(c.preview && c.rows().equals(Collections.singletonList(C)) && !c.move(C, 1), "one left");
+        c.deselect(C);
+        check(!c.preview && c.region == CHEST && c.rows().equals(Collections.singletonList(B)), "last removal exits");
+        c.openPreview();
+        c.beginNaming();
+        check(!c.canUseSelection() && !c.preview && !c.naming && c.save() == EMPTY && !Files.exists(file),
+                "last removal disables both actions");
+    }
+
+    private static void moves(Path file) {
+        for (String first : LIBRARY) for (String second : LIBRARY) {
+            if (first.equals(second)) continue;
+            Coach c = launch(file);
+            c.toggle(first);
+            c.toggle(second);
+            for (String id : LIBRARY) if (!c.selected.contains(id)) c.toggle(id);
+            List<String> start = new ArrayList<>(c.selected);
+            c.openPreview();
+            for (int from = 0; from < start.size(); from++) {
+                String id = start.get(from);
+                for (int to = -1; to <= start.size(); to++) {
+                    boolean changed = to >= 0 && to < start.size() && to != from;
+                    check(c.move(id, to) == changed, "move boundary");
+                    List<String> others = new ArrayList<>(c.rows());
+                    check(c.rows().equals(c.selected) && c.rows().indexOf(id) == (changed ? to : from), "exact destination");
+                    others.remove(id);
+                    List<String> untouched = new ArrayList<>(start);
+                    untouched.remove(id);
+                    check(others.equals(untouched), "no swapping, loss or duplication");
+                    c.move(id, from);
+                    check(c.rows().equals(start), "inverse restores order");
+                }
+            }
+            check(!c.move("missing", 1) && c.selected.equals(start), "invalid ID");
+            c.back();
+            check(c.rows().equals(LIBRARY), "draft moves never reorder browsing");
+        }
+        List<String> ids = new ArrayList<>();
+        for (int i = 0; i < 1000; i++) ids.add("id-" + i);
+        Coach large = new Coach(ids, id -> "arms", new WorkoutStore(file));
+        for (String id : ids) large.toggle(id);
+        large.openPreview();
+        check(large.move("id-0", 999) && large.rows().get(999).equals("id-0"), "drag to last");
+        check(large.move("id-0", 0) && large.rows().equals(ids), "drag to first");
+    }
+
+    private static void restoreAndSave(Path file) throws Exception {
+        Coach c = launch(file);
+        c.toggle(A);
+        c.name = "Prior";
+        check(c.save() == SAVED, "seed");
+        byte[] prior = Files.readAllBytes(file);
+        c.show(LIBRARY_TAB);
+        c.filter(BACK);
+        c.toggle(A);
+        c.toggle(C);
+        c.filter(CHEST);
+        c.toggle(B);
+        c.openPreview();
+        c.move(B, 0);
+        c.beginNaming();
+        c.name = "  Morning  ";
+        c.cancelNaming();
+        Coach restored = launch(file);
+        restored.restoreDraft(c.region.key, c.selected, c.name, c.preview);
+        List<String> expected = Arrays.asList(B, A, C);
+        check(restored.preview && restored.region == CHEST && restored.rows().equals(expected)
+                && restored.name.equals("  Morning  ") && !restored.naming, "restore draft on recreation");
+        c = restored;
+        c.beginNaming();
+        c.name = " ";
+        check(c.save() == NAME_REQUIRED && c.preview && c.naming, "reject blank name");
+        c.name = "  Morning  ";
+        c.deselect(B);
+        check(!c.move(C, 0), "no edits behind name dialog");
+        Path blocked = Files.createDirectory(file.resolveSibling(file.getFileName() + ".new"));
+        check(c.save() == STORAGE_ERROR && Arrays.equals(prior, Files.readAllBytes(file)), "failed write leaves bytes intact");
+        check(c.preview && c.naming && c.name.equals("  Morning  ") && c.rows().equals(expected), "failed save keeps order");
+        Files.delete(blocked);
+        check(c.save() == SAVED && !c.preview && !c.naming && !c.canUseSelection() && c.tab == WORKOUTS, "retry consumes draft");
+        c = launch(file);
+        c.show(WORKOUTS);
+        check(c.workouts.size() == 2, "one successful retry");
+        c.open(0);
+        check(c.rows().equals(expected) && c.opened.name.equals("Morning"), "preview order persists across reload");
+        check(c.back() && c.opened == null, "Back to saved list");
+        c.open(1);
+        check(c.rows().equals(Collections.singletonList(A)), "prior workout intact");
+        Coach missing = new Coach(Collections.emptyList(), id -> null, new WorkoutStore(file));
+        missing.restoreDraft("invalid", expected, "", true);
+        check(!missing.preview && !missing.available() && missing.region == ALL, "no empty preview on restore");
+        missing.show(WORKOUTS);
+        missing.open(0);
+        check(missing.rows().equals(expected), "unavailable library keeps workouts readable");
+        Coach partial = launch(file);
+        partial.restoreDraft("back", Arrays.asList(B, "gone", B, C), "", false);
+        check(partial.selected.equals(Arrays.asList(B, C)) && partial.rows().equals(Arrays.asList(A, C)),
+                "drop stale and duplicate IDs but keep hidden selections");
     }
 
     private static void corrupt(Path file) throws Exception {
@@ -125,7 +317,8 @@ public final class CoachTest {
 
     public static void main(String[] args) throws Exception {
         Case[] cases = {CoachTest::start, CoachTest::draft, CoachTest::roundTrip,
-                CoachTest::writeFailure, CoachTest::corrupt};
+                CoachTest::writeFailure, CoachTest::corrupt, CoachTest::regions, CoachTest::filteredDraft,
+                CoachTest::namingGuards, CoachTest::preview, CoachTest::moves, CoachTest::restoreAndSave};
         int failed = 0;
         for (int i = 0; i < cases.length; i++) {
             try {

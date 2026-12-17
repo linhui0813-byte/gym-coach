@@ -17,6 +17,7 @@ import android.widget.BaseAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
@@ -26,6 +27,7 @@ import org.json.JSONException;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
@@ -42,10 +44,13 @@ public final class CoachActivity extends Activity {
     private Illustrations illustrations;
     private Map<String, Exercise> exercises;
     private Coach coach;
-    private Button libraryTab, workoutsTab, save, back;
-    private TextView heading, empty, count;
+    private Button libraryTab, workoutsTab, preview, save, back;
+    private TextView heading, reorderHint, empty, count;
+    private HorizontalScrollView filters;
+    private final EnumMap<Coach.Region, Button> chips = new EnumMap<>(Coach.Region.class);
     private LinearLayout footer;
     private ListView list;
+    private PreviewDrag drag;
     private EditText input;
     private AlertDialog dialog;
     private int libraryPosition, libraryOffset;
@@ -59,12 +64,12 @@ public final class CoachActivity extends Activity {
         } catch (IOException | JSONException invalid) {
             exercises = Collections.emptyMap();
         }
-        coach = new Coach(new ArrayList<>(exercises.keySet()),
+        coach = new Coach(exercises.keySet(), id -> exercises.get(id).group,
                 new WorkoutStore(getNoBackupFilesDir().toPath().resolve("workouts.bin")));
         buildScreen();
         if (state != null) {
-            for (String id : state.getStringArrayList("selection")) coach.toggle(id);
-            coach.name = state.getString("name", "");
+            coach.restoreDraft(state.getString("region"), state.getStringArrayList("selection"),
+                    state.getString("name", ""), state.getBoolean("preview"));
             libraryPosition = state.getInt("position");
             libraryOffset = state.getInt("offset");
             if (state.getBoolean("workouts")) {
@@ -74,7 +79,10 @@ public final class CoachActivity extends Activity {
             }
         }
         render();
-        if (state != null && state.getBoolean("naming") && !coach.selected.isEmpty()) nameWorkout();
+        if (state != null && coach.preview) {
+            list.setSelectionFromTop(state.getInt("previewPosition"), state.getInt("previewOffset"));
+        }
+        if (state != null && state.getBoolean("naming")) nameWorkout();
     }
 
     private void buildScreen() {
@@ -87,37 +95,64 @@ public final class CoachActivity extends Activity {
                 return windowInsets;
             });
         }
-        LinearLayout brand = ui.box(HORIZONTAL, 18, 10);
-        ImageView icon = new ImageView(this);
-        icon.setImageResource(R.drawable.coach);
-        brand.addView(icon, ui.dp(34), ui.dp(34));
-        TextView title = ui.text("Gym Coach", 23, INK, true);
-        title.setPadding(ui.dp(10), 0, 0, 0);
-        brand.addView(title, ui.share());
         Button updates = ui.button("Check for Updates", v -> updater.check());
         updates.setTextSize(13);
         updates.setMaxWidth(ui.dp(140));
-        brand.addView(updates);
-        screen.addView(brand, ui.fill());
-
+        boolean shortScreen = getResources().getConfiguration().screenHeightDp < 480;
+        if (!shortScreen) {
+            LinearLayout brand = ui.box(HORIZONTAL, 18, 10);
+            ImageView icon = new ImageView(this);
+            icon.setImageResource(R.drawable.coach);
+            brand.addView(icon, ui.dp(34), ui.dp(34));
+            TextView title = ui.text("Gym Coach", 23, INK, true);
+            title.setPadding(ui.dp(10), 0, 0, 0);
+            brand.addView(title, ui.share());
+            brand.addView(updates);
+            screen.addView(brand, ui.fill());
+        }
         LinearLayout tabs = ui.box(HORIZONTAL, 16, 0);
         libraryTab = ui.button("Exercises Library", v -> navigate(LIBRARY_TAB));
         workoutsTab = ui.button("My Workouts", v -> navigate(WORKOUTS));
         tabs.addView(libraryTab, ui.share());
         tabs.addView(new View(this), ui.dp(6), 1);
         tabs.addView(workoutsTab, ui.share());
+        if (shortScreen) {
+            ui.surface(updates, PAPER, 14, 0);
+            tabs.addView(new View(this), ui.dp(6), 1);
+            tabs.addView(updates);
+        }
         screen.addView(tabs, ui.fill());
 
-        LinearLayout header = ui.box(HORIZONTAL, 18, 8);
-        back = ui.button("‹  Back", v -> navigate(WORKOUTS));
+        LinearLayout header = ui.box(HORIZONTAL, 18, shortScreen ? 2 : 8);
+        back = ui.button("‹  Back", v -> closeSubview());
         header.addView(back);
+        LinearLayout labels = ui.box(VERTICAL, 0, 0);
         heading = ui.text("", 15, MUTED, true);
         if (Build.VERSION.SDK_INT >= 28) heading.setAccessibilityHeading(true);
-        header.addView(heading, ui.share());
+        labels.addView(heading, ui.fill());
+        reorderHint = ui.text("Drag a grip or use the move buttons.", 13, MUTED, false);
+        reorderHint.setPadding(ui.dp(12), 0, 0, 0);
+        labels.addView(reorderHint, ui.fill());
+        header.addView(labels, ui.share());
         screen.addView(header, ui.fill());
+
+        filters = new HorizontalScrollView(this);
+        LinearLayout regions = ui.box(HORIZONTAL, 16, 0);
+        for (Coach.Region region : Coach.Region.values()) {
+            Button chip = ui.button(coach.chip(region), v -> chooseRegion(region));
+            chip.setSingleLine();
+            chip.setPadding(ui.dp(14), 0, ui.dp(14), 0);
+            chips.put(region, chip);
+            if (regions.getChildCount() > 0) regions.addView(new View(this), ui.dp(6), 1);
+            regions.addView(chip);
+        }
+        filters.addView(regions);
+        filters.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> revealRegion());
+        screen.addView(filters, ui.fill());
 
         FrameLayout body = new FrameLayout(this);
         list = new ListView(this);
+        drag = new PreviewDrag(list, ui, this::move);
         list.setItemsCanFocus(true);
         list.setDivider(new ColorDrawable(0x00000000));
         list.setDividerHeight(ui.dp(12));
@@ -133,19 +168,53 @@ public final class CoachActivity extends Activity {
         list.setEmptyView(empty);
         screen.addView(body, new LinearLayout.LayoutParams(MATCH_PARENT, 0, 1));
 
-        footer = ui.box(HORIZONTAL, 18, 10);
+        footer = ui.box(HORIZONTAL, 12, shortScreen ? 4 : 10);
         footer.setBackgroundColor(PAPER);
         count = ui.text("", 16, INK, true);
         count.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
         footer.addView(count, ui.share());
+        preview = ui.button("Preview", v -> {
+            if (!coach.browsing() || !coach.canUseSelection()) return;
+            rememberPosition();
+            coach.openPreview();
+            render();
+        });
+        footer.addView(preview, ui.share());
         save = ui.button("Save workout", v -> nameWorkout());
-        footer.addView(save, ui.share());
+        LinearLayout.LayoutParams saveSize = new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1.35f);
+        saveSize.setMarginStart(ui.dp(6));
+        footer.addView(save, saveSize);
         screen.addView(footer, ui.fill());
         setContentView(screen);
     }
 
+    private void chooseRegion(Coach.Region region) {
+        if (!coach.browsing() || coach.region == region) return;
+        coach.filter(region);
+        libraryPosition = libraryOffset = 0;
+        render();
+    }
+
+    private void showFilters(boolean visible) {
+        filters.setVisibility(visible ? VISIBLE : GONE);
+        if (!visible) return;
+        chips.forEach((region, chip) -> {
+            chip.setSelected(region == coach.region);
+            ui.paint(chip, region == coach.region);
+        });
+        revealRegion();
+    }
+
+    private void revealRegion() {
+        Button active = chips.get(coach.region);
+        int margin = ui.dp(16);
+        int left = active.getLeft() - margin;
+        int right = active.getRight() + margin - filters.getWidth();
+        filters.scrollTo(Math.max(right, Math.min(left, filters.getScrollX())), 0);
+    }
+
     private void rememberPosition() {
-        if (coach.tab == LIBRARY_TAB && list.getChildCount() > 0) {
+        if (coach.browsing() && list.getChildCount() > 0) {
             libraryPosition = list.getFirstVisiblePosition();
             libraryOffset = list.getChildAt(0).getTop() - list.getPaddingTop();
         }
@@ -157,21 +226,37 @@ public final class CoachActivity extends Activity {
         render();
     }
 
+    private void closeSubview() {
+        if (coach.back()) render();
+    }
+
     private void render() {
+        drag.cancel();
         boolean library = coach.tab == LIBRARY_TAB;
         boolean detail = coach.opened != null;
         libraryTab.setSelected(library);
         workoutsTab.setSelected(!library);
         ui.paint(libraryTab, library);
         ui.paint(workoutsTab, !library);
-        back.setVisibility(detail ? VISIBLE : GONE);
-        footer.setVisibility(library && !exercises.isEmpty() ? VISIBLE : GONE);
-        heading.setPadding(detail ? ui.dp(12) : 0, ui.dp(3), 0, ui.dp(3));
-        if (library || detail) {
-            heading.setText(detail ? coach.opened.name : exercises.size() + " exercises  ·  A–Z");
-            empty.setText("Exercise library unavailable.\nYour saved workouts are still on this device.");
+        back.setVisibility(detail || coach.preview ? VISIBLE : GONE);
+        back.setText(coach.preview ? "Close" : "‹  Back");
+        reorderHint.setVisibility(GONE);
+        showFilters(coach.browsing() && coach.available());
+        footer.setVisibility(library && coach.available() ? VISIBLE : GONE);
+        preview.setVisibility(coach.browsing() ? VISIBLE : GONE);
+        heading.setPadding(detail || coach.preview ? ui.dp(12) : 0, ui.dp(3), 0, ui.dp(3));
+        if (coach.preview) {
+            list.setAdapter(new Preview());
+            refreshSelection();
+        } else if (library || detail) {
+            heading.setText(detail ? coach.opened.name : coach.available()
+                    ? "Body region" : "Exercises Library");
+            empty.setText(coach.available() ? "No exercises in this region yet."
+                    : "Exercise library unavailable.\nYour saved workouts are still on this device.");
             list.setAdapter(new Cards(coach.rows(), library));
-            if (library) list.setSelectionFromTop(libraryPosition, libraryOffset);
+            if (library && !coach.rows().isEmpty()) {
+                list.setSelectionFromTop(Math.min(libraryPosition, coach.rows().size() - 1), libraryOffset);
+            }
             refreshSelection();
         } else {
             heading.setText("Saved on this device");
@@ -185,9 +270,16 @@ public final class CoachActivity extends Activity {
     private void refreshSelection() {
         int n = coach.selected.size();
         count.setText(n + " selected");
-        save.setEnabled(n != 0);
-        ui.paint(save, n != 0);
-        save.setAlpha(n == 0 ? 0.65f : 1f);
+        if (coach.preview) {
+            heading.setText("Selected exercises (" + n + ")");
+            reorderHint.setVisibility(n > 1 ? VISIBLE : GONE);
+        }
+        boolean enabled = coach.canUseSelection();
+        preview.setEnabled(enabled);
+        preview.setAlpha(enabled ? 1f : 0.65f);
+        save.setEnabled(enabled);
+        ui.paint(save, enabled);
+        save.setAlpha(enabled ? 1f : 0.65f);
     }
 
     private final class Cards extends BaseAdapter {
@@ -204,11 +296,70 @@ public final class CoachActivity extends Activity {
             Exercise exercise = exercises.get(id);
             int number = library ? coach.selected.indexOf(id) + 1 : index + 1;
             card.bind(exercise, number, library, v -> {
+                if (list.getAdapter() != this) return;
                 coach.toggle(id);
                 refreshSelection();
                 notifyDataSetChanged();
-            }, v -> enlarge(exercise));
+            }, v -> { if (list.getAdapter() == this) enlarge(exercise); });
             return card;
+        }
+    }
+
+    private void move(String id, int destination) {
+        if (!(list.getAdapter() instanceof Preview) || !coach.move(id, destination)) return;
+        View target = list.getChildAt(destination - list.getFirstVisiblePosition());
+        int offset = target == null ? 0 : Math.max(0, Math.min(target.getTop() - list.getPaddingTop(),
+                list.getHeight() - list.getPaddingTop() - list.getPaddingBottom() - target.getHeight()));
+        ((Preview) list.getAdapter()).refresh();
+        list.setSelectionFromTop(destination, offset);
+        list.announceForAccessibility(exercises.get(id).name + " moved to position " + (destination + 1)
+                + " of " + coach.selected.size());
+    }
+
+    private final class Preview extends BaseAdapter {
+        // The adapter count must stay fixed until ListView receives its change notification.
+        private final List<String> original = new ArrayList<>(coach.selected);
+        private List<String> ids = original;
+
+        void refresh() {
+            ids = new ArrayList<>(coach.selected);
+            notifyDataSetChanged();
+            refreshSelection();
+        }
+
+        @Override public int getCount() { return ids.size(); }
+        @Override public String getItem(int index) { return ids.get(index); }
+        // Preview only moves or removes items, so the original ordinal stays unique.
+        @Override public boolean hasStableIds() { return true; }
+        @Override public long getItemId(int index) { return original.indexOf(getItem(index)); }
+        @Override public View getView(int index, View recycled, ViewGroup parent) {
+            PreviewRow row = recycled == null
+                    ? new PreviewRow(CoachActivity.this, ui, illustrations) : (PreviewRow) recycled;
+            String id = getItem(index);
+            Exercise exercise = exercises.get(id);
+            List<String> bound = ids;
+            row.bind(exercise, index, ids.size());
+            row.picture.setOnClickListener(v -> {
+                if (current(bound)) enlarge(exercise);
+            });
+            row.grip.setOnTouchListener((v, event) -> current(bound) && drag.touch(v, event, id));
+            row.up.setOnClickListener(v -> {
+                if (current(bound)) move(id, coach.selected.indexOf(id) - 1);
+            });
+            row.down.setOnClickListener(v -> {
+                if (current(bound)) move(id, coach.selected.indexOf(id) + 1);
+            });
+            row.remove.setOnClickListener(v -> {
+                if (!current(bound)) return;
+                coach.deselect(id);
+                if (coach.preview) refresh();
+                else render();
+            });
+            return row;
+        }
+
+        private boolean current(List<String> bound) {
+            return list.getAdapter() == this && ids == bound && !coach.naming && !drag.active();
         }
     }
 
@@ -242,6 +393,7 @@ public final class CoachActivity extends Activity {
     private String exerciseCount(int n) { return n + (n == 1 ? " exercise" : " exercises"); }
 
     private void nameWorkout() {
+        if (!coach.canUseSelection() || coach.naming || drag.active()) return;
         coach.beginNaming();
         rememberPosition();
         LinearLayout fields = ui.box(VERTICAL, 24, 8);
@@ -314,6 +466,12 @@ public final class CoachActivity extends Activity {
         rememberPosition();
         state.putInt("position", libraryPosition);
         state.putInt("offset", libraryOffset);
+        state.putString("region", coach.region.key);
+        state.putBoolean("preview", coach.preview);
+        if (coach.preview && list.getChildCount() > 0) {
+            state.putInt("previewPosition", list.getFirstVisiblePosition());
+            state.putInt("previewOffset", list.getChildAt(0).getTop() - list.getPaddingTop());
+        }
         state.putStringArrayList("selection", new ArrayList<>(coach.selected));
         state.putBoolean("workouts", coach.tab == WORKOUTS);
         state.putInt("opened", coach.workouts.indexOf(coach.opened));
@@ -322,7 +480,7 @@ public final class CoachActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
-        if (coach.opened != null) navigate(WORKOUTS);
+        if (coach.preview || coach.opened != null) closeSubview();
         else super.onBackPressed();
     }
 
@@ -332,6 +490,7 @@ public final class CoachActivity extends Activity {
     }
 
     @Override protected void onStop() {
+        drag.cancel();
         updater.stop();
         super.onStop();
     }
