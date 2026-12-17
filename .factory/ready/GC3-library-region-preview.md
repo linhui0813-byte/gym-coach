@@ -33,3 +33,13 @@ Tests first: exercised filtering, selection editing, empty states, restoration a
 No device install or visual check. Narrow screens, actual drag gestures, TalkBack, rotation and Android Back still need phone checks per android/README.md. No production signing, release or deployment.
 
 Build cleanup verified: task processes finished. Removed disposable test homes, test logs, generated website assets, reports and scratch files. Only ignored node_modules remains for retests; kept the build worktree, existing tools, evidence and shared caches. No final cleanup before verified Ship.
+
+## factory · review · 2026-12-17 19:36
+head: 463b536cc7c5319f306b2d99b37a00f3ab2ca7c2
+verdict: pass
+notes:
+- [P3] android/src/CoachActivity.java:191: tapping another region chip while the name dialog is open does not change the region, but resets the library scroll and redraws the list.
+- Reviewed 463b536 against origin/android/spike at 9faa5ad. Android-only; no website, never-path, or main changes. Merges cleanly.
+- Checks passed: npm test (483 unit, 409 integration, 1 skipped) and npm run build. Android: run.sh (11 workout/library, 595 updater), catalog tests (3; All 98, Back 12, Chest 14, Shoulders 16, Arms 23, Legs 16, Core 11, Glutes 6), and pair.sh with disposable TEST keys only. No APK installed or published.
+- Build cleanup verified: the build worktree is at this head and keeps only ignored dependencies. Review cleanup verified: generated site output, catalog output, wrangler files and test results were removed. Ignored review dependencies remain for retesting. The branch was not edited.
+- Not checked on a phone: narrow-screen chip reach, real drag gestures, TalkBack, rotation and Android Back.
