@@ -10,7 +10,7 @@ node_modules/.bin/vitest run --config android/vitest.config.mjs
 sh android/test/pair.sh
 ```
 
-The JVM checks use temporary workout files. They cover Library navigation, cross-region selection, both saved orders, copying, deletion, stale actions and failed writes. They also exercise the drop calculation with clipped rows and a 1,000-movement workout. Actual touch dispatch, scrolling and accessibility need the phone checks below. The catalog check feeds the exported IDs and primary groups into the Java state and compares every chip and ordered result with the web library. Entries without a recognized primary group belong only to All.
+The JVM checks use temporary workout files. They cover Library navigation, combined filters, ordered selections across empty results, Preview-only saving, both saved orders, copying, deletion, stale actions and failed writes. They also exercise the drop calculation with clipped rows and a 1,000-movement workout. Actual touch dispatch, scrolling and accessibility need the phone checks below. The catalog check compares every Android region and ordered result with the web library. It also checks the equipment categories against the exported descriptions and verifies that every entry is covered. Categories can overlap, so a dumbbell and bench exercise appears under both filters. Entries without a recognized primary group belong only to All.
 
 The pair test creates disposable RSA keys, builds two release APKs, checks their packaged contents and signed metadata, tests rejection cases and removes its scratch directory. Never distribute those builds or keys. Redirect tests use simulated HTTPS responses.
 
@@ -34,13 +34,15 @@ Neither command publishes. For a separately authorized public GitHub Release in 
 
 ## Phone verification
 
-On a narrow phone, check these steps offline with a test workout.
+Use a narrow phone (320–360 dp) offline with a disposable workout. Repeat with enlarged text and TalkBack.
 
-1. Start on All. Scroll the chip row through Glutes and back. Check that only the active chip is highlighted and each list stays in A–Z order.
-2. Select exercises in different regions, then scroll partway through a filtered list. Open Preview. Check the total, selection order and illustrations, including the hidden choices. Enlarge an image and dismiss it with Back.
-3. With enough rows to scroll, drag a grip to each end and hold it near the edge. Drop, then try canceling another drag. Check that a swipe away from the grip scrolls normally. With TalkBack, check the named move and deselect controls, disabled first and last moves, and the new position after each move.
-4. Deselect a hidden choice. Try Close and Android Back on separate visits. Check the previous region, scroll position, selection numbers and unchanged My Workouts. Rotate while browsing, in Preview and while entering a name. Cancel naming and reopen Preview.
-5. Save from Preview, relaunch and check the order in My Workouts. Start another selection and remove the final item in Preview. Check that the library returns with zero selected and both actions disabled.
+1. Launch into Exercises Library on All. At normal text size, look for about four to six compact rows. Check long names for wrapping. With no selection, the list should extend to the bottom. Open ⋮ and dismiss it without checking. Reopen it and choose Check for Updates to verify the user-initiated offline response.
+2. Scroll partway down. Tap a thumbnail and then the name on separate visits. Check the large illustration, original equipment description and highlighted muscles. Back should return to the same row and offset without selecting anything. Check that TalkBack distinguishes details from the named checkbox. Tap + and verify a green check and checked state. Scroll away and back and check for recycled marks or thumbnails.
+3. Scroll the region strip both ways. Check the edge cues, full labels and counts through Glutes, one dark green selection and A–Z order. Select in different regions. Dismiss the equipment sheet without changing anything, then try Dumbbell, including pairs and bench combinations. Combine a region with equipment that has no matches (for example, Chest and Ab wheel). Check the total and clear equipment with ×. The region, counts and draft should remain intact.
+4. With the bar showing, scroll the final row fully into view. Check that only the total and Preview workout → appear. Open Preview and check hidden choices in selection order. Enlarge an image and dismiss it with Back. Confirm Save workout appears only in Preview.
+5. With enough rows to scroll, drag a grip to each end and hold it near the edge. Drop, then try canceling another drag. Check that a swipe away from the grip scrolls normally. With TalkBack, check the named move and deselect controls, disabled first and last moves, and the new position after each move.
+6. Deselect a hidden choice. Try Close and Android Back on separate visits. Check the previous filters, scroll position, checkmarks, edited order on reopening Preview and unchanged My Workouts. Rotate while browsing, in Preview and while entering a name. Cancel naming and reopen Preview.
+7. Save from Preview, relaunch and check the displayed order in My Workouts. Remove the last selection by checkbox and then in a separate draft by deselecting in Preview. Both should return to browsing with the entire bar hidden.
 
 ### My Workouts
 

@@ -5,8 +5,11 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.Function;
 
 /** Navigation, saved snapshot and independent Library draft. */
@@ -24,12 +27,46 @@ final class Coach {
         }
     }
 
+    enum Equipment {
+        ALL("All equipment"), AB_WHEEL("Ab wheel"), BARBELL("Barbell"), BENCH("Bench"), BODYWEIGHT("Bodyweight"),
+        CABLE("Cable"), DUMBBELL("Dumbbell"), EZ_BAR("EZ-bar"), MACHINE("Machine"),
+        MAT("Mat"), PULL_UP("Pull-up bar"), SMITH("Smith"), WEIGHT_PLATE("Weight plate"), OTHER("Other");
+
+        final String label;
+        Equipment(String label) { this.label = label; }
+
+        // A bench combination belongs under both the bench and the weight or machine.
+        static EnumSet<Equipment> categories(String description) {
+            EnumSet<Equipment> matches = EnumSet.noneOf(Equipment.class);
+            String text = description.toLowerCase(Locale.ROOT);
+            for (Equipment option : values()) {
+                if (option != ALL && option != OTHER && text.contains(option.label.toLowerCase(Locale.ROOT))) {
+                    matches.add(option);
+                }
+            }
+            if (matches.isEmpty()) matches.add(OTHER);
+            return matches;
+        }
+
+        static String summary(String description) {
+            if (description.length() <= 24) return description;
+            EnumSet<Equipment> matches = categories(description);
+            if (matches.contains(OTHER)) return description;
+            if (matches.contains(CABLE) || matches.contains(SMITH)) matches.remove(MACHINE);
+            List<String> labels = new ArrayList<>();
+            for (Equipment option : matches) labels.add(option.label);
+            return String.join(" · ", labels);
+        }
+    }
+
+    private final EnumMap<Equipment, Set<String>> byEquipment = new EnumMap<>(Equipment.class);
     private final EnumMap<Region, List<String>> library = new EnumMap<>(Region.class);
     private final WorkoutStore store;
     private final List<String> draft = new ArrayList<>();
     final List<String> selected = Collections.unmodifiableList(draft);
     Tab tab = Tab.LIBRARY_TAB;
     Region region = Region.ALL;
+    Equipment equipment = Equipment.ALL;
     List<Workout> workouts = Collections.emptyList();
     Workout opened;
     private SavedRows.Row pendingDelete;
@@ -37,12 +74,21 @@ final class Coach {
     boolean preview, naming, unreadable;
 
     Coach(Collection<String> ids, Function<String, String> group, WorkoutStore store) {
+        this(ids, group, id -> "", store);
+    }
+
+    Coach(Collection<String> ids, Function<String, String> group, Function<String, String> description,
+            WorkoutStore store) {
+        byEquipment.put(Equipment.ALL, Collections.emptySet());
         // The bundled order is already the web library's A–Z order.
         for (Region r : Region.values()) library.put(r, new ArrayList<>());
         for (String id : ids) {
             library.get(Region.ALL).add(id);
             Region primary = Region.fromKey(group.apply(id));
             if (primary != Region.ALL) library.get(primary).add(id);
+            for (Equipment option : Equipment.categories(description.apply(id))) {
+                byEquipment.computeIfAbsent(option, key -> new HashSet<>()).add(id);
+            }
         }
         this.store = store;
         reload();
@@ -56,6 +102,12 @@ final class Coach {
 
     void filter(Region r) {
         if (browsing() && !naming) region = r;
+    }
+
+    Set<Equipment> equipmentOptions() { return Collections.unmodifiableSet(byEquipment.keySet()); }
+
+    void filter(Equipment option) {
+        if (browsing() && !naming && byEquipment.containsKey(option)) equipment = option;
     }
 
     private boolean reload() {
@@ -81,7 +133,15 @@ final class Coach {
     boolean canUseSelection() { return tab == Tab.LIBRARY_TAB && !selected.isEmpty(); }
 
     void restoreDraft(String key, List<String> ids, String name, boolean preview) {
+        restoreDraft(key, null, ids, name, preview);
+    }
+
+    void restoreDraft(String key, String equipmentKey, List<String> ids, String name, boolean preview) {
         region = Region.fromKey(key);
+        equipment = Equipment.ALL;
+        for (Equipment option : equipmentOptions()) {
+            if (option.name().equals(equipmentKey)) equipment = option;
+        }
         draft.clear();
         if (ids != null) {
             for (String id : ids) {
@@ -185,7 +245,11 @@ final class Coach {
     List<String> rows() {
         if (opened != null) return opened.ids;
         if (preview) return selected;
-        return tab == Tab.LIBRARY_TAB ? library.get(region) : Collections.emptyList();
+        if (!browsing()) return Collections.emptyList();
+        if (equipment == Equipment.ALL) return library.get(region);
+        List<String> filtered = new ArrayList<>(library.get(region));
+        filtered.retainAll(byEquipment.get(equipment));
+        return filtered;
     }
 
     void toggle(String id) {
@@ -205,11 +269,11 @@ final class Coach {
         return true;
     }
 
-    void beginNaming() { naming = canUseSelection(); }
+    void beginNaming() { naming = preview && canUseSelection(); }
     void cancelNaming() { naming = false; }
 
     Result save() {
-        if (!canUseSelection() || !library.get(Region.ALL).containsAll(selected)) return Result.EMPTY;
+        if (!preview || !canUseSelection() || !library.get(Region.ALL).containsAll(selected)) return Result.EMPTY;
         String title = Workout.cleanName(name);
         if (title.isEmpty() || title.length() > Workout.MAX_NAME) return Result.NAME_REQUIRED;
         // Re-read just before saving. Never replace unreadable data with a stale in-memory copy.
