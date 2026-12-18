@@ -38,3 +38,12 @@ Tests first: reproduced the Preview-only failure, then passed. Manager verified 
 Not visually checked or installed on a phone. Verify four to six rows at normal size, narrow screens with enlarged text, real taps and scrolling, Back, TalkBack, rotation and the update menu per android/README.md.
 
 Build cleanup verified: no task processes holding the worktree. Removed generated site, catalog and media outputs, build metadata, test results, logs, isolated homes and scratch. Only ignored node_modules retained in the build worktree for retesting. Shared caches, existing files and releases untouched. No final worktree cleanup before verified Ship.
+
+## factory · review · 2026-12-18 16:24
+head: 397b7712b26aedf55e6e6d8e2b973c7b5707c8bb
+verdict: pass
+notes:
+- No P0 or P1 findings. Compact rows keep details and the draft toggle separate. Equipment combines with region without changing draft order. Save stays inside Preview. Check for Updates stays in the overflow menu.
+- Review checks: Android JVM 17 Coach and 6 saved-workout cases plus 595 updater checks passed; catalog 3 tests passed (98 entries, regions and equipment); npm test passed (483 unit, 409 integration, 1 skipped); npm run build passed; disposable paired release APK check passed and was not installed or published.
+- Not checked on a phone: four to six rows, enlarged text, real taps, scroll, Back, TalkBack, rotation and the update menu.
+- Build cleanup was already recorded. Review cleanup removed generated site, catalog and media outputs, test results and logs. The review worktree keeps a link to the existing ignored node_modules for retesting. Shared caches, existing files, signing keys and releases were left untouched.
