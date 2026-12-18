@@ -10,7 +10,7 @@ import { routineExerciseEntries } from "../../scripts/lib/illustration-catalog.m
 import { renderIllustrationLibrary } from "../../src/illustration-library.js";
 import { exportLibrary } from "../catalog.mjs";
 
-it("matches every Android region label, count and ordered ID list to the rendered web library", async () => {
+it("matches Android regions to the rendered web library and equipment filters to bundled descriptions", async () => {
   const dir = await mkdtemp(join(tmpdir(), "regions-"));
   try {
     const { routines, illustrations } = await validateRepository();
@@ -31,10 +31,17 @@ it("matches every Android region label, count and ordered ID list to the rendere
       "android/test/RegionProbe.java"]);
     const output = execFileSync("java", ["-cp", dir, "io.github.linhui0813byte.gymcoach.RegionProbe",
       join(dir, "workouts.bin")], {
-      input: entries.map(e => `${e.sourceKey}\t${e.classification.group}`).join("\n"), encoding: "utf8"
+      input: entries.map(e => `${e.sourceKey}\t${e.classification.group}\t${e.equipment}`).join("\n"), encoding: "utf8"
     });
     const android = output.trimEnd().split(/\r?\n/).map(line => line.split("\t").filter(Boolean));
+    const equipment = android.splice(web.length);
     expect(android).toEqual(web);
+    const labels = ["Ab wheel", "Barbell", "Bench", "Bodyweight", "Cable", "Dumbbell", "EZ-bar",
+      "Machine", "Mat", "Pull-up bar", "Smith", "Weight plate"];
+    const expected = labels.map(label => [label, ...entries.filter(e =>
+      e.equipment.toLowerCase().includes(label.toLowerCase())).map(e => e.sourceKey)]);
+    expect(equipment).toEqual([["All equipment", ...entries.map(e => e.sourceKey)], ...expected]);
+    expect(new Set(expected.flatMap(([, ...ids]) => ids))).toEqual(new Set(entries.map(e => e.sourceKey)));
     console.log(android.map(([chip]) => chip).join(", "));
   } finally {
     vi.unstubAllGlobals();

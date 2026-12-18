@@ -14,7 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 final class Exercise {
-    final String name, equipment, muscles, image, group;
+    final String name, equipment, shortEquipment, muscles, image, group;
 
     private Exercise(JSONObject entry) throws JSONException {
         name = entry.getString("name");
@@ -23,6 +23,7 @@ final class Exercise {
         group = classification != null && name.equals(classification.optString("sourceName"))
                 ? classification.optString("group") : null;
         equipment = entry.getString("equipment");
+        shortEquipment = Coach.Equipment.summary(equipment);
         JSONArray highlights = entry.getJSONArray("muscles");
         ArrayList<String> labels = new ArrayList<>();
         for (int i = 0; i < highlights.length(); i++) labels.add(highlights.getString(i));

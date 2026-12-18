@@ -2,9 +2,6 @@ package io.github.linhui0813byte.gymcoach;
 
 import android.content.Context;
 import android.view.Gravity;
-import android.view.View;
-import android.view.accessibility.AccessibilityNodeInfo;
-import android.widget.CheckBox;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -15,19 +12,17 @@ import static android.view.ViewGroup.LayoutParams.*;
 import static io.github.linhui0813byte.gymcoach.Views.*;
 
 final class ExerciseCard extends LinearLayout {
-    private final Views ui;
     private final Illustrations illustrations;
     private final ImageView picture;
     private final ImageButton expand;
     private final TextView status, title, equipment, number;
     private final FrameLayout visual;
-    private boolean selectable, checked;
 
     ExerciseCard(Context context, Views ui, Illustrations illustrations) {
         super(context);
-        this.ui = ui;
         this.illustrations = illustrations;
         setOrientation(VERTICAL);
+        ui.surface(this, PAPER, 20, 0);
         setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4));
         visual = new FrameLayout(context);
         picture = new ImageView(context);
@@ -56,21 +51,15 @@ final class ExerciseCard extends LinearLayout {
         number.setGravity(Gravity.CENTER);
         number.setMinWidth(ui.dp(44));
         number.setMinHeight(ui.dp(44));
+        ui.surface(number, MINT, 22, 0);
         info.addView(number, WRAP_CONTENT, WRAP_CONTENT);
         addView(info, ui.fill());
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
     }
 
-    void bind(Exercise entry, int position, boolean library, OnClickListener toggle, OnClickListener zoom) {
-        selectable = library && entry != null;
-        setOnClickListener(selectable ? toggle : null);
-        setClickable(selectable);
-        setFocusable(selectable);
-        checked = selectable && position > 0;
-        ui.surface(this, PAPER, 20, checked ? GREEN : 0);
-        number.setText(position > 0 ? String.valueOf(position) : "+");
-        ui.surface(number, checked ? GREEN : MINT, 22, 0);
-        number.setTextColor(checked ? PAPER : GREEN);
+    void bind(Exercise entry, int position, OnClickListener zoom) {
+        number.setText(String.valueOf(position));
+        expand.setOnClickListener(entry == null ? null : zoom);
         visual.setVisibility(entry == null ? GONE : VISIBLE);
         if (entry == null) {
             illustrations.clear(picture);
@@ -84,17 +73,7 @@ final class ExerciseCard extends LinearLayout {
         String order = position > 0 ? "Exercise " + position + ". " : "";
         setContentDescription(order + entry.name + ". " + entry.equipment + ". Highlights: " + entry.muscles);
         expand.setContentDescription("Enlarge " + entry.name + " illustration");
-        expand.setOnClickListener(zoom);
         int width = Math.min(getResources().getDisplayMetrics().widthPixels, 1100);
-        illustrations.load(picture, status, entry.image, width, ui.dp(200));
-    }
-
-    @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
-        super.onInitializeAccessibilityNodeInfo(info);
-        if (selectable) {
-            info.setClassName(CheckBox.class.getName());
-            info.setCheckable(true);
-            info.setChecked(checked);
-        }
+        illustrations.load(picture, status, entry.image, width, visual.getLayoutParams().height);
     }
 }

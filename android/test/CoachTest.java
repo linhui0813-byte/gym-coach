@@ -91,6 +91,7 @@ public final class CoachTest {
         c.toggle(B);
         c.toggle(B);
         check(c.selected.equals(Arrays.asList(A, B)), "reselect at end");
+        c.openPreview();
         c.beginNaming();
         c.name = " \t\n\u00a0\u3000";
         check(c.save() == NAME_REQUIRED && c.naming && !Files.exists(file), "blank name rejected");
@@ -98,6 +99,7 @@ public final class CoachTest {
         c.cancelNaming();
         c.show(WORKOUTS);
         c.show(LIBRARY_TAB);
+        c.openPreview();
         c.beginNaming();
         check(c.naming && c.name.equals("Lunch") && c.selected.equals(Arrays.asList(A, B)),
                 "cancel and tabs keep the entire draft");
@@ -114,6 +116,7 @@ public final class CoachTest {
             for (String id : LIBRARY) if (!c.selected.contains(id)) c.toggle(id);
             List<String> taps = Arrays.asList(c.selected.toArray(new String[0]));
             check(c.rows().equals(LIBRARY), "selection must never reorder browsing");
+            c.openPreview();
             c.beginNaming();
             c.name = "  Strength 💪 " + ++n + "  ";
             check(c.save() == SAVED && c.tab == WORKOUTS && c.opened == null, "save opens list");
@@ -137,6 +140,7 @@ public final class CoachTest {
     private static void writeFailure(Path file) throws Exception {
         Coach c = launch(file);
         c.toggle(C);
+        c.openPreview();
         c.beginNaming();
         c.name = "Later";
         Files.createDirectory(file.resolveSibling(file.getFileName() + ".new"));
@@ -150,6 +154,7 @@ public final class CoachTest {
     private static void namingGuards(Path file) {
         Coach c = launch(file);
         c.toggle(A);
+        c.openPreview();
         c.beginNaming();
         c.toggle(A);
         c.toggle(C);
@@ -242,6 +247,7 @@ public final class CoachTest {
     private static void restoreAndSave(Path file) throws Exception {
         Coach c = launch(file);
         c.toggle(A);
+        c.openPreview();
         c.name = "Prior";
         check(c.save() == SAVED, "seed");
         byte[] prior = Files.readAllBytes(file);
@@ -296,6 +302,7 @@ public final class CoachTest {
     private static void corrupt(Path file) throws Exception {
         Coach c = launch(file);
         c.toggle(A);
+        c.openPreview();
         c.name = "Original";
         check(c.save() == SAVED, "seed storage");
         byte[] original = Files.readAllBytes(file);
@@ -307,6 +314,7 @@ public final class CoachTest {
             Files.write(file, bytes);
             check(launch(file).unreadable, "corruption visible at open");
             live.toggle(B);
+            live.openPreview();
             live.name = "Do not replace";
             check(live.save() == STORAGE_ERROR && live.unreadable, "recheck before writing");
             check(Arrays.equals(bytes, Files.readAllBytes(file)), "preserve every damaged file");
@@ -318,6 +326,7 @@ public final class CoachTest {
         Coach c = launch(file);
         check(!c.unreadable && c.workouts.isEmpty(), "last deletion must reload as a readable empty list");
         c.toggle(A);
+        c.openPreview();
         c.name = "Start over";
         check(c.save() == SAVED && launch(file).workouts.size() == 1, "save again after last deletion");
     }
@@ -335,13 +344,121 @@ public final class CoachTest {
         check(c.opened == null && !c.back(), "tap an expanded header again to collapse it");
     }
 
+    private static void previewRequired(Path file) {
+        Coach c = launch(file);
+        c.toggle(B);
+        c.name = "No shortcut";
+        c.beginNaming();
+        check(!c.naming, "naming must only open inside Preview");
+        check(c.save() == EMPTY && !Files.exists(file), "no save while browsing");
+        c.openPreview();
+        c.back();
+        check(c.save() == EMPTY && c.selected.equals(Collections.singletonList(B))
+                && !Files.exists(file), "closing preview disables save and keeps draft");
+        c.toggle(B);
+        check(!c.canUseSelection(), "last toggle hides the selection actions");
+    }
+
+    private static Coach equipped(Path file) {
+        return new Coach(LIBRARY, id -> id.equals(B) ? "chest" : "back",
+                id -> id.equals(A) ? "Two independent dumbbells" : id.equals(B)
+                        ? "Dumbbells and flat bench" : "Low cable pulley and rope attachment",
+                new WorkoutStore(file));
+    }
+
+    private static void equipmentFilters(Path file) {
+        Coach c = equipped(file);
+        check(c.equipment == Coach.Equipment.ALL && c.rows().equals(LIBRARY), "all equipment by default");
+        c.toggle(C);
+        c.filter(Coach.Equipment.DUMBBELL);
+        check(c.rows().equals(Arrays.asList(A, B)), "pairs and bench combinations in library order");
+        c.toggle(B);
+        c.filter(BACK);
+        check(c.rows().equals(Collections.singletonList(A)) && c.count(BACK) == 2, "intersection, full counts");
+        c.toggle(C);
+        c.toggle(A);
+        List<String> order = Arrays.asList(C, B, A);
+        for (Coach.Region region : Coach.Region.values()) {
+            for (Coach.Equipment equipment : c.equipmentOptions()) {
+                c.filter(region);
+                c.filter(equipment);
+                check(c.selected.equals(order) && c.count(ALL) == 3, "filter preserves draft and counts");
+            }
+        }
+        c.filter(CHEST);
+        c.filter(Coach.Equipment.CABLE);
+        check(c.rows().isEmpty() && c.available() && c.canUseSelection(), "empty intersection retains preview");
+        c.filter(Coach.Equipment.ALL);
+        check(c.rows().equals(Collections.singletonList(B)) && c.region == CHEST, "clear equipment only");
+        c.filter(Coach.Equipment.BENCH);
+        c.filter(ALL);
+        check(c.rows().equals(Collections.singletonList(B)), "bench also matches combination");
+        c.restoreDraft("back", "unknown", order, "", false);
+        check(c.equipment == Coach.Equipment.ALL && c.rows().equals(Arrays.asList(A, C)), "invalid filter fallback");
+        c.restoreDraft("chest", "SMITH", order, "", false);
+        check(c.equipment == Coach.Equipment.ALL, "no longer available category falls back");
+    }
+
+    private static void equipmentLabels(Path file) {
+        check(Coach.Equipment.summary("Two dumbbells").equals("Two dumbbells"), "keep concise descriptions");
+        check(Coach.Equipment.summary("Low cable machine with two-ended rope attachment").equals("Cable"),
+                "compact long attachment description");
+        String smith = Coach.Equipment.summary("Smith machine and incline bench");
+        check(smith.contains("Bench") && smith.contains("Smith"), "keep both items in a combination");
+        String unfamiliar = "Unrecognized training equipment";
+        check(Coach.Equipment.summary(unfamiliar).equals(unfamiliar), "unknown descriptions remain readable");
+        Coach c = new Coach(LIBRARY, id -> "arms", id -> id.equals(B) ? unfamiliar : "BARBELL",
+                new WorkoutStore(file));
+        c.filter(Coach.Equipment.OTHER);
+        check(c.rows().equals(Collections.singletonList(B)), "unknown equipment remains discoverable");
+        c.filter(Coach.Equipment.BARBELL);
+        check(c.rows().equals(Arrays.asList(A, C)), "case-independent matching");
+    }
+
+    private static void equipmentPreview(Path file) {
+        Coach c = equipped(file);
+        c.toggle(B);
+        c.toggle(C);
+        c.toggle(A);
+        c.filter(BACK);
+        c.filter(Coach.Equipment.CABLE);
+        c.openPreview();
+        c.filter(Coach.Equipment.ALL);
+        check(c.move(A, 0), "move hidden choice");
+        c.deselect(C);
+        Coach restored = equipped(file);
+        restored.restoreDraft(c.region.key, c.equipment.name(), c.selected, "Edited", c.preview);
+        List<String> order = Arrays.asList(A, B);
+        check(restored.preview && restored.rows().equals(order), "restore preview with only hidden choices");
+        check(restored.back() && restored.rows().equals(Collections.singletonList(C))
+                && restored.region == BACK && restored.equipment == Coach.Equipment.CABLE
+                && !Files.exists(file), "back restores combined filters without saving");
+        restored.openPreview();
+        restored.beginNaming();
+        check(restored.save() == SAVED, "save preview");
+        c = equipped(file);
+        c.filter(Coach.Equipment.CABLE);
+        c.show(WORKOUTS);
+        c.open(0);
+        check(c.rows().equals(order), "saved order after reopen");
+        check(c.copyToPreview(new SavedRows(c).at(0)) == Coach.Change.APPLIED, "copy hidden exercises");
+        c.deselect(A);
+        c.deselect(B);
+        check(c.browsing() && !c.canUseSelection() && c.rows().equals(Collections.singletonList(C)),
+                "last removal returns to filtered library without footer");
+        c.show(WORKOUTS);
+        c.open(0);
+        check(c.rows().equals(order), "editing copy leaves original unchanged");
+    }
+
     interface Case { void run(Path file) throws Exception; }
 
     public static void main(String[] args) throws Exception {
         Case[] cases = {CoachTest::start, CoachTest::draft, CoachTest::roundTrip,
                 CoachTest::writeFailure, CoachTest::corrupt, CoachTest::regions, CoachTest::filteredDraft,
                 CoachTest::namingGuards, CoachTest::preview, CoachTest::moves, CoachTest::restoreAndSave,
-                CoachTest::emptySnapshot, CoachTest::expandInline};
+                CoachTest::emptySnapshot, CoachTest::expandInline, CoachTest::previewRequired,
+                CoachTest::equipmentFilters, CoachTest::equipmentLabels, CoachTest::equipmentPreview};
         int failed = 0;
         for (int i = 0; i < cases.length; i++) {
             try {
