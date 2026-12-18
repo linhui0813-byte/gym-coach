@@ -1,19 +1,19 @@
 gym-coach - factory board
 =========================
 1 at your gates | 1 with the agent | 5 done
-Drawn Dec 19, 00:29 | https://github.com/linhui0813-byte/gym-coach
+Drawn Dec 19, 00:36 | https://github.com/linhui0813-byte/gym-coach
 
 BACKLOG (0)                                 never built
     Nothing here
 
-NEW (1)                                     avg stay 32m
-    GC7    43m  Remove the Equipment filter from the Exercises Library
-
-REVIEW (0)                                  avg stay 27m
+NEW (0)                                     avg stay 34m
     Nothing here
 
+REVIEW (1)                                  avg stay 27m
+    GC7     1m  Remove the Equipment filter from the Exercises Library
+
 READY (1) [!]                               avg stay 21m
-  * GC6     1m  Protect the current draft when using “Back to preview”
+  * GC6     9m  Protect the current draft when using “Back to preview”
                 > Check, then ship
 
 DONE (5)
@@ -22,7 +22,7 @@ DONE (5)
     GC4     1d  My Workouts: reorder workouts and exercises, Back to preview and
                 Delete
     GC3     1d  Exercises Library: Body region filter and Preview
-    GC2     1d  Signed Android releases and in-app GitHub updates
+    GC2     2d  Signed Android releases and in-app GitHub updates
     ... 1 more in .factory/done/
 
 * waits for you. [!] a stage that holds one.
