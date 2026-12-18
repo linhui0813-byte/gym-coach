@@ -36,3 +36,12 @@ Test first: reproduced the filtered selection overwrite, then verified it no lon
 Not checked on a phone: visual layout, real taps, outside dismissal, system Back, rotation, enlarged text and TalkBack. See the Android phone checklist. No APK installed or released.
 
 Build cleanup verified: no task process holding the worktree. Removed the generated site, catalog, media, deployment metadata, test outputs, temporary JDK, isolated homes, logs and scratch. Kept the build worktree with only ignored node_modules for retesting. Existing files, shared caches, keys and releases untouched. Independent review and its cleanup check are still required.
+
+## factory · review · 2026-12-19 00:27
+head: bc12384131311e4233743e5ffb4b85254d0a8ee0
+verdict: pass
+notes:
+- No P0 or P1 findings. Back to preview does not replace a nonempty selection, including one hidden by filters, until Open a copy or Combine. Cancel, dismiss and Back leave the draft and the saved workout unchanged. Open a copy sets the current order and name aside, and Return to draft restores them. A second copy is refused while both slots are full. Combine appends only missing IDs and keeps the current name. Only Save in Preview writes a workout.
+- Review checks: Android JVM 18 Coach and 10 saved-workout cases plus 595 updater checks passed; catalog 3 tests passed (98 entries); npm test passed (483 unit, 409 integration, 1 skipped); npm run build passed; disposable paired release APK check passed and was not installed or published.
+- Not checked on a phone: dialog layout, large text, real taps, outside dismissal, system Back, rotation and TalkBack.
+- Build cleanup verified: the build worktree is idle, matches bc12384, and keeps only ignored node_modules. No disposable files are committed. Review cleanup removed the generated site, catalog, media, deployment metadata and test outputs. The review worktree keeps ignored node_modules for retesting. Shared caches, existing files, signing keys and releases were left untouched.
