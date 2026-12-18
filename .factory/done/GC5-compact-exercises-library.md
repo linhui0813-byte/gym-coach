@@ -47,3 +47,11 @@ notes:
 - Review checks: Android JVM 17 Coach and 6 saved-workout cases plus 595 updater checks passed; catalog 3 tests passed (98 entries, regions and equipment); npm test passed (483 unit, 409 integration, 1 skipped); npm run build passed; disposable paired release APK check passed and was not installed or published.
 - Not checked on a phone: four to six rows, enlarged text, real taps, scroll, Back, TalkBack, rotation and the update menu.
 - Build cleanup was already recorded. Review cleanup removed generated site, catalog and media outputs, test results and logs. The review worktree keeps a link to the existing ignored node_modules for retesting. Shared caches, existing files, signing keys and releases were left untouched.
+
+## factory · 2026-12-18 16:38
+
+Merged 397b7712b26aedf55e6e6d8e2b973c7b5707c8bb into android/spike at fbc9218e3888a2fdf462fcbba2f8dae48e9a5730 and verified the push. No linked issues or PRs to close. Branch retained. No tag, release, deployment or installation.
+
+The merged tree matched the reviewed head. Android checks passed: 17 Coach cases, 6 saved-workout cases, 595 updater checks, 3 catalog tests and the paired APK test with disposable keys. After a dependency install script timed out, the locked packages were restored offline with install scripts disabled. npm test passed (483 unit, 409 integration, 1 skipped) and npm run build passed. No new tools or dependency changes.
+
+Phone checks remain open, including narrow rows and enlarged text, scrolling, selection across filters, Preview and Back without saving, TalkBack, rotation and the update menu.
