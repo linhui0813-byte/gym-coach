@@ -44,6 +44,193 @@ public final class SavedWorkoutsTest {
         }
     }
 
+    private static void identicalOrder(Path file) throws Exception {
+        Coach c = start(file, FIRST, FIRST, FIRST, SECOND);
+        c.open(1);
+        SavedRows rows = new SavedRows(c);
+        Path blocked = Files.createDirectory(file.resolveSibling(file.getFileName() + ".new"));
+        check(c.moveSaved(rows.at(0), 2) == IGNORED && rows.current(c),
+                "moving across identical workouts must not even attempt a write");
+        check(c.feedback() == null, "no Retry for an unchanged order");
+        Files.delete(blocked);
+        saved(file, FIRST, FIRST, FIRST, SECOND);
+    }
+
+    private static Coach.SaveFeedback feedback(Coach c, boolean retry) {
+        Coach.SaveFeedback action = c.feedback();
+        check(action != null && action.message().equals(retry ? "Couldn't save changes" : "✓ Changes saved")
+                && action.action().equals(retry ? "Retry" : "Undo"), "one matching save message and action");
+        return action;
+    }
+
+    private static void undoOrders(Path file) throws Exception {
+        for (boolean header : new boolean[]{true, false}) {
+            for (int from = 0; from < 3; from++) for (int to = 0; to < 3; to++) {
+                Coach c = start(file, FIRST, SECOND, THIRD);
+                c.open(1);
+                SavedRows before = new SavedRows(c);
+                byte[] original = Files.readAllBytes(file);
+                SavedRows.Row source = before.at(header ? before.header(from) : 2 + from);
+                if (from == to) {
+                    check(c.moveSaved(source, to) == IGNORED && c.feedback() == null, "same index is quiet");
+                    continue;
+                }
+                check(c.moveSaved(source, to) == APPLIED, "real reorder");
+                Coach.SaveFeedback undo = feedback(c, false);
+                check(!Arrays.equals(original, Files.readAllBytes(file)), "success follows a changed file");
+                check(c.applyFeedback(undo) == APPLIED && c.feedback() == null, "one Undo, no redo");
+                check(c.opened == c.workouts.get(1) && c.rows().equals(SECOND.ids), "expanded namesake restored");
+                check(!before.current(c) && c.moveSaved(source, to) == IGNORED, "Undo cannot revive old rows");
+                check(c.applyFeedback(undo) == IGNORED && Arrays.equals(original, Files.readAllBytes(file)),
+                        "Undo restores the exact original file once");
+            }
+        }
+    }
+
+    private static void rapidChanges(Path file) throws Exception {
+        Coach c = start(file, FIRST, SECOND, THIRD);
+        c.restoreAside(Arrays.asList("a", "c"), "Aside");
+        c.open(0);
+        RowDrag move = drag(c, new SavedRows(c).at(1));
+        check(c.feedback() == null, "silent while dragging");
+        move.drop(3);
+        Coach.SaveFeedback first = feedback(c, false);
+        saved(file, SECOND, SECOND, THIRD);
+        Coach fresh = recreate(file, c);
+        check(fresh.feedback() == null && fresh.applyFeedback(first) == IGNORED,
+                "a new screen cannot use an old action against the same saved order");
+        SavedRows rows = new SavedRows(c);
+        check(c.moveSaved(rows.at(0), 1) == IGNORED && c.moveSaved(rows.at(1), -1) == IGNORED
+                && c.feedback() == first, "no-op and invalid moves leave the same timer running");
+        drag(c, rows.at(3)).drop(1);
+        drag(c, new SavedRows(c).at(1)).drop(3);
+        Coach.SaveFeedback last = feedback(c, false);
+        c.expireFeedback(first);
+        check(first != last && c.applyFeedback(first) == IGNORED && c.feedback() == last,
+                "stale action and timer are inert even after returning to identical bytes");
+        c.open(1);
+        Workout sibling = c.opened;
+        check(c.applyFeedback(last) == APPLIED && c.opened == sibling && c.opened == c.workouts.get(1),
+                "Undo changes the original workout and keeps the newly opened namesake");
+        saved(file, FIRST, SECOND, THIRD);
+        drag(c, new SavedRows(c).at(2)).drop(4);
+        Workout edited = workout("Legs", "c", "a", "b");
+        Coach.SaveFeedback exercise = feedback(c, false);
+        drag(c, new SavedRows(c).at(0)).drop(5);
+        Coach.SaveFeedback header = feedback(c, false);
+        check(c.applyFeedback(exercise) == IGNORED && c.applyFeedback(header) == APPLIED,
+                "only the last of two different edits can be undone");
+        saved(file, FIRST, edited, THIRD);
+        check(c.opened == c.workouts.get(1) && c.rows().equals(edited.ids), "previous edit stays open");
+        Coach reopened = recreate(file, c);
+        check(reopened.feedback() == null && reopened.workouts.get(1).ids.equals(edited.ids)
+                && reopened.selected.equals(THIRD.ids) && reopened.name.equals("Unfinished")
+                && reopened.aside().ids.equals(Arrays.asList("a", "c")) && reopened.aside().name.equals("Aside"),
+                "reopen with the saved order and both drafts, without feedback");
+    }
+
+    private static void retryChanges(Path file) throws Exception {
+        Path staging = file.resolveSibling(file.getFileName() + ".new");
+        for (boolean header : new boolean[]{true, false}) {
+            Coach c = start(file, FIRST, SECOND, THIRD);
+            c.open(0);
+            SavedRows rows = new SavedRows(c);
+            Files.createDirectory(staging);
+            check(c.moveSaved(rows.at(header ? 0 : 1), 2) == STORAGE_ERROR && rows.current(c),
+                    "failed reorder keeps the original rows");
+            Coach.SaveFeedback retry = feedback(c, true);
+            check(c.applyFeedback(retry) == STORAGE_ERROR && rows.current(c), "failed retry keeps the same order");
+            Coach.SaveFeedback again = feedback(c, true);
+            saved(file, FIRST, SECOND, THIRD);
+            Files.delete(staging);
+            check(c.applyFeedback(retry) == IGNORED && c.applyFeedback(again) == APPLIED
+                    && c.applyFeedback(again) == IGNORED, "only the latest Retry may apply, once");
+            if (header) saved(file, SECOND, THIRD, FIRST);
+            else saved(file, SECOND, SECOND, THIRD);
+            Coach.SaveFeedback undo = feedback(c, false);
+            check(c.opened == c.workouts.get(header ? 2 : 0), "Retry follows the moved workout");
+            SavedRows moved = new SavedRows(c);
+            byte[] after = Files.readAllBytes(file);
+            Files.createDirectory(staging);
+            check(c.applyFeedback(undo) == STORAGE_ERROR && moved.current(c)
+                    && Arrays.equals(after, Files.readAllBytes(file)), "failed Undo leaves memory and disk saved");
+            Coach.SaveFeedback retryUndo = feedback(c, true);
+            check(c.applyFeedback(retryUndo) == STORAGE_ERROR && moved.current(c),
+                    "a second failure still targets Undo");
+            Coach.SaveFeedback superseded = retryUndo;
+            retryUndo = feedback(c, true);
+            Files.delete(staging);
+            check(c.applyFeedback(superseded) == IGNORED && c.feedback() == retryUndo,
+                    "a delayed Retry tap cannot use the replacement action");
+            c.back();
+            check(c.applyFeedback(undo) == IGNORED && c.applyFeedback(retryUndo) == APPLIED
+                    && c.opened == null && c.feedback() == null, "retry Undo without reopening or offering redo");
+            check(c.applyFeedback(retryUndo) == IGNORED, "a repeated Retry cannot redo the edit");
+            saved(file, FIRST, SECOND, THIRD);
+        }
+    }
+
+    private static void staleFeedback(Path file) throws Exception {
+        Coach c = start(file, FIRST, SECOND, THIRD);
+        Path staging = Files.createDirectory(file.resolveSibling(file.getFileName() + ".new"));
+        check(c.moveSaved(new SavedRows(c).at(1), 2) == STORAGE_ERROR, "failed move");
+        Coach.SaveFeedback retry = feedback(c, true);
+        Files.delete(staging);
+        drag(c, new SavedRows(c).at(0)).drop(2);
+        Coach.SaveFeedback undo = feedback(c, false);
+        check(c.applyFeedback(retry) == IGNORED && c.feedback() == undo, "later edit supersedes Retry");
+        saved(file, SECOND, THIRD, FIRST);
+        new WorkoutStore(file).write(Arrays.asList(SECOND, THIRD, SECOND));
+        check(c.applyFeedback(undo) == STALE && c.feedback() == null
+                && c.workouts.get(2).ids.equals(SECOND.ids), "changed disk refreshes instead of undoing");
+        saved(file, SECOND, THIRD, SECOND);
+        Files.createDirectory(staging);
+        check(c.moveSaved(new SavedRows(c).at(0), 2) == STORAGE_ERROR, "failed move across different contents");
+        retry = feedback(c, true);
+        Files.delete(staging);
+        Files.delete(file);
+        check(c.applyFeedback(retry) == STALE && c.workouts.isEmpty() && !Files.exists(file)
+                && c.feedback() == null, "Retry never resurrects deleted workouts");
+        c = start(file, FIRST, SECOND);
+        drag(c, new SavedRows(c).at(0)).drop(1);
+        undo = feedback(c, false);
+        Files.write(file, new byte[]{7});
+        check(c.applyFeedback(undo) == STORAGE_ERROR && c.unreadable && c.feedback() == null
+                && Files.size(file) == 1, "a read error is never a retryable write");
+    }
+
+    private static void feedbackLifetime(Path file) throws Exception {
+        Coach c = new Coach(FIRST.ids, id -> "back", new WorkoutStore(file));
+        c.show(WORKOUTS);
+        check(c.feedback() == null && !Files.exists(file), "quiet first run");
+        c = start(file, FIRST, SECOND, THIRD);
+        drag(c, new SavedRows(c).at(0)).drop(1);
+        Coach.SaveFeedback expired = feedback(c, false);
+        c.expireFeedback(expired);
+        check(c.feedback() == null && c.applyFeedback(expired) == IGNORED, "timeout revokes the action");
+        drag(c, new SavedRows(c).at(0)).drop(1);
+        Coach.SaveFeedback old = feedback(c, false);
+        Coach.PreviewRequest prompt = request(c, 0);
+        check(c.applyFeedback(old) == IGNORED && c.feedback() == null, "no Undo behind a draft decision");
+        prompt.cancel();
+        drag(c, new SavedRows(c).at(0)).drop(1);
+        old = feedback(c, false);
+        SavedRows.Row remove = new SavedRows(c).at(0);
+        check(c.requestDelete(remove) && c.applyFeedback(old) == IGNORED && c.confirmDelete(remove) == APPLIED
+                && c.feedback() == null && c.applyFeedback(old) == IGNORED, "delete remains confirmed and final");
+        saved(file, FIRST, THIRD);
+        drag(c, new SavedRows(c).at(0)).drop(1);
+        old = feedback(c, false);
+        c.show(LIBRARY_TAB);
+        c.filter(Coach.Region.ALL);
+        c.toggle("a");
+        c.openPreview();
+        check(c.move("a", 0) && c.feedback() == null && c.applyFeedback(old) == IGNORED, "draft edits stay quiet");
+        check(c.save() == Coach.Result.SAVED && c.feedback() == null && c.applyFeedback(old) == IGNORED,
+                "explicit save does not offer Undo or revive the previous action");
+        saved(file, workout("Unfinished", "a", "c"), THIRD, FIRST);
+    }
+
     private static void orders(Path file) throws Exception {
         for (int expanded = 0; expanded < 3; expanded++) {
             for (int from = 0; from < 3; from++) for (int to = -1; to <= 3; to++) {
@@ -116,6 +303,7 @@ public final class SavedWorkoutsTest {
         cancelled.cancel();
         cancelled.drop(2);
         check(Arrays.equals(before, Files.readAllBytes(file)), "cancelled and mixed-level drops are inert");
+        check(c.feedback() == null, "no message for cancelled or mixed-level drops");
 
         RowDrag header = drag(c, rows.at(0));
         check(header.hit(1000, 3, 160, i -> i * 90 - 30, i -> i * 90 + 50) == 1002
@@ -408,6 +596,7 @@ public final class SavedWorkoutsTest {
 
     public static void main(String[] args) throws Exception {
         Path dir = Paths.get(args[0]);
+        identicalOrder(dir.resolve("identical"));
         orders(dir.resolve("orders"));
         longList(dir.resolve("long"));
         copy(dir.resolve("copy"));
@@ -419,5 +608,11 @@ public final class SavedWorkoutsTest {
         stale(dir.resolve("stale"));
         failures(dir.resolve("failures"));
         System.out.println("10 saved workout cases passed");
+        undoOrders(dir.resolve("undo-orders"));
+        rapidChanges(dir.resolve("rapid"));
+        retryChanges(dir.resolve("retry"));
+        staleFeedback(dir.resolve("stale-feedback"));
+        feedbackLifetime(dir.resolve("lifetime"));
+        System.out.println("6 autosave cases passed");
     }
 }

@@ -85,8 +85,7 @@ final class WorkoutStore {
     }
 
     // Version 1 has no record IDs. Compare every ordered field, including unavailable IDs.
-    boolean matches(List<Workout> expected) throws IOException {
-        List<Workout> actual = read();
+    static boolean sameContents(List<Workout> actual, List<Workout> expected) {
         if (actual.size() != expected.size()) return false;
         for (int i = 0; i < expected.size(); i++) {
             Workout a = actual.get(i), b = expected.get(i);
