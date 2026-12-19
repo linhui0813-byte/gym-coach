@@ -1,16 +1,17 @@
 gym-coach - factory board
 =========================
-1 at your gates | 2 with the agent | 7 done
-Drawn Dec 19, 23:40 | https://github.com/linhui0813-byte/gym-coach
+1 at your gates | 3 with the agent | 7 done
+Drawn Dec 20, 00:00 | https://github.com/linhui0813-byte/gym-coach
 
 BACKLOG (0)                                 never built
     Nothing here
 
-NEW (1)                                     avg stay 30m
-    GC10   34m  Reliable local Android rebuilds and Mac recovery
+NEW (2)                                     avg stay 30m
+    GC10   54m  Reliable local Android rebuilds and Mac recovery
+    GC11    1m  Flexible APK version names
 
 REVIEW (1)                                  avg stay 2h
-    GC9     1m  My Workouts: confirm automatic saves with Undo and Retry
+    GC9    20m  My Workouts: confirm automatic saves with Undo and Retry
 
 READY (1) [!]                               avg stay 2h
   * GC8     1h  Lightweight Android APK and independent catalog updates
