@@ -35,3 +35,11 @@ On this commit: `npm test` passed (483 unit, 412 integration, 1 skipped); `npm r
 Prior local verification on the identical patch, not repeated during queueing: disposable-key APK pair, Android 15 emulator, migration, 152,160,186-byte baseline vs 99,068-byte lightweight test APK, and seven real PNG payloads totaling 10,810,675 bytes, 93 reused, 5 removed, 100 available, replay zero. See the report for fixtures and limitations. Live catalog delivery, a production-signed upgrade, physical OPPO QA and the ADR decision remain outstanding.
 
 Build cleanup verified: no open worktree handles, no tracked or untracked changes. Removed generated site, media, catalog, test outputs, temporary JDK, logs and isolated test homes. Kept only ignored node_modules for retesting. Original work and evidence are preserved separately. Verify and record both build and review cleanup per `.factory/AGENTS.md` before Ready.
+
+## factory · review · 2026-12-19 22:36
+head: 7776ece3c48dad0ae12d3de23c6a65397606e3dd
+verdict: pass
+notes:
+- No P0 or P1 findings. A signed catalog is verified before activation. Failed, cancelled and partial transfers keep the previous snapshot. Identical and code-only updates download no illustration bytes. The measured delta reuses 93, downloads 7, reclaims 5 and finishes with 100. Retired IDs stay in both drafts and saved workouts.
+- Checks passed: 18 Coach cases, 10 saved-workout cases, 595 updater checks, signed catalog, deadline, repair and migration checks, and 3 Android catalog tests (All 98, Back 12, Chest 14, Shoulders 16, Arms 23, Legs 16, Core 11, Glutes 6). npm run build passed. npm test passed 483 unit tests; integration passed 411 and skipped 1. One unchanged website build-artifact test timed out at 5 seconds here and on origin/android/spike, so it is not caused by this branch. No APK was built, published or installed. Phone, live catalog delivery, production signing and OPPO checks were not run.
+- Build cleanup verified: no task processes and no tracked or untracked changes; only ignored node_modules retained. Review cleanup removed the comparison checkout, generated site, catalog, media, deployment metadata and test output. Kept ignored node_modules for retesting. The temporary JDK is removed with the review temporary directory. No shared caches, existing files or releases removed.
