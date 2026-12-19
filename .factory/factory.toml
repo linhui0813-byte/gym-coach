@@ -18,7 +18,7 @@ rules = [
   "Before every move to ready/, verify and record build and review cleanup. If cleanup is incomplete or uncertain, keep the item in review/ and report why. See .factory/AGENTS.md on factory_board.",
   "Ship manager: only after verifying the merge on origin/android/spike and the item in done/ on origin/factory_board, clean up that item's local dependencies, caches, build outputs and worktrees. Follow .factory/AGENTS.md on factory_board and report the result. Skip final cleanup on failure.",
 ]
-max_rounds = 1
+max_rounds = 3
 
 # Ship approved items to android/spike only. APK versions and tags are separate.
 # After the Done push, follow the local cleanup rules in .factory/AGENTS.md.
