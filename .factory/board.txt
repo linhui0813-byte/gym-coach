@@ -1,25 +1,24 @@
 gym-coach - factory board
 =========================
-1 at your gates | 2 with the agent | 7 done
-Drawn Dec 19, 23:12 | https://github.com/linhui0813-byte/gym-coach
+1 at your gates | 1 with the agent | 7 done
+Drawn Dec 19, 23:24 | https://github.com/linhui0813-byte/gym-coach
 
-BACKLOG (0)                                 never built
-    Nothing here
+BACKLOG (1)                                 never built
+    GC9     1m  My Workouts: confirm automatic saves with Undo and Retry
 
-NEW (2)                                     avg stay 34m
-    GC9    16m  My Workouts: confirm automatic saves with Undo and Retry
-    GC10    6m  Reliable local Android rebuilds and Mac recovery
+NEW (1)                                     avg stay 34m
+    GC10   18m  Reliable local Android rebuilds and Mac recovery
 
 REVIEW (0)                                  avg stay 2h
     Nothing here
 
 READY (1) [!]                               avg stay 2h
-  * GC8    35m  Lightweight Android APK and independent catalog updates
+  * GC8    47m  Lightweight Android APK and independent catalog updates
                 > Check, then ship
 
 DONE (7)
-    GC6    10h  Protect the current draft when using “Back to preview”
-    GC7    10h  Remove the Equipment filter from the Exercises Library
+    GC6    11h  Protect the current draft when using “Back to preview”
+    GC7    11h  Remove the Equipment filter from the Exercises Library
     GC5     1d  Exercises Library: compact rows, clearer filters and Preview
                 before saving
     GC4     2d  My Workouts: reorder workouts and exercises, Back to preview and
