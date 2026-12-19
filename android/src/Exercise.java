@@ -16,6 +16,18 @@ import java.util.Map;
 final class Exercise {
     final String name, equipment, shortEquipment, muscles, image, group;
 
+    private Exercise(ResourceManifest.Asset row) {
+        name = row.name; group = row.group; equipment = row.equipment;
+        shortEquipment = Coach.Equipment.summary(equipment);
+        muscles = row.muscles; image = row.id;
+    }
+
+    static Map<String, Exercise> from(ResourceManifest manifest) {
+        Map<String, Exercise> result = new LinkedHashMap<>();
+        for (ResourceManifest.Asset row : manifest.exercises) result.put(row.id, new Exercise(row));
+        return result;
+    }
+
     private Exercise(JSONObject entry) throws JSONException {
         name = entry.getString("name");
         // The exporter validates the primary path. Muscle highlights are display-only.
@@ -32,7 +44,7 @@ final class Exercise {
         if (!src.startsWith("/media/illustrations/") || src.contains("..") || name.trim().isEmpty()) {
             throw new JSONException("Invalid exercise");
         }
-        image = src.substring(1);
+        image = entry.getString("sourceKey");
     }
 
     static Map<String, Exercise> read(AssetManager assets) throws IOException, JSONException {

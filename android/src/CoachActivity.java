@@ -47,8 +47,12 @@ public final class CoachActivity extends Activity {
     private final Updater updater = new Updater(this);
     private Views ui;
     private Illustrations illustrations;
+    private Artwork artwork;
+    private Button artStatus;
     private Map<String, Exercise> exercises;
     private Coach coach;
+    private DraftStore drafts;
+    private boolean protectDrafts;
     private Button libraryTab, workoutsTab, preview, save, back, returnDraft;
     private TextView heading, reorderHint, empty, count;
     private LinearLayout regionStrip;
@@ -65,7 +69,8 @@ public final class CoachActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         ui = new Views(this);
-        illustrations = new Illustrations(getAssets());
+        java.nio.file.Path art = getNoBackupFilesDir().toPath().resolve("illustrations-v1");
+        illustrations = new Illustrations(art);
         try {
             exercises = Exercise.read(getAssets());
         } catch (IOException | JSONException invalid) {
@@ -73,7 +78,14 @@ public final class CoachActivity extends Activity {
         }
         coach = new Coach(exercises.keySet(), id -> exercises.get(id).group,
                 new WorkoutStore(getNoBackupFilesDir().toPath().resolve("workouts.bin")));
+        drafts = new DraftStore(getNoBackupFilesDir().toPath().resolve("drafts.bin"));
+        try { drafts.restore(coach); }
+        catch (IOException | SecurityException failed) {
+            protectDrafts = true;
+            notice("Saved drafts couldn’t be read. The original file was left untouched.");
+        }
         buildScreen();
+        artwork = new Artwork(this, artStatus, illustrations, exercises.keySet(), art, this::useCatalog);
         boolean restoreList = false;
         if (state != null) {
             coach.restoreDraft(state.getString("region"), state.getStringArrayList("selection"),
@@ -103,6 +115,32 @@ public final class CoachActivity extends Activity {
         if (state != null && state.getBoolean("naming")) nameWorkout();
     }
 
+    private String displayedCatalog;
+    private void useCatalog(ResourceManifest manifest) {
+        if (drag.active()) {
+            drag.afterDrag = () -> useCatalog(manifest);
+            return;
+        }
+        if (!manifest.identity.equals(displayedCatalog)) {
+            String anchor = null;
+            if (coach.browsing()) {
+                rememberPosition();
+                if (libraryPosition < coach.rows().size() && libraryPosition >= 0) anchor = coach.rows().get(libraryPosition);
+            }
+            exercises = Exercise.from(manifest);
+            coach.replaceLibrary(exercises.keySet(), id -> exercises.get(id).group);
+            displayedCatalog = manifest.identity;
+            chips.forEach((region, chip) -> chip.setText(coach.chip(region)));
+            if (coach.browsing()) {
+                int restored = coach.rows().indexOf(anchor);
+                if (restored >= 0) libraryPosition = restored;
+                render();
+                return;
+            }
+        }
+        if (list.getAdapter() instanceof BaseAdapter) ((BaseAdapter) list.getAdapter()).notifyDataSetChanged();
+    }
+
     private void buildScreen() {
         LinearLayout screen = ui.box(VERTICAL, 0, 0);
         if (Build.VERSION.SDK_INT >= 30) {
@@ -118,6 +156,12 @@ public final class CoachActivity extends Activity {
             popup.getMenu().add("Check for Updates").setOnMenuItemClickListener(item -> {
                 updater.check();
                 return true;
+            });
+            popup.getMenu().add("Offline illustrations").setOnMenuItemClickListener(item -> {
+                artwork.check(); return true;
+            });
+            popup.getMenu().add("Import illustrations from APK").setOnMenuItemClickListener(item -> {
+                artwork.pick(); return true;
             });
             popup.show();
         });
@@ -150,6 +194,10 @@ public final class CoachActivity extends Activity {
             tabs.addView(menu, ui.dp(48), ui.dp(48));
         }
         screen.addView(tabs, ui.fill());
+        artStatus = ui.button("", null);
+        artStatus.setVisibility(GONE);
+        ui.surface(artStatus, MINT, 12, 0);
+        screen.addView(artStatus, ui.fill());
 
         LinearLayout header = ui.box(HORIZONTAL, 16, 4);
         back = ui.button("Close", v -> closeSubview());
@@ -217,6 +265,7 @@ public final class CoachActivity extends Activity {
             if (drag.active()) return;
             rememberPosition();
             if (!coach.returnToDraft()) return;
+            keepDrafts();
             render();
             notice(coach.aside() == null ? "Draft restored." : "Draft restored. Your other draft is set aside.");
         });
@@ -227,6 +276,7 @@ public final class CoachActivity extends Activity {
             if (!coach.browsing() || !coach.canUseSelection()) return;
             rememberPosition();
             coach.openPreview();
+            keepDrafts();
             render();
         });
         save = ui.button("Save workout", v -> nameWorkout());
@@ -383,6 +433,7 @@ public final class CoachActivity extends Activity {
             }, v -> {
                 if (list.getAdapter() != this) return;
                 coach.toggle(id);
+                keepDrafts();
                 refreshSelection();
                 notifyDataSetChanged();
             });
@@ -392,12 +443,13 @@ public final class CoachActivity extends Activity {
 
     private void move(String id, int destination) {
         if (!(list.getAdapter() instanceof Preview) || !coach.move(id, destination)) return;
+        keepDrafts();
         View target = list.getChildAt(destination - list.getFirstVisiblePosition());
         int offset = target == null ? 0 : Math.max(0, Math.min(target.getTop() - list.getPaddingTop(),
                 list.getHeight() - list.getPaddingTop() - list.getPaddingBottom() - target.getHeight()));
         ((Preview) list.getAdapter()).refresh();
         list.setSelectionFromTop(destination, offset);
-        list.announceForAccessibility(exercises.get(id).name + " moved to position " + (destination + 1)
+        list.announceForAccessibility((exercises.containsKey(id) ? exercises.get(id).name : "Unavailable exercise") + " moved to position " + (destination + 1)
                 + " of " + coach.selected.size());
     }
 
@@ -425,7 +477,7 @@ public final class CoachActivity extends Activity {
             List<String> bound = ids;
             row.bind(exercise, index, ids.size());
             row.picture.setOnClickListener(v -> {
-                if (current(bound)) enlarge(exercise);
+                if (current(bound) && exercise != null) enlarge(exercise);
             });
             drag.bind(row.grip, index, () -> current(bound), hit -> hit, to -> move(id, to));
             row.up.setOnClickListener(v -> {
@@ -437,6 +489,7 @@ public final class CoachActivity extends Activity {
             row.remove.setOnClickListener(v -> {
                 if (!current(bound)) return;
                 coach.deselect(id);
+                keepDrafts();
                 if (coach.preview) refresh();
                 else render();
             });
@@ -515,6 +568,7 @@ public final class CoachActivity extends Activity {
     }
 
     private void showCopy() {
+        keepDrafts();
         render();
         notice("Editing a copy. Saving creates a new workout.");
     }
@@ -569,6 +623,7 @@ public final class CoachActivity extends Activity {
             showCopy();
         } else {
             render();
+            keepDrafts();
             int added = coach.selected.size() - before;
             notice(added == 0 ? "All exercises are already in your draft." : "Added " + exerciseCount(added) + ".");
         }
@@ -627,6 +682,13 @@ public final class CoachActivity extends Activity {
         input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(Workout.MAX_NAME)});
         input.setText(coach.name);
         input.setSelection(input.length());
+        input.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence t,int start,int count,int after) {}
+            @Override public void onTextChanged(CharSequence t,int start,int before,int count) {}
+            @Override public void afterTextChanged(android.text.Editable t) {
+                if (coach.naming) keepDrafts();
+            }
+        });
         fields.addView(input, ui.fill());
         dialog = new AlertDialog.Builder(this).setTitle("Name your workout").setView(fields)
                 .setNegativeButton("Cancel", (d, which) -> cancelNaming())
@@ -643,12 +705,14 @@ public final class CoachActivity extends Activity {
     private void cancelNaming() {
         coach.name = input.getText().toString();
         coach.cancelNaming();
+        keepDrafts();
     }
 
     private void confirmSave() {
         coach.name = input.getText().toString();
         switch (coach.save()) {
             case SAVED:
+                keepDrafts();
                 dialog.dismiss();
                 render();
                 break;
@@ -660,7 +724,7 @@ public final class CoachActivity extends Activity {
                         : "Couldn’t save on this device. Check free space and try again.");
                 break;
             case EMPTY:
-                input.setError("Select at least one available exercise");
+                input.setError("Deselect unavailable exercises before saving a copy. Your draft is unchanged.");
         }
     }
 
@@ -725,15 +789,28 @@ public final class CoachActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, android.content.Intent data) {
         super.onActivityResult(request, result, data);
-        updater.result(request, result);
+        if (!artwork.result(request, result, data)) updater.result(request, result);
+    }
+
+    private void keepDrafts() {
+        if (protectDrafts) return;
+        try { drafts.save(coach, coach.naming ? input.getText().toString() : coach.name); }
+        catch (IOException | SecurityException failed) { notice("Draft not backed up. Check device storage."); }
     }
 
     @Override protected void onPause() {
+        keepDrafts();
         drag.cancel();
         super.onPause();
     }
 
+    @Override protected void onStart() {
+        super.onStart();
+        artwork.resume();
+    }
+
     @Override protected void onStop() {
+        artwork.stop();
         updater.stop();
         super.onStop();
     }
@@ -741,6 +818,7 @@ public final class CoachActivity extends Activity {
     @Override protected void onDestroy() {
         coach.cancelDelete();
         if (coach.pendingPreview() != null) coach.pendingPreview().cancel();
+        artwork.close();
         updater.close();
         if (dialog != null) dialog.dismiss();
         illustrations.close();
