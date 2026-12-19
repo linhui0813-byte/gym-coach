@@ -451,6 +451,23 @@ public final class CoachTest {
         check(c.rows().equals(order), "editing copy leaves original unchanged");
     }
 
+    private static void protectFilteredDraft(Path file) throws Exception {
+        new WorkoutStore(file).write(Collections.singletonList(new Workout("Incoming", Arrays.asList(A, C))));
+        byte[] before = Files.readAllBytes(file);
+        Coach c = equipped(file);
+        c.filter(CHEST);
+        c.toggle(B);
+        c.filter(BACK);
+        c.toggle(A);
+        c.filter(Coach.Equipment.CABLE);
+        check(c.rows().equals(Collections.singletonList(C)), "both selections are hidden");
+        c.show(WORKOUTS);
+        c.copyToPreview(new SavedRows(c).at(0));
+        check(c.tab == WORKOUTS && !c.preview && c.selected.equals(Arrays.asList(B, A)) && c.name.isEmpty(),
+                "Back to preview overwrote a filtered Library selection before any choice");
+        check(Arrays.equals(before, Files.readAllBytes(file)), "request must not save");
+    }
+
     interface Case { void run(Path file) throws Exception; }
 
     public static void main(String[] args) throws Exception {
@@ -458,7 +475,8 @@ public final class CoachTest {
                 CoachTest::writeFailure, CoachTest::corrupt, CoachTest::regions, CoachTest::filteredDraft,
                 CoachTest::namingGuards, CoachTest::preview, CoachTest::moves, CoachTest::restoreAndSave,
                 CoachTest::emptySnapshot, CoachTest::expandInline, CoachTest::previewRequired,
-                CoachTest::equipmentFilters, CoachTest::equipmentLabels, CoachTest::equipmentPreview};
+                CoachTest::equipmentFilters, CoachTest::equipmentLabels, CoachTest::equipmentPreview,
+                CoachTest::protectFilteredDraft};
         int failed = 0;
         for (int i = 0; i < cases.length; i++) {
             try {

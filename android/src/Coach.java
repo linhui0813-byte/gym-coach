@@ -12,11 +12,12 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.function.Function;
 
-/** Navigation, saved snapshot and independent Library draft. */
+/** Navigation, saved snapshot and session drafts. */
 final class Coach {
     enum Tab { LIBRARY_TAB, WORKOUTS }
     enum Result { EMPTY, NAME_REQUIRED, STORAGE_ERROR, SAVED }
-    enum Change { APPLIED, IGNORED, STALE, UNAVAILABLE, STORAGE_ERROR }
+    enum Change { APPLIED, NEEDS_CHOICE, IGNORED, STALE, UNAVAILABLE, STORAGE_ERROR }
+    enum PreviewChoice { COPY, COMBINE }
     enum Region {
         ALL, BACK, CHEST, SHOULDERS, ARMS, LEGS, CORE, GLUTES;
         final String key = name().toLowerCase(Locale.ROOT);
@@ -70,6 +71,8 @@ final class Coach {
     List<Workout> workouts = Collections.emptyList();
     Workout opened;
     private SavedRows.Row pendingDelete;
+    private PreviewRequest pendingPreview;
+    private Workout aside;
     String name = "";
     boolean preview, naming, unreadable;
 
@@ -123,6 +126,7 @@ final class Coach {
 
     void show(Tab destination) {
         cancelDelete();
+        pendingPreview = null;
         tab = destination;
         opened = null;
         preview = false;
@@ -137,19 +141,35 @@ final class Coach {
     }
 
     void restoreDraft(String key, String equipmentKey, List<String> ids, String name, boolean preview) {
+        pendingPreview = null;
         region = Region.fromKey(key);
         equipment = Equipment.ALL;
         for (Equipment option : equipmentOptions()) {
             if (option.name().equals(equipmentKey)) equipment = option;
         }
+        List<String> restored = restoredIds(ids);
         draft.clear();
-        if (ids != null) {
-            for (String id : ids) {
-                if (library.get(Region.ALL).contains(id) && !draft.contains(id)) draft.add(id);
-            }
-        }
+        draft.addAll(restored);
         this.name = name;
         this.preview = preview && canUseSelection();
+    }
+
+    private List<String> restoredIds(List<String> ids) {
+        List<String> restored = new ArrayList<>();
+        if (ids != null) {
+            for (String id : ids) {
+                if (library.get(Region.ALL).contains(id) && !restored.contains(id)) restored.add(id);
+            }
+        }
+        return restored;
+    }
+
+    Workout aside() { return aside; }
+
+    void restoreAside(List<String> ids, String name) {
+        pendingPreview = null;
+        List<String> restored = restoredIds(ids);
+        aside = restored.isEmpty() ? null : new Workout(name, restored);
     }
 
     void openPreview() {
@@ -157,6 +177,10 @@ final class Coach {
     }
 
     boolean back() {
+        if (pendingPreview != null) {
+            pendingPreview.cancel();
+            return true;
+        }
         if (pendingDelete != null) {
             cancelDelete();
             return true;
@@ -167,14 +191,16 @@ final class Coach {
         return true;
     }
 
+    private boolean deciding() { return pendingDelete != null || pendingPreview != null; }
+
     void open(int index) {
-        if (tab != Tab.WORKOUTS || unreadable || pendingDelete != null || index < 0 || index >= workouts.size()) return;
+        if (tab != Tab.WORKOUTS || unreadable || deciding() || index < 0 || index >= workouts.size()) return;
         Workout target = workouts.get(index);
         opened = opened == target ? null : target;
     }
 
     Change moveSaved(SavedRows.Row row, int to) {
-        if (!row.current(this) || pendingDelete != null || to < 0 || to >= row.count() || to == row.index()) {
+        if (!row.current(this) || deciding() || to < 0 || to >= row.count() || to == row.index()) {
             return Change.IGNORED;
         }
         List<Workout> next = new ArrayList<>(workouts);
@@ -191,7 +217,7 @@ final class Coach {
     }
 
     boolean requestDelete(SavedRows.Row row) {
-        if (!row.current(this) || !row.isHeader() || pendingDelete != null) return false;
+        if (!row.current(this) || !row.isHeader() || deciding()) return false;
         pendingDelete = row;
         return true;
     }
@@ -206,18 +232,69 @@ final class Coach {
         return commit(next, opened == row.workout ? null : opened);
     }
 
-    Change copyToPreview(SavedRows.Row row) {
-        if (!row.current(this) || !row.isHeader() || pendingDelete != null) return Change.IGNORED;
+    private Change checkPreview(SavedRows.Row row) {
+        if (!row.current(this) || !row.isHeader() || deciding() || naming) return Change.IGNORED;
         Change check = checkSnapshot();
         if (check != Change.APPLIED) return check;
-        Workout source = row.workout;
-        if (!library.get(Region.ALL).containsAll(source.ids)) return Change.UNAVAILABLE;
+        return library.get(Region.ALL).containsAll(row.workout.ids) ? Change.APPLIED : Change.UNAVAILABLE;
+    }
+
+    Change copyToPreview(SavedRows.Row row) {
+        Change check = checkPreview(row);
+        if (check != Change.APPLIED) return check;
+        if (!draft.isEmpty()) {
+            pendingPreview = new PreviewRequest(row);
+            return Change.NEEDS_CHOICE;
+        }
+        edit(row.workout);
+        return Change.APPLIED;
+    }
+
+    PreviewRequest pendingPreview() { return pendingPreview; }
+
+    // Each dialog owns a distinct decision, even when reopened on the same bound row.
+    final class PreviewRequest {
+        final SavedRows.Row row;
+
+        private PreviewRequest(SavedRows.Row row) { this.row = row; }
+
+        void cancel() {
+            if (pendingPreview == this) pendingPreview = null;
+        }
+
+        Change choose(PreviewChoice choice) {
+            if (pendingPreview != this || choice == null) return Change.IGNORED;
+            if (choice == PreviewChoice.COPY && aside != null) return Change.IGNORED;
+            cancel();
+            Change check = checkPreview(row);
+            if (check != Change.APPLIED) return check;
+            if (choice == PreviewChoice.COPY) {
+                aside = new Workout(name, draft);
+                edit(row.workout);
+            } else {
+                Set<String> seen = new HashSet<>(draft);
+                for (String id : row.workout.ids) if (seen.add(id)) draft.add(id);
+                show(Tab.LIBRARY_TAB);
+                openPreview();
+            }
+            return Change.APPLIED;
+        }
+    }
+
+    boolean returnToDraft() {
+        if (aside == null || naming || deciding()) return false;
+        Workout previous = aside;
+        aside = draft.isEmpty() ? null : new Workout(name, draft);
+        edit(previous);
+        return true;
+    }
+
+    private void edit(Workout source) {
         draft.clear();
         draft.addAll(source.ids);
         name = source.name;
         show(Tab.LIBRARY_TAB);
         openPreview();
-        return Change.APPLIED;
     }
 
     private Change checkSnapshot() {

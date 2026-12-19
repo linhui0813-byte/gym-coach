@@ -10,7 +10,7 @@ node_modules/.bin/vitest run --config android/vitest.config.mjs
 sh android/test/pair.sh
 ```
 
-The JVM checks use temporary workout files. They cover Library navigation, combined filters, ordered selections across empty results, Preview-only saving, both saved orders, copying, deletion, stale actions and failed writes. They also exercise the drop calculation with clipped rows and a 1,000-movement workout. Actual touch dispatch, scrolling and accessibility need the phone checks below. The catalog check compares every Android region and ordered result with the web library. It also checks the equipment categories against the exported descriptions and verifies that every entry is covered. Categories can overlap, so a dumbbell and bench exercise appears under both filters. Entries without a recognized primary group belong only to All.
+The JVM checks use temporary workout files. They cover Library navigation, combined filters, ordered selections across empty results, Preview-only saving, both saved orders, deletion, stale actions and failed writes. They also check copy and combine decisions, draft swaps across recreation, source preservation, and the drop calculation with clipped rows and a 1,000-movement workout. Actual touch dispatch, scrolling and accessibility need the phone checks below. The catalog check compares every Android region and ordered result with the web library. It also checks the equipment categories against the exported descriptions and verifies that every entry is covered. Categories can overlap, so a dumbbell and bench exercise appears under both filters. Entries without a recognized primary group belong only to All.
 
 The pair test creates disposable RSA keys, builds two release APKs, checks their packaged contents and signed metadata, tests rejection cases and removes its scratch directory. Never distribute those builds or keys. Redirect tests use simulated HTTPS responses.
 
@@ -34,7 +34,7 @@ Neither command publishes. For a separately authorized public GitHub Release in 
 
 ## Phone verification
 
-Use a narrow phone (320–360 dp) offline with a disposable workout. Repeat with enlarged text and TalkBack.
+Use a narrow phone (320–360 dp) offline with a disposable workout. Start with no draft set aside. Repeat with enlarged text and TalkBack.
 
 1. Launch into Exercises Library on All. At normal text size, look for about four to six compact rows. Check long names for wrapping. With no selection, the list should extend to the bottom. Open ⋮ and dismiss it without checking. Reopen it and choose Check for Updates to verify the user-initiated offline response.
 2. Scroll partway down. Tap a thumbnail and then the name on separate visits. Check the large illustration, original equipment description and highlighted muscles. Back should return to the same row and offset without selecting anything. Check that TalkBack distinguishes details from the named checkbox. Tap + and verify a green check and checked state. Scroll away and back and check for recycled marks or thumbnails.
@@ -52,8 +52,18 @@ Use disposable workouts offline. Start with an empty list, then save three worko
 2. Drag a header onto another header in both directions, including across the long expanded workout. The destination header should be outlined. Check that the expanded workout stays together and open. Drag its first movement to the last and back, holding near the edge to scroll. Check the insertion line, numbering, sibling order and other workouts. Relaunch and check both saved orders.
 3. Swipe outside a grip to scroll. At both levels try a short tap, a drop on the wrong type of row, a release outside the list and an interrupted drag. Rotate or background the app while scrolling at the edge. Check for unchanged order and no lingering marker or scrolling. Start a fresh drag.
 4. With TalkBack, check that names and positions distinguish the two workouts. Use Move up and Move down at both levels. Check the disabled end controls, spoken results and new positions. Rotate with one workout open, then use Android Back to collapse it.
-5. Reorder a saved workout’s exercises. Try Back to preview from both collapsed and expanded headers. It replaces the Library draft. Check the order and the prefilled name in Save workout. Edit the copy, cancel naming, and try Close and Android Back on separate visits. Check that the original stays unchanged. Save the edited copy and check that it appears first as a separate workout.
-6. Tap Delete on the second namesake. Check its name and position. Try Cancel, Android Back and rotation separately. Confirm only on a fresh prompt, check the surviving namesake and relaunch. Delete through the last workout, relaunch, check the initial empty message, then save again.
+5. Tap Delete on the second namesake. Check its name and position. Try Cancel, Android Back and rotation separately. Confirm only on a fresh prompt, check the surviving namesake and relaunch. Delete through the last workout, relaunch, check the initial empty message, then save again.
+
+### Back to preview
+
+Use a disposable saved workout with four distinct exercises in order A, C, B, D. Repeat with a long name, large text and TalkBack at 320–360 dp. Both drafts last for the session. Only Save workout in Preview creates a saved record.
+
+1. With no selection, tap Back to preview after reordering the saved exercises. Check that Preview opens directly in saved order. Check the prefilled name, cancel naming, edit the copy and press Android Back. Verify the saved workout is unchanged. Clear the selection.
+2. Select B then A in the Library. Hide both with filters and go straight to My Workouts without visiting Preview. Try Back to preview on collapsed and expanded headers. Check the incoming name, counts of two and four, and all three explanations. Scroll through the dialog and check wrapping, spoken order and tap targets.
+3. Try Cancel, outside tap, Android Back and rotation on separate prompts. Check the expanded row, selection order, filters and saved list after each. No choice should be applied. In Preview, enter a draft name and cancel naming.
+4. Choose Open a copy. Reorder and deselect exercises, edit the copy’s name and cancel naming. Try Close and Back on separate visits. Rotate, then tap Return to draft. Verify B, A and the draft name. Tap again to recover the edited copy in order. Check that neither action added or edited a saved workout.
+5. With both drafts present, try another open. Check that Open a copy is disabled and explains how to make room. Try Cancel, then Combine. Check that the other draft still returns intact. Switch back and save the copy explicitly. Check for one new workout and a visible Return to draft in My Workouts. Repeat by deselecting the last exercise instead of saving and check for Return to draft in the Library.
+6. With B, A active, combine the saved workout. Check B, A, C, D and the current draft name. Combine again and check the unchanged order and count. Check that Back returns to the same filters and the saved source still contains A, C, B, D.
 
 ## Update verification
 

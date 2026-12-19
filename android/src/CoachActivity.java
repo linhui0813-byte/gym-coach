@@ -49,7 +49,7 @@ public final class CoachActivity extends Activity {
     private Illustrations illustrations;
     private Map<String, Exercise> exercises;
     private Coach coach;
-    private Button libraryTab, workoutsTab, preview, save, back;
+    private Button libraryTab, workoutsTab, preview, save, back, returnDraft;
     private TextView heading, reorderHint, empty, count;
     private Button equipment, clear;
     private LinearLayout regionStrip;
@@ -80,6 +80,7 @@ public final class CoachActivity extends Activity {
             coach.restoreDraft(state.getString("region"), state.getString("equipment"),
                     state.getStringArrayList("selection"),
                     state.getString("name", ""), state.getBoolean("preview"));
+            coach.restoreAside(state.getStringArrayList("aside"), state.getString("asideName", ""));
             libraryPosition = state.getInt("position");
             libraryOffset = state.getInt("offset");
             if (state.getBoolean("workouts")) {
@@ -224,6 +225,17 @@ public final class CoachActivity extends Activity {
         count = ui.text("", 16, INK, true);
         count.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
         footer.addView(count, ui.share());
+        returnDraft = WorkoutCard.action(ui, "Return to draft");
+        returnDraft.setOnClickListener(v -> {
+            if (drag.active()) return;
+            rememberPosition();
+            if (!coach.returnToDraft()) return;
+            render();
+            notice(coach.aside() == null ? "Draft restored." : "Draft restored. Your other draft is set aside.");
+        });
+        LinearLayout.LayoutParams slot = new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1.75f);
+        slot.setMarginEnd(ui.dp(6));
+        footer.addView(returnDraft, slot);
         preview = ui.button("Preview workout →", v -> {
             if (!coach.browsing() || !coach.canUseSelection()) return;
             rememberPosition();
@@ -344,11 +356,9 @@ public final class CoachActivity extends Activity {
         back.setVisibility(coach.preview ? VISIBLE : GONE);
         reorderHint.setVisibility(GONE);
         reorderHint.setPadding(coach.preview ? ui.dp(12) : 0, 0, 0, 0);
-        reorderHint.setText(MOVE_HINT);
         showFilters(coach.browsing() && coach.available());
         list.setDividerHeight(ui.dp(coach.browsing() ? 6 : 12));
-        if (library) refreshSelection();
-        else footer.setVisibility(GONE);
+        refreshSelection();
         heading.setPadding(coach.preview ? ui.dp(12) : 0, ui.dp(3), 0, ui.dp(3));
         if (coach.preview) {
             list.setAdapter(new Preview());
@@ -374,10 +384,7 @@ public final class CoachActivity extends Activity {
                     : "No workouts yet\n\nSelect exercises in the library, then preview and save your workout.");
             if (!coach.unreadable && !coach.workouts.isEmpty()) {
                 boolean movable = coach.workouts.size() > 1 || coach.opened != null && coach.opened.ids.size() > 1;
-                boolean draft = !coach.selected.isEmpty() || !coach.name.isEmpty();
-                if (draft) reorderHint.setText((movable ? MOVE_HINT + "\n" : "")
-                        + "Back to preview replaces your Library draft.");
-                reorderHint.setVisibility(movable || draft ? VISIBLE : GONE);
+                reorderHint.setVisibility(movable ? VISIBLE : GONE);
             }
             list.setAdapter(new Workouts());
         }
@@ -385,8 +392,18 @@ public final class CoachActivity extends Activity {
 
     private void refreshSelection() {
         int n = coach.selected.size();
-        footer.setVisibility(coach.canUseSelection() ? VISIBLE : GONE);
-        preview.setVisibility(coach.browsing() ? VISIBLE : GONE);
+        Workout aside = coach.aside();
+        footer.setVisibility(coach.canUseSelection() || aside != null ? VISIBLE : GONE);
+        returnDraft.setVisibility(aside == null ? GONE : VISIBLE);
+        if (aside != null) {
+            returnDraft.setContentDescription("Return to draft, " + exerciseCount(aside.ids.size())
+                    + (n == 0 ? "" : ". Switch drafts and keep your edits."));
+        }
+        count.setVisibility(aside == null ? VISIBLE : GONE);
+        preview.setVisibility(coach.browsing() && n > 0 ? VISIBLE : GONE);
+        preview.setText(aside == null ? "Preview workout →" : "Preview (" + n + ") →");
+        preview.setAccessibilityLiveRegion(aside == null
+                ? ACCESSIBILITY_LIVE_REGION_NONE : ACCESSIBILITY_LIVE_REGION_POLITE);
         save.setVisibility(coach.preview ? VISIBLE : GONE);
         count.setText(n + " selected");
         if (coach.preview) {
@@ -504,9 +521,10 @@ public final class CoachActivity extends Activity {
                     list.setSelectionFromTop(row.workoutIndex, 0);
                 });
                 card.preview.setOnClickListener(v -> {
-                    if (!current() || !applied(coach.copyToPreview(row))) return;
-                    render();
-                    notice("Editing a copy. Saving creates a new workout.");
+                    if (!current()) return;
+                    Coach.Change result = coach.copyToPreview(row);
+                    if (result == Coach.Change.NEEDS_CHOICE) askPreview(coach.pendingPreview());
+                    else if (applied(result)) showCopy();
                 });
                 card.delete.setOnClickListener(v -> { if (current()) askDelete(row); });
                 bindReorder(card, row, label);
@@ -538,6 +556,66 @@ public final class CoachActivity extends Activity {
             list.setSelectionFromTop(position, 0);
             String what = row.isHeader() ? row.workout.name : "Exercise";
             list.announceForAccessibility(what + " moved to position " + (to + 1) + " of " + row.count());
+        }
+    }
+
+    private void showCopy() {
+        render();
+        notice("Editing a copy. Saving creates a new workout.");
+    }
+
+    private void askPreview(Coach.PreviewRequest request) {
+        Workout incoming = request.row.workout;
+        LinearLayout options = ui.box(VERTICAL, 20, 16);
+        TextView title = ui.text("Back to preview", 20, INK, true);
+        if (Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
+        options.addView(title, ui.fill());
+        options.addView(ui.text("Your draft has " + exerciseCount(coach.selected.size()) + ".\n“"
+                + incoming.name + "” has " + exerciseCount(incoming.ids.size())
+                + ".\nSaved workouts stay unchanged.", 16, INK, false), ui.fill());
+
+        // Keep the explanations and all three actions reachable at large font sizes.
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(options, MATCH_PARENT, WRAP_CONTENT);
+        AlertDialog prompt = new AlertDialog.Builder(this).setView(scroll)
+                .setOnDismissListener(d -> request.cancel()).create();
+        boolean full = coach.aside() != null;
+        Button copy = previewOption(options, "Open a copy", full
+                ? "You have two drafts. To make room, save one in Preview or deselect all its exercises."
+                : "Set your draft aside and edit a copy. Tap Return to draft to switch back without losing edits.",
+                v -> choosePreview(prompt, request, Coach.PreviewChoice.COPY));
+        copy.setEnabled(!full);
+        if (full) copy.setTextColor(MUTED);
+        previewOption(options, "Combine",
+                "Keep your draft’s name and order. Add missing exercises at the end in saved order.",
+                v -> choosePreview(prompt, request, Coach.PreviewChoice.COMBINE));
+        previewOption(options, "Cancel", "Stay here without changes.", v -> prompt.cancel());
+        dialog = prompt;
+        prompt.show();
+    }
+
+    private Button previewOption(LinearLayout options, String label, String help, OnClickListener action) {
+        TextView description = ui.text(help, 15, MUTED, false);
+        description.setPadding(0, ui.dp(16), 0, ui.dp(6));
+        options.addView(description, ui.fill());
+        Button button = WorkoutCard.action(ui, label);
+        button.setOnClickListener(action);
+        options.addView(button, ui.fill());
+        return button;
+    }
+
+    private void choosePreview(AlertDialog prompt, Coach.PreviewRequest request, Coach.PreviewChoice choice) {
+        if (!prompt.isShowing()) return;
+        int before = coach.selected.size();
+        Coach.Change result = request.choose(choice);
+        prompt.dismiss();
+        if (!applied(result)) return;
+        if (choice == Coach.PreviewChoice.COPY) {
+            showCopy();
+        } else {
+            render();
+            int added = coach.selected.size() - before;
+            notice(added == 0 ? "All exercises are already in your draft." : "Added " + exerciseCount(added) + ".");
         }
     }
 
@@ -670,6 +748,11 @@ public final class CoachActivity extends Activity {
             state.putInt("listOffset", list.getChildAt(0).getTop() - list.getPaddingTop());
         }
         state.putStringArrayList("selection", new ArrayList<>(coach.selected));
+        Workout aside = coach.aside();
+        if (aside != null) {
+            state.putStringArrayList("aside", new ArrayList<>(aside.ids));
+            state.putString("asideName", aside.name);
+        }
         state.putBoolean("workouts", coach.tab == WORKOUTS);
         state.putInt("opened", coach.workouts.indexOf(coach.opened));
         if (coach.opened != null) {
@@ -703,6 +786,7 @@ public final class CoachActivity extends Activity {
 
     @Override protected void onDestroy() {
         coach.cancelDelete();
+        if (coach.pendingPreview() != null) coach.pendingPreview().cancel();
         updater.close();
         if (dialog != null) dialog.dismiss();
         illustrations.close();

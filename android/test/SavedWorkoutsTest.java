@@ -9,6 +9,7 @@ import java.util.Collections;
 import java.util.List;
 
 import static io.github.linhui0813byte.gymcoach.Coach.Change.*;
+import static io.github.linhui0813byte.gymcoach.Coach.PreviewChoice.*;
 import static io.github.linhui0813byte.gymcoach.Coach.Tab.*;
 
 public final class SavedWorkoutsTest {
@@ -148,13 +149,30 @@ public final class SavedWorkoutsTest {
         saved(file, longWorkout, THIRD, FIRST);
     }
 
+    private static Coach.PreviewRequest request(Coach c, int index) {
+        SavedRows rows = new SavedRows(c);
+        check(c.copyToPreview(rows.at(rows.header(index))) == NEEDS_CHOICE && c.tab == WORKOUTS && !c.preview,
+                "nonempty draft needs a choice before opening Preview");
+        return c.pendingPreview();
+    }
+
+    private static Coach recreate(Path file, Coach original) {
+        Coach restored = new Coach(FIRST.ids, id -> "back", new WorkoutStore(file));
+        restored.restoreDraft(original.region.key, original.equipment.name(), original.selected,
+                original.name, original.preview);
+        Workout aside = original.aside();
+        if (aside != null) restored.restoreAside(aside.ids, aside.name);
+        if (original.tab == WORKOUTS) restored.show(WORKOUTS);
+        return restored;
+    }
+
     private static void copy(Path file) throws Exception {
         Coach c = start(file, FIRST, SECOND);
         c.open(1);
         drag(c, new SavedRows(c).at(4)).drop(3);
         Workout reordered = workout("Legs", "b", "a", "c");
         c.back();
-        check(c.copyToPreview(new SavedRows(c).at(1)) == APPLIED && c.tab == LIBRARY_TAB && c.preview
+        check(request(c, 1).choose(COPY) == APPLIED && c.tab == LIBRARY_TAB && c.preview
                 && c.name.equals("Legs") && c.rows().equals(reordered.ids), "copy current order from collapsed header");
         c.deselect("b");
         c.move("c", 0);
@@ -163,17 +181,147 @@ public final class SavedWorkoutsTest {
         c.cancelNaming();
         check(c.back() && c.browsing() && c.region == Coach.Region.ARMS, "close returns to previous filter");
         saved(file, FIRST, reordered);
-        Coach restored = new Coach(FIRST.ids, id -> "back", new WorkoutStore(file));
-        restored.restoreDraft(c.region.key, c.selected, c.name, c.preview);
+        Coach restored = recreate(file, c);
         restored.openPreview();
         restored.beginNaming();
         Path blocked = Files.createDirectory(file.resolveSibling(file.getFileName() + ".new"));
         check(restored.save() == Coach.Result.STORAGE_ERROR && restored.preview && restored.naming
                 && restored.name.equals("Copy") && restored.rows().equals(Arrays.asList("c", "a")), "retryable draft");
+        check(!restored.returnToDraft() && restored.aside().ids.equals(THIRD.ids)
+                && restored.aside().name.equals("Unfinished"), "failed save protects both drafts during naming");
         saved(file, FIRST, reordered);
         Files.delete(blocked);
         check(restored.save() == Coach.Result.SAVED, "save independent copy");
         saved(file, workout("Copy", "c", "a"), FIRST, reordered);
+        restored = recreate(file, restored);
+        check(restored.tab == WORKOUTS && restored.returnToDraft() && restored.preview && restored.aside() == null
+                && restored.name.equals("Unfinished") && restored.rows().equals(THIRD.ids), "return after saving");
+        saved(file, workout("Copy", "c", "a"), FIRST, reordered);
+    }
+
+    private static void cancelPreview(Path file) throws Exception {
+        Coach c = start(file, FIRST, SECOND);
+        c.open(0);
+        SavedRows rows = new SavedRows(c);
+        SavedRows.Row target = rows.at(rows.header(1));
+        check(c.copyToPreview(rows.at(1)) == IGNORED, "an exercise row cannot request a copy");
+        check(c.copyToPreview(target) == NEEDS_CHOICE, "prompt on a collapsed sibling");
+        Coach.PreviewRequest cancelled = c.pendingPreview();
+        check(!c.requestDelete(target) && c.moveSaved(target, 0) == IGNORED
+                && c.copyToPreview(rows.at(0)) == IGNORED, "ignore competing actions behind prompt");
+        cancelled.cancel();
+        check(c.copyToPreview(target) == NEEDS_CHOICE, "same row can prompt again");
+        Coach.PreviewRequest next = c.pendingPreview();
+        cancelled.cancel();
+        check(cancelled.choose(COPY) == IGNORED && c.back() && next.choose(COMBINE) == IGNORED,
+                "late dismiss and clicks cannot resolve a new prompt, Back cancels it");
+        check(c.opened == c.workouts.get(0) && c.selected.equals(THIRD.ids) && c.name.equals("Unfinished")
+                && c.aside() == null && c.tab == WORKOUTS, "keep expansion, tab and selection");
+        Coach.PreviewRequest pending = request(c, 0);
+        Coach restored = recreate(file, c);
+        check(restored.pendingPreview() == null && restored.tab == WORKOUTS && restored.aside() == null
+                && restored.selected.equals(THIRD.ids) && restored.name.equals("Unfinished"), "rotate during prompt");
+        c.show(LIBRARY_TAB);
+        c.show(WORKOUTS);
+        check(pending.choose(COPY) == IGNORED && c.selected.equals(THIRD.ids), "navigation expires decision");
+        saved(file, FIRST, SECOND);
+    }
+
+    private static void swapDrafts(Path file) throws Exception {
+        Coach c = start(file, FIRST, SECOND, THIRD);
+        byte[] before = Files.readAllBytes(file);
+        c.show(LIBRARY_TAB);
+        c.filter(Coach.Region.BACK);
+        c.toggle("a");
+        c.name = "  My draft  ";
+        c.show(WORKOUTS);
+        c.open(1);
+        Coach.PreviewRequest copy = request(c, 1);
+        check(copy.choose(COPY) == APPLIED && c.rows().equals(SECOND.ids) && copy.choose(COPY) == IGNORED,
+                "copy an expanded namesake once");
+        c.deselect("c");
+        c.move("a", 0);
+        c.beginNaming();
+        c.name = "Edited";
+        c.cancelNaming();
+        check(c.back() && c.browsing() && c.save() == Coach.Result.EMPTY, "Back keeps edits without saving");
+        c = recreate(file, c);
+        for (int i = 0; i < 2; i++) {
+            check(c.returnToDraft() && c.preview && c.rows().equals(Arrays.asList("c", "a"))
+                    && c.name.equals("  My draft  "), "return restores original order and exact name");
+            c = recreate(file, c);
+            check(c.preview && c.returnToDraft() && c.rows().equals(Arrays.asList("a", "b"))
+                    && c.name.equals("Edited"), "swap preserves the edited copy across rotation");
+        }
+        c.show(WORKOUTS);
+        Coach.PreviewRequest full = request(c, 2);
+        check(full.choose(COPY) == IGNORED && c.selected.equals(Arrays.asList("a", "b"))
+                && c.name.equals("Edited"), "no third draft replaces either slot");
+        check(full.choose(COMBINE) == APPLIED && c.rows().equals(FIRST.ids)
+                && c.name.equals("Edited"), "combine remains available with both slots occupied");
+        for (String id : FIRST.ids) c.deselect(id);
+        check(c.browsing() && c.selected.isEmpty(), "clearing a copy exits Preview");
+        c.show(WORKOUTS);
+        check(c.copyToPreview(new SavedRows(c).at(0)) == APPLIED && c.rows().equals(FIRST.ids)
+                && c.name.equals(FIRST.name), "empty selection opens directly even with one draft aside");
+        c.back();
+        for (String id : FIRST.ids) c.toggle(id);
+        check(c.returnToDraft() && c.aside() == null && c.name.equals("  My draft  ")
+                && c.rows().equals(Arrays.asList("c", "a")), "return after clearing via Library");
+        check(!c.returnToDraft() && Arrays.equals(before, Files.readAllBytes(file)), "no automatic saves");
+        check(new Coach(FIRST.ids, id -> "back", new WorkoutStore(file)).aside() == null, "session only");
+    }
+
+    private static void combine(Path file) throws Exception {
+        Workout incoming = workout("Incoming", "a", "c", "b", "d");
+        new WorkoutStore(file).write(Collections.singletonList(incoming));
+        byte[] before = Files.readAllBytes(file);
+        for (String first : incoming.ids) for (String second : incoming.ids) {
+            if (first.equals(second)) continue;
+            Coach c = new Coach(Arrays.asList("a", "b", "c", "d"), id -> "back",
+                    id -> id.equals("d") ? "Cable" : "Dumbbells", new WorkoutStore(file));
+            c.toggle(first);
+            c.toggle(second);
+            c.filter(Coach.Region.CHEST);
+            c.filter(Coach.Equipment.CABLE);
+            c.name = "Current";
+            List<String> expected = new ArrayList<>(incoming.ids);
+            expected.remove(first);
+            expected.remove(second);
+            expected.add(0, second);
+            expected.add(0, first);
+            for (int pass = 0; pass < 2; pass++) {
+                c.show(WORKOUTS);
+                check(request(c, 0).choose(COMBINE) == APPLIED && c.preview && c.rows().equals(expected)
+                        && c.name.equals("Current") && c.aside() == null, "append missing IDs once in source order");
+                check(c.back() && c.rows().isEmpty() && c.region == Coach.Region.CHEST
+                        && c.equipment == Coach.Equipment.CABLE, "preserve both filters on Back");
+            }
+        }
+        check(Arrays.equals(before, Files.readAllBytes(file)), "partial and full overlap never touch storage");
+    }
+
+    private static void failedDecision(Path file) throws Exception {
+        Workout missing = workout("Unavailable", "gone");
+        for (Coach.PreviewChoice choice : Coach.PreviewChoice.values()) {
+            Coach c = start(file, FIRST, SECOND, missing);
+            Coach.PreviewRequest stale = request(c, 0);
+            new WorkoutStore(file).write(Arrays.asList(SECOND, FIRST, missing));
+            check(stale.choose(choice) == STALE && stale.choose(choice) == IGNORED && c.aside() == null
+                    && c.selected.equals(THIRD.ids) && c.name.equals("Unfinished"), "recheck same-name row on choice");
+            saved(file, SECOND, FIRST, missing);
+            c.show(WORKOUTS);
+            check(request(c, 0).choose(COPY) == APPLIED, "fresh copy");
+            c.show(WORKOUTS);
+            check(c.copyToPreview(new SavedRows(c).at(2)) == UNAVAILABLE, "reject unavailable IDs with both drafts");
+            Coach.PreviewRequest read = request(c, 1);
+            Files.write(file, new byte[]{9});
+            check(read.choose(COMBINE) == STORAGE_ERROR && c.unreadable && Files.size(file) == 1,
+                    "failed decision leaves unreadable store alone");
+            check(c.tab == WORKOUTS && c.selected.equals(SECOND.ids) && c.name.equals("Legs")
+                    && c.returnToDraft() && c.rows().equals(THIRD.ids) && c.name.equals("Unfinished"),
+                    "both drafts survive unavailable and failed reads");
+        }
     }
 
     private static void deletion(Path file) throws Exception {
@@ -265,9 +413,13 @@ public final class SavedWorkoutsTest {
         orders(dir.resolve("orders"));
         longList(dir.resolve("long"));
         copy(dir.resolve("copy"));
+        cancelPreview(dir.resolve("cancel-preview"));
+        swapDrafts(dir.resolve("swap"));
+        combine(dir.resolve("combine"));
+        failedDecision(dir.resolve("failed-decision"));
         deletion(dir.resolve("delete"));
         stale(dir.resolve("stale"));
         failures(dir.resolve("failures"));
-        System.out.println("6 saved workout cases passed");
+        System.out.println("10 saved workout cases passed");
     }
 }
