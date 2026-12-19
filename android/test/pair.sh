@@ -1,10 +1,20 @@
 #!/bin/sh
-# Two builds of the release variant. All inputs and outputs are disposable.
+# Two builds of the release variant. Never use a persistent signer or feed.
 set -eu
 umask 077
 cd "$(dirname "$0")/.."
+: "${TMPDIR:?}"
+keep=
+if [ "$#" -ne 0 ]; then
+    [ "$#" -eq 1 ] && [ "$1" = --keep-test-apk ] || {
+        echo "Usage: sh android/test/pair.sh [--keep-test-apk]" >&2
+        exit 1
+    }
+    keep="${TMPDIR:?}/Gym-Coach-TEST-ONLY-0.0.2.apk"
+fi
 out=$(mktemp -d "${TMPDIR:?}/pair.XXXXXXXX")
 trap 'rm -rf "$out"' EXIT
+export TMPDIR="$out"
 tools="${ANDROID_HOME:?}/build-tools/35.0.0"
 export GC_KEYSTORE="$out/test.p12" GC_STORE_PASS_FILE="$out/password"
 export GC_VERSION_CODE=1
@@ -25,6 +35,7 @@ GC_SIGNER_SHA256=$(shasum -a 256 "$out/test.der" | cut -d' ' -f1)
 export GC_SIGNER_SHA256
 reject env GC_STORE_PASS_FILE= sh build.sh --release "$out/invalid.apk"
 reject env GC_SIGNER_SHA256=$(printf '%064d' 0) sh build.sh --release "$out/invalid.apk"
+grep -Fq 'Wrong signer' "$out/rejected.log"
 reject sh build.sh
 reject sh build.sh --persistent "$out/invalid.apk"
 reject env GC_VERSION_CODE=0 sh build.sh --release "$out/invalid.apk"
@@ -43,8 +54,10 @@ done
 cp "$out/feed/update.txt" "$out/current"
 stage() { sh stage.sh "$1" "$out/notes" "$out/feed"; }
 reject stage "$out/2.apk"
+grep -Fq 'Build must increase' "$out/rejected.log"
 GC_VERSION_CODE=1
 reject stage "$out/1.apk"
+grep -Fq 'Build must increase' "$out/rejected.log"
 GC_VERSION_CODE=3
 reject stage "$out/2.apk"
 cmp "$out/current" "$out/feed/update.txt"
@@ -55,7 +68,13 @@ test_key "$out/other.p12"
     --v4-signing-enabled false --out "$out/other.apk" "$out/2.apk"
 GC_VERSION_CODE=2
 reject sh stage.sh "$out/other.apk" "$out/notes" "$out/new"
+grep -Fxq 'APK signer mismatch' "$out/rejected.log"
 printf 'corrupt' >> "$out/2.apk"
 reject sh stage.sh "$out/2.apk" "$out/notes" "$out/new"
 test ! -e "$out/new/update.txt"
 echo "Verified two TEST builds, signer continuity, staging, rollback and failure cases"
+if [ -n "$keep" ]; then
+    # staged.mjs checked these bytes before the corruption test. Never replace an existing file.
+    node -e 'require("node:fs").linkSync(process.argv[1], process.argv[2])' \
+        "$out/feed/Gym-Coach-0.0.2.apk" "$keep"
+fi
