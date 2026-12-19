@@ -14,7 +14,7 @@ The JVM checks use temporary workout files. They cover Library navigation, regio
 
 The catalog check compares the count and ordered IDs for All and every region with the bundled export and web library, then checks the same results after restoring a draft. Entries without a recognized primary group belong only to All. Equipment descriptions appear in rows and details and never narrow the list.
 
-The pair test creates disposable RSA keys, builds two release APKs, checks their packaged contents and signed metadata, tests rejection cases and removes its scratch directory. Never distribute those builds or keys. Redirect tests use simulated HTTPS responses.
+The pair test creates disposable RSA keys, stages both variants of builds 6, 7 and 8 from a signed build 5 fixture, and removes its scratch directory. It checks both update contracts, including the exact manifest name required by 0.0.5, repeated and decreasing names, damaged history, competing stages, retries and failed verification. Never distribute those builds or keys. Redirect tests use simulated HTTPS responses.
 
 ## Local release preparation
 
@@ -23,16 +23,39 @@ Use a dedicated, backed-up, long-lived RSA signer. Keep the PKCS12 file and pass
 * `GC_KEYSTORE` points to the absolute PKCS12 path. Use alias `gymcoach` and the same password for the store and key.
 * `GC_STORE_PASS_FILE` points to an absolute, protected file containing one password line.
 * `GC_SIGNER_SHA256` is the trusted certificate’s lowercase SHA-256 digest, 64 hex digits without separators.
-* `GC_VERSION_CODE` is a positive integer N greater than every previous release. The version name is `0.0.N`.
 
-Set `OUTPUT`, `NOTES` and `STAGE` to the intended APK path, UTF-8 changes file and persistent local staging directory. Reuse that directory to enforce increasing versions against the previous signed metadata. A fresh directory has no release history.
+Set `NAME_FILE` to a UTF-8 file containing the exact display name and `NOTES` to a UTF-8 changes file. Both must be nonblank and contain no NUL. Spaces, punctuation, Unicode and line breaks are preserved, including any final newline. Omit the final newline if you don’t want it displayed. Both signed feeds must fit the existing 16 KiB limit. Keep labels out of command text and filenames.
+
+Use one protected, backed-up local directory `HISTORY` outside the checkout. For the **first build only**, set `SEED` to a trusted local copy of the signed `update.txt` from android-v0.0.5. Confirm build 5 is still the last release. The history path must be new and its parent must exist.
 
 ```sh
-sh android/build.sh --release "$OUTPUT"
-sh android/stage.sh "$OUTPUT" "$NOTES" "$STAGE"
+sh android/stage.sh "$NAME_FILE" "$NOTES" "$HISTORY" --init-from "$SEED"
 ```
 
-Neither command publishes. For a separately authorized public GitHub Release in `linhui0813-byte/gym-coach`, the tag must be `android-v0.0.N` and the two matching assets must be `Gym-Coach-0.0.N.apk` and `update.txt`. Mark it Latest, never a draft or prerelease. The app checks the latest release only on request and derives the APK URL from the signed version.
+The command verifies the seed against the pinned signer and stages build 6. For **every subsequent build**, reuse the same history.
+
+```sh
+sh android/stage.sh "$NAME_FILE" "$NOTES" "$HISTORY"
+```
+
+Staging selects the next integer automatically, even if the name repeats or goes backwards. The internal builder receives that number from staging. Neither command publishes or installs anything.
+
+### History and recovery
+
+Staging holds an exclusive `.staging` directory lock while it checks the signed `head.txt`, contiguous build directories and their signed feeds, APK bytes, signer, package, flags, build numbers and names. It verifies the new four-file set in private, renames the complete directory to `HISTORY/N` on the same filesystem, then atomically replaces the head with that build’s signed v1 feed. Keep every build intact. Back up the whole history after each success.
+
+If a build fails before the rename, fix the cause and retry the ordinary command, including when the initial seed has already been written. A concurrent attempt fails while the lock exists. If interrupted, first confirm no stage is running. Preserve the directory for investigation. A leftover lock or a mismatch between head and directories blocks further staging. Recover the last complete verified history, accounting for any already staged or distributed build before resuming. Never reinitialize to work around a missing or damaged history. Offline checks cannot detect replacing the entire history with an older consistent backup.
+
+### Release assets
+
+For a separately authorized GitHub Release in `linhui0813-byte/gym-coach`, use tag `android-v0.0.N` and the four files from **one** verified `HISTORY/N` directory. Replace N with the decimal build number. Attach all four before marking the release Latest. Keep it out of prerelease status.
+
+| Client | Latest signed feed | APK under the tag | Android versionName |
+| --- | --- | --- | --- |
+| Current | `update-v2.txt` | `Gym-Coach-N.apk` | Exact chosen name |
+| 0.0.5 | `update.txt` | `Gym-Coach-0.0.N.apk` | `0.0.N` |
+
+Build 5 checks the literal manifest name, so every Latest release needs the compatibility pair even when users skip builds. Its signed notes identify the build and chosen name. Both APKs carry the current updater and the same signed display-name asset. Once either is installed, future checks use only v2. The v2 payload adds the canonical Base64 of the exact UTF-8 name between the SHA-256 digest and notes, under the `gym-coach-update-v2` header. Both feeds bind the app ID, code, length and digest of their own APK. The updater verifies the signature before displaying the available build, compares only codes and stops on verification failure.
 
 ## Phone verification
 
@@ -69,4 +92,6 @@ Use a disposable saved workout with four distinct exercises in order A, C, B, D.
 
 ## Update verification
 
-Install the first trusted release alongside GC1. The new app ID is `io.github.linhui0813byte.gymcoach`. GC1 keeps its own data. Save a workout, check both tabs offline, then check for a newer release. Verify installed version, changes and size. Exercise denied permission, interrupted download, cancellation and installer refusal. Retry and confirm installation in Android. Reopen and verify the new version and saved workout without uninstalling. Leaving the app during a transfer cancels it. After activity recreation, check again if prompted.
+When phone testing is separately authorized, use a disposable workout and the same trusted signer throughout. Exercise both 0.0.5 → 6 → 7 and 0.0.5 → 8 with skipped builds. Use the compatibility pair for the first hop from 0.0.5. Verify the chosen label and code in its notes, then verify the installed label and build on the next check. Confirm that a repeated name at a higher code offers an update, while equal or lower codes show both versions without an install action.
+
+Check offline access to both tabs, changes and size, denied permission, interrupted transfers, cancellation, leaving the app and installer refusal. Checking alone must never download an APK. Select Update Now and confirm in Android to install. Reopen without uninstalling and verify the original workout and its saved order after each hop. Keep the package ID `io.github.linhui0813byte.gymcoach` and existing workout storage throughout.

@@ -1,13 +1,13 @@
 #!/bin/sh
-# Two builds of the release variant. All inputs and outputs are disposable.
+# Direct and skipped upgrades from build 5. All inputs and outputs are disposable.
 set -eu
 umask 077
 cd "$(dirname "$0")/.."
-out=$(mktemp -d "${TMPDIR:?}/pair.XXXXXXXX")
+out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 tools="${ANDROID_HOME:?}/build-tools/35.0.0"
 export GC_KEYSTORE="$out/test.p12" GC_STORE_PASS_FILE="$out/password"
-export GC_VERSION_CODE=1
+export GC_VERSION_CODE=999 # Staging must ignore manually supplied codes.
 node -p "require('node:crypto').randomBytes(24).toString('hex')" > "$GC_STORE_PASS_FILE"
 test_key() {
     keytool -genkeypair -keystore "$1" -storetype PKCS12 -storepass:file "$GC_STORE_PASS_FILE" \
@@ -23,39 +23,86 @@ test_key "$GC_KEYSTORE"
 keytool -exportcert -keystore "$GC_KEYSTORE" -storepass:file "$GC_STORE_PASS_FILE" -alias gymcoach -file "$out/test.der"
 GC_SIGNER_SHA256=$(shasum -a 256 "$out/test.der" | cut -d' ' -f1)
 export GC_SIGNER_SHA256
-reject env GC_STORE_PASS_FILE= sh build.sh --release "$out/invalid.apk"
-reject env GC_SIGNER_SHA256=$(printf '%064d' 0) sh build.sh --release "$out/invalid.apk"
+cp="$out/classes:$tools/lib/apksigner.jar"
+pkg=io.github.linhui0813byte.gymcoach
+javac -encoding UTF-8 -cp "$cp" -d "$out/classes" src/Update.java tools/ApkTool.java test/ReleaseTest.java
+java -cp "$cp" "$pkg.ReleaseTest" "$out"
+history="$out/history"
+printf '%s' '@string/hi $() / "two" \n ? 💪 健身  ' > "$out/name"
+printf 'First line\nSecond line 💪' > "$out/notes"
+stage() { sh stage.sh "$out/name" "$out/notes" "$history" "$@"; }
+init() { stage --init-from "$out/seed5"; }
+reject env GC_STORE_PASS_FILE= sh stage.sh "$out/name" "$out/notes" "$history" --init-from "$out/seed5"
+reject env GC_SIGNER_SHA256=$(printf '%064d' 0) sh stage.sh "$out/name" "$out/notes" "$history" --init-from "$out/seed5"
 reject sh build.sh
 reject sh build.sh --persistent "$out/invalid.apk"
-reject env GC_VERSION_CODE=0 sh build.sh --release "$out/invalid.apk"
+reject env GC_VERSION_CODE=0 sh build.sh --release "$out/invalid.apk" "$out/name" normal
+reject env GC_VERSION_CODE=5 sh build.sh --release "$out/invalid.apk" "$out/name" normal
 test ! -e "$out/invalid.apk"
-
-for code in 1 2; do
-    GC_VERSION_CODE=$code
-    apk="$out/$code.apk"
-    sh build.sh --release "$apk"
-    "$tools/apksigner" verify --print-certs "$apk" > "$out/verified"
-    grep -Fxq "Signer #1 certificate SHA-256 digest: $GC_SIGNER_SHA256" "$out/verified"
-    printf 'Test build %s\nSecond line 💪' "$code" > "$out/notes"
-    sh stage.sh "$apk" "$out/notes" "$out/feed"
-    node test/staged.mjs "$out"
+reject stage
+reject stage --init-from "$out/seed4"
+reject stage --init-from "$out/seed6"
+printf 'corrupt' > "$out/bad"
+reject stage --init-from "$out/bad"
+test ! -e "$history"
+check_release() {
+    node test/staged.mjs "$out" "$1"
+    java -cp "$cp" "$pkg.ReleaseTest" "$out" "$1"
+}
+init
+check_release 6
+cp "$history/head.txt" "$out/current"
+reject init
+mkdir "$history/.staging"
+reject stage
+rmdir "$history/.staging"
+mv "$history/6" "$out/saved"
+reject stage
+mv "$out/saved" "$history/6"
+for file in head.txt 6/update.txt 6/update-v2.txt 6/Gym-Coach-6.apk 6/Gym-Coach-0.0.6.apk; do
+    mv "$history/$file" "$out/saved"
+    reject stage
+    printf 'damaged' > "$history/$file"
+    reject stage
+    mv "$out/saved" "$history/$file"
 done
-cp "$out/feed/update.txt" "$out/current"
-stage() { sh stage.sh "$1" "$out/notes" "$out/feed"; }
-reject stage "$out/2.apk"
-GC_VERSION_CODE=1
-reject stage "$out/1.apk"
-GC_VERSION_CODE=3
-reject stage "$out/2.apk"
-cmp "$out/current" "$out/feed/update.txt"
+printf '　 \n' > "$out/blank"
+reject sh stage.sh "$out/blank" "$out/notes" "$history"
+reject sh stage.sh "$out/name" "$out/blank" "$history"
+# Fail after signing and before commit. The next attempt must still be 7.
+node -e "process.stdout.write('x'.repeat(16384))" > "$out/large"
+reject sh stage.sh "$out/name" "$out/large" "$history"
+grep -q 'File too large' "$out/rejected.log"
+test ! -e "$history/7"
+test ! -e "$history/.staging"
+cmp "$out/current" "$history/head.txt"
+stage
+check_release 7
+printf '%s' '0.0.1' > "$out/name"
+stage
+check_release 8
+cmp "$out/current" "$history/6/update.txt"
+cp "$history/head.txt" "$out/head8"
+cp "$out/current" "$history/head.txt"
+reject stage
+mv "$out/head8" "$history/head.txt"
+mv "$history/7" "$out/gap"
+reject stage
+mv "$out/gap" "$history/7"
 
-# Use an empty directory so rollback detection cannot mask a signer failure.
+export GC_VERSION_CODE=8
+apk="$history/8/Gym-Coach-8.apk"
+verify() { java -cp "$cp" "$pkg.ApkTool" verify "$out/name" normal "$1"; }
+verify "$apk"
+reject verify "$history/8/Gym-Coach-0.0.8.apk"
+GC_VERSION_CODE=9
+reject verify "$apk"
+GC_VERSION_CODE=8
 test_key "$out/other.p12"
 "$tools/apksigner" sign --ks "$out/other.p12" --ks-pass "file:$GC_STORE_PASS_FILE" \
-    --v4-signing-enabled false --out "$out/other.apk" "$out/2.apk"
-GC_VERSION_CODE=2
-reject sh stage.sh "$out/other.apk" "$out/notes" "$out/new"
-printf 'corrupt' >> "$out/2.apk"
-reject sh stage.sh "$out/2.apk" "$out/notes" "$out/new"
-test ! -e "$out/new/update.txt"
-echo "Verified two TEST builds, signer continuity, staging, rollback and failure cases"
+    --v4-signing-enabled false --out "$out/other.apk" "$apk"
+reject verify "$out/other.apk"
+cp "$apk" "$out/corrupt.apk"
+printf 'corrupt' >> "$out/corrupt.apk"
+reject verify "$out/corrupt.apk"
+echo "Verified TEST builds 6–8, both update paths, signer continuity, history and failure cases"

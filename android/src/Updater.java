@@ -41,7 +41,7 @@ final class Updater {
 
     private AlertDialog.Builder panel(String message) {
         if (dialog != null) dialog.dismiss();
-        return new AlertDialog.Builder(host).setTitle(installed).setMessage(message);
+        return new AlertDialog.Builder(host).setTitle("Gym Coach").setMessage(installed + "\n\n" + message);
     }
 
     private void notice(String message) {
@@ -53,7 +53,12 @@ final class Updater {
     private void start(Update expected) {
         try {
             PackageInfo current = host.getPackageManager().getPackageInfo(Update.APP, flags());
-            installed = "Installed version " + current.versionName;
+            try (InputStream in = host.getAssets().open("version.txt")) {
+                ByteArrayOutputStream label = new ByteArrayOutputStream();
+                byte[] buffer = new byte[1024];
+                for (int n; (n = in.read(buffer)) != -1;) label.write(buffer, 0, n);
+                installed = "Installed " + Update.display(Update.label(label.toByteArray()), code(current));
+            }
             Update.Transfer task = new Update.Transfer();
             active = task;
             dialog = panel(expected == null ? "Checking for updates…" : "Downloading…")
@@ -61,7 +66,7 @@ final class Updater {
                     .setOnCancelListener(d -> stop()).show();
             dialog.setCanceledOnTouchOutside(false);
             new Thread(() -> run(task, current, expected), "GymCoachUpdate").start();
-        } catch (PackageManager.NameNotFoundException | RuntimeException error) {
+        } catch (IOException | PackageManager.NameNotFoundException | RuntimeException error) {
             stop();
             notice("Could not check the installed app.");
         }
@@ -87,14 +92,14 @@ final class Updater {
             file = File.createTempFile("update-", ".apk", host.getCacheDir());
             try (OutputStream out = new FileOutputStream(file)) {
                 task.fetch(out, expected, n -> host.runOnUiThread(() -> {
-                    if (active == task) dialog.setMessage("Downloading… " + n + "%");
+                    if (active == task) dialog.setMessage(installed + "\n\nDownloading… " + n + "%");
                 }));
             }
             PackageInfo apk = host.getPackageManager().getPackageArchiveInfo(file.getPath(), flags());
-            if (apk == null || apk.applicationInfo == null || !("0.0." + expected.code).equals(apk.versionName)
-                    || (apk.applicationInfo.flags & (ApplicationInfo.FLAG_DEBUGGABLE | ApplicationInfo.FLAG_TEST_ONLY)) != 0)
-                throw new GeneralSecurityException();
-            expected.checkArchive(code(current), apk.packageName, code(apk), cert, new byte[][]{signer(apk)});
+            if (apk == null || apk.applicationInfo == null) throw new GeneralSecurityException();
+            int unsafe = ApplicationInfo.FLAG_DEBUGGABLE | ApplicationInfo.FLAG_TEST_ONLY;
+            expected.checkArchive(code(current), apk.packageName, code(apk), apk.versionName,
+                    (apk.applicationInfo.flags & unsafe) != 0, cert, new byte[][]{signer(apk)});
             File verified = file;
             host.runOnUiThread(() -> {
                 if (active != task) verified.delete();
@@ -123,11 +128,12 @@ final class Updater {
     }
 
     private void offer(Update next, long current) {
+        String available = "Available " + Update.display(next.name, next.code);
         if (!next.newerThan(current)) {
-            notice(next.code == current ? "You’re up to date." : "This release is older than your installed version.");
+            notice(available + "\n\n" + (next.code == current ? "You’re up to date." : "This release is older than your installed version."));
             return;
         }
-        String details = "Version 0.0." + next.code + " • " + NumberFormat.getIntegerInstance().format(next.size)
+        String details = available + "\n" + NumberFormat.getIntegerInstance().format(next.size)
                 + " bytes\n\n" + next.notes;
         dialog = panel(details).setNegativeButton("Cancel", null)
                 .setPositiveButton("Update Now", (d, w) -> authorize(next)).show();

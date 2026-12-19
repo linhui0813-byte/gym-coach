@@ -33,7 +33,6 @@ public final class FeedTool {
 
     public static void main(String[] args) throws Exception {
         Path repo = Path.of(args[0]).toRealPath();
-        int code = Update.positive(env("GC_VERSION_CODE"));
         KeyStore store = KeyStore.getInstance("PKCS12");
         try (var reader = Files.newBufferedReader(external("GC_STORE_PASS_FILE", repo));
              var input = Files.newInputStream(external("GC_KEYSTORE", repo))) {
@@ -48,47 +47,103 @@ public final class FeedTool {
                         .equals(env("GC_SIGNER_SHA256"))) throw new GeneralSecurityException("Wrong signer");
             PrivateKey key = (PrivateKey) store.getKey("gymcoach", password);
             if (args.length == 1) return; // build preflight
-            stage(Path.of(args[1]), Path.of(args[2]), Path.of(args[3]), key, cert.getPublicKey(), code);
+            stage(repo, args, key, cert.getPublicKey());
         }
     }
 
-    private static void stage(Path apk, Path notes, Path dir, PrivateKey key, PublicKey pub,
-                              int code) throws Exception {
+    private static void stage(Path repo, String[] args, PrivateKey key, PublicKey pub) throws Exception {
+        String label = Update.label(bounded(Path.of(args[1])));
+        String notes = UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(bounded(Path.of(args[2])))).toString();
+        if (notes.isBlank() || notes.indexOf('\0') >= 0) throw new IOException("Invalid notes");
+        Path history = Path.of(args[3]).toAbsolutePath();
+        Path head = history.resolve("head.txt");
+        if (args.length == 6) {
+            byte[] seed = bounded(Path.of(args[5]));
+            if (Update.parseLegacy(seed, pub).code != 5) throw new IOException("Expected signed build 5");
+            Files.createDirectory(history);
+            Files.write(head, seed, StandardOpenOption.CREATE_NEW);
+        }
+        if (!Files.isDirectory(history, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Missing history");
+        Path lock = Files.createDirectory(history.resolve(".staging"));
+        try {
+            int code = Math.incrementExact(previous(history, pub));
+            Path release = Files.createDirectory(lock.resolve("release"));
+            Path name = Files.writeString(lock.resolve("name"), label);
+            for (boolean legacy : new boolean[]{false, true}) {
+                Path apk = release.resolve(Update.filename(code, legacy));
+                var build = new ProcessBuilder("sh", repo.resolve("android/build.sh").toString(),
+                        "--release", apk.toString(), name.toString(), legacy ? "legacy" : "normal");
+                build.environment().put("GC_VERSION_CODE", Integer.toString(code));
+                if (build.inheritIO().start().waitFor() != 0) throw new IOException("APK build failed");
+                String payload = (legacy ? Update.LEGACY : Update.HEADER) + code + "\n" + Files.size(apk)
+                        + "\n" + hash(apk) + "\n" + (legacy ? legacyNotes(code, label, notes)
+                        : Base64.getEncoder().encodeToString(label.getBytes(UTF_8)) + "\n" + notes);
+                Signature signer = Signature.getInstance("SHA256withRSA");
+                signer.initSign(key);
+                signer.update(payload.getBytes(UTF_8));
+                Files.writeString(release.resolve(legacy ? "update.txt" : "update-v2.txt"),
+                        Base64.getEncoder().encodeToString(signer.sign()) + "\n" + payload);
+            }
+            verifyRelease(release, code, pub);
+            Path pending = Files.copy(release.resolve("update.txt"), lock.resolve("head.txt"));
+            Path dest = history.resolve(Integer.toString(code));
+            if (Files.exists(dest, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Build exists");
+            Files.move(release, dest, ATOMIC_MOVE);
+            Files.move(pending, head, ATOMIC_MOVE, REPLACE_EXISTING);
+            System.out.println("Staged build " + code + " for android-v0.0." + code);
+        } finally {
+            try (var paths = Files.walk(lock)) {
+                for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) Files.delete(path);
+            }
+        }
+    }
+
+    // A signed high-water mark also detects removal of the last complete directory.
+    private static int previous(Path history, PublicKey pub) throws Exception {
+        Path head = history.resolve("head.txt");
+        if (!Files.isRegularFile(head, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Missing head");
+        int last = Update.parseLegacy(bounded(head), pub).code;
+        try (var entries = Files.list(history)) {
+            if (last < 5 || entries.count() != 2L + last - 5) throw new IOException("Inconsistent history");
+        }
+        for (long n = 6; n <= last; n++) {
+            Path dir = history.resolve(Long.toString(n));
+            verifyRelease(dir, (int) n, pub);
+            if (n == last && Files.mismatch(head, dir.resolve("update.txt")) != -1)
+                throw new IOException("History head mismatch");
+        }
+        return last;
+    }
+
+    private static String legacyNotes(int code, String label, String notes) {
+        return Update.display(label, code) + "\n\n" + notes;
+    }
+
+    private static void verifyRelease(Path dir, int code, PublicKey pub) throws Exception {
+        if (!Files.isDirectory(dir, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Missing build");
+        try (var entries = Files.list(dir)) {
+            var files = entries.toList();
+            if (files.size() != 4 || files.stream().anyMatch(p -> !Files.isRegularFile(p, LinkOption.NOFOLLOW_LINKS)))
+                throw new IOException("Invalid release files");
+        }
+        Update normal = Update.parse(bounded(dir.resolve("update-v2.txt")), pub);
+        Update legacy = Update.parseLegacy(bounded(dir.resolve("update.txt")), pub);
+        if (normal.code != code || legacy.code != code
+                || !legacy.notes.equals(legacyNotes(code, normal.name, normal.notes)))
+            throw new IOException("Release metadata mismatch");
+        for (Update feed : List.of(normal, legacy)) {
+            Path apk = dir.resolve(feed.filename());
+            if (Files.size(apk) != feed.size || !hash(apk).equals(feed.hash))
+                throw new IOException("APK integrity failure");
+            ApkTool.verify(apk, code, feed.name, normal.name, env("GC_SIGNER_SHA256"));
+        }
+    }
+
+    private static String hash(Path apk) throws Exception {
         MessageDigest sha = MessageDigest.getInstance("SHA-256");
         try (var in = new DigestInputStream(Files.newInputStream(apk), sha)) {
             if (in.transferTo(OutputStream.nullOutputStream()) > Update.MAX_APK) throw new IOException("APK too large");
         }
-        String payload = Update.HEADER + code + "\n" + Files.size(apk) + "\n" + Update.hex(sha.digest())
-                + "\n" + UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(bounded(notes)));
-        Signature signer = Signature.getInstance("SHA256withRSA");
-        signer.initSign(key);
-        signer.update(payload.getBytes(UTF_8));
-        byte[] bytes = (Base64.getEncoder().encodeToString(signer.sign()) + "\n" + payload).getBytes(UTF_8);
-        Update next = Update.parse(bytes, pub);
-        Files.createDirectories(dir);
-        Path lock = Files.createDirectory(dir.resolve(".staging"));
-        Path current = dir.resolve("update.txt");
-        Path pending = lock.resolve("update.txt");
-        Path copy = lock.resolve(next.filename());
-        try {
-            if (Files.exists(current, LinkOption.NOFOLLOW_LINKS)) {
-                Update old = Update.parse(bounded(current), pub);
-                if (!next.newerThan(old.code)) throw new IOException("Build must increase");
-            } else {
-                try (var entries = Files.list(dir)) {
-                    if (entries.anyMatch(p -> !p.equals(lock))) throw new IOException("Missing previous manifest");
-                }
-            }
-            Files.copy(apk, copy);
-            if (Files.mismatch(apk, copy) != -1) throw new IOException("Staged copy differs");
-            Files.write(pending, bytes);
-            Files.move(copy, dir.resolve(next.filename()), ATOMIC_MOVE);
-            Files.move(pending, current, ATOMIC_MOVE, REPLACE_EXISTING);
-            System.out.println("Staged build " + code + " as " + next.filename() + " and update.txt");
-        } finally {
-            Files.deleteIfExists(copy);
-            Files.deleteIfExists(pending);
-            Files.delete(lock);
-        }
+        return Update.hex(sha.digest());
     }
 }
