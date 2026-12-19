@@ -1,7 +1,7 @@
 gym-coach - factory board
 =========================
-Nothing at your gates | 0 with the agent | 7 done
-Drawn Dec 19, 12:18 | https://github.com/linhui0813-byte/gym-coach
+Nothing at your gates | 1 with the agent | 7 done
+Drawn Dec 19, 21:58 | https://github.com/linhui0813-byte/gym-coach
 
 BACKLOG (0)                                 never built
     Nothing here
@@ -9,16 +9,16 @@ BACKLOG (0)                                 never built
 NEW (0)                                     avg stay 34m
     Nothing here
 
-REVIEW (0)                                  avg stay 2h
-    Nothing here
+REVIEW (1)                                  avg stay 2h
+    GC8     1m  Lightweight Android APK and independent catalog updates
 
 READY (0)                                   avg stay 2h
     Nothing here
 
 DONE (7)
-    GC6     1m  Protect the current draft when using “Back to preview”
-    GC7     1m  Remove the Equipment filter from the Exercises Library
-    GC5    19h  Exercises Library: compact rows, clearer filters and Preview
+    GC6     9h  Protect the current draft when using “Back to preview”
+    GC7     9h  Remove the Equipment filter from the Exercises Library
+    GC5     1d  Exercises Library: compact rows, clearer filters and Preview
                 before saving
     GC4     1d  My Workouts: reorder workouts and exercises, Back to preview and
                 Delete
