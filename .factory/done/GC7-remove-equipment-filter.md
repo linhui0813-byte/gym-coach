@@ -42,3 +42,11 @@ notes:
 - No P0 or P1 findings. Equipment no longer filters, restores, or narrows region rows or counts. Details still show the original equipment text, and compact rows keep short labels.
 - Checks passed: 17 Coach cases, 6 saved-workout cases, 595 updater checks, 3 Android catalog tests (All 98, Back 12, Chest 14, Shoulders 16, Arms 23, Legs 16, Core 11, Glutes 6), both disposable-key APK builds, npm test (483 unit, 409 integration, 1 skipped) and npm run build.
 - Build cleanup was already recorded and the build worktree is clean apart from ignored node_modules. Review cleanup removed generated site, catalog, media, deployment metadata and test output. Kept the review worktree's ignored node_modules for retesting. No APK or keys retained. Phone checks in android/README.md were not run: narrow-screen spacing, scrolling, real taps, rotation, large text and TalkBack.
+
+## factory · 2026-12-19 12:18
+
+Merged into android/spike at c2fbc08d951313cea7b2f3dd340ef0e317bccc88 and verified on origin. No tag or APK release; no linked issues or PRs to close. Kept the item branch.
+
+Resolved overlap with GC6 in draft restoration, tests and the phone checklist. Kept ordered draft restoration and pending choice invalidation without reading an equipment filter. Hidden-selection tests now use body regions. All 98 exercises remain available.
+
+Combined checks on c2fbc08 passed: 18 Coach cases, 10 saved-workout cases, 595 updater checks, 3 Android catalog tests, both disposable test APKs, npm test (483 unit, 409 integration, 1 skipped) and npm run build. Used temporary install-jdk 1.1.0 and checksum-verified Corretto 21; no permanent installs. Phone checks remain pending.

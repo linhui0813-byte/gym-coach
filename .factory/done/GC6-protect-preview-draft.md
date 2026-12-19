@@ -45,3 +45,11 @@ notes:
 - Review checks: Android JVM 18 Coach and 10 saved-workout cases plus 595 updater checks passed; catalog 3 tests passed (98 entries); npm test passed (483 unit, 409 integration, 1 skipped); npm run build passed; disposable paired release APK check passed and was not installed or published.
 - Not checked on a phone: dialog layout, large text, real taps, outside dismissal, system Back, rotation and TalkBack.
 - Build cleanup verified: the build worktree is idle, matches bc12384, and keeps only ignored node_modules. No disposable files are committed. Review cleanup removed the generated site, catalog, media, deployment metadata and test outputs. The review worktree keeps ignored node_modules for retesting. Shared caches, existing files, signing keys and releases were left untouched.
+
+## factory · 2026-12-19 12:18
+
+Merged into android/spike at 32e3e507e90f2ad837edd81c3a4fbb62303a75af and verified on origin. No tag or APK release; no linked issues or PRs to close. Kept the item branch.
+
+The draft checks passed both before GC7 and on the combined code. Selections hidden by a different body region still require a choice before opening a saved workout.
+
+Combined checks on c2fbc08 passed: 18 Coach cases, 10 saved-workout cases, 595 updater checks, 3 Android catalog tests, both disposable test APKs, npm test (483 unit, 409 integration, 1 skipped) and npm run build. Used temporary install-jdk 1.1.0 and checksum-verified Corretto 21; no permanent installs. Phone checks remain pending.
