@@ -30,3 +30,7 @@ Moved to backlog: the coding sandbox denied creation of the Git worktree index l
 The implementation adds transient save feedback, one-step Undo and safe Retry, including failed Undo. A failing test first reproduced redundant writes for identical workouts. On the staged tree, all Android JVM checks passed including six autosave cases, as did three Android catalog tests. Java sources compiled against Android API 35 with stand-in drawable IDs. The coder's sandbox restricted website integration tests; the manager reran `npm test && npm run build` successfully (483 unit, 409 integration passed, one skipped). No APK packaging, screen inspection, narrow-device, touch or TalkBack checks. No release.
 
 Cleanup: removed disposable site, media, catalogs, coverage, deployment metadata and test results; only ignored locked npm dependencies retained for retesting alongside the staged source. Temporary install-jdk 1.1.0, checksum-verified Corretto 21 and SDK 35 compile inputs were isolated for this run. No permanent installs.
+
+## factory · 2026-12-19 23:34
+
+Resuming GC9 at Hui’s request. The staged five-file Android tree matches the saved test record. Retry through the build manager in this same worktree without changing sandbox or system permissions. The original plan still applies.
