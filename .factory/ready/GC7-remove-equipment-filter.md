@@ -34,3 +34,11 @@ Test first: a temporary legacy-state case reproduced Back (2) returning just the
 Restored locked npm dependencies offline with install scripts disabled after an install script stalled. Used temporary install-jdk 1.1.0 and checksum-verified Corretto 21 because the cached JDK was incomplete. No permanent installs. The UI was not viewed on a phone: check narrow-screen spacing, scrolling, real details and selection taps, rotation, large text and TalkBack using the updated Android checklist. Nothing installed on a device or released.
 
 Build cleanup verified: no task processes holding the worktree. Removed generated site, catalog and media, deployment metadata, test and coverage output, scratch, logs, temporary JDK and isolated homes. Kept only ignored node_modules in the worktree for retesting. No branches, shared caches, existing files or releases removed. Independent review and its cleanup check are still required.
+
+## factory · review · 2026-12-19 12:04
+head: e5fef5c8eafc1b628575e9ea239297abc728a796
+verdict: pass
+notes:
+- No P0 or P1 findings. Equipment no longer filters, restores, or narrows region rows or counts. Details still show the original equipment text, and compact rows keep short labels.
+- Checks passed: 17 Coach cases, 6 saved-workout cases, 595 updater checks, 3 Android catalog tests (All 98, Back 12, Chest 14, Shoulders 16, Arms 23, Legs 16, Core 11, Glutes 6), both disposable-key APK builds, npm test (483 unit, 409 integration, 1 skipped) and npm run build.
+- Build cleanup was already recorded and the build worktree is clean apart from ignored node_modules. Review cleanup removed generated site, catalog, media, deployment metadata and test output. Kept the review worktree's ignored node_modules for retesting. No APK or keys retained. Phone checks in android/README.md were not run: narrow-screen spacing, scrolling, real taps, rotation, large text and TalkBack.
