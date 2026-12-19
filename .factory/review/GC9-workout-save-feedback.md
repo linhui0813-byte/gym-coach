@@ -1,3 +1,7 @@
+---
+branch: factory/GC9-workout-save-feedback
+round: 1
+---
 # My Workouts: confirm automatic saves with Undo and Retry
 
 ## factory · 2026-12-19 22:56
@@ -34,3 +38,11 @@ Cleanup: removed disposable site, media, catalogs, coverage, deployment metadata
 ## factory · 2026-12-19 23:34
 
 Resuming GC9 at Hui’s request. The staged five-file Android tree matches the saved test record. Retry through the build manager in this same worktree without changing sandbox or system permissions. The original plan still applies.
+
+## factory · 2026-12-19 23:39
+
+Build complete: `38543f6332b8a8f503fd64686bf1ffb841101d14` on `factory/GC9-workout-save-feedback` against `android/spike` (`c2fbc08`). The build manager committed the exact preserved tree from the existing linked worktree and verified it on the remote. No sandbox permissions were changed. The plan above still applies. One feedback row below My Workouts shows a successful reorder and Undo, or Retry after a failed save or failed Undo. New actions replace stale ones. Unchanged orders stay quiet. Preview saving and delete confirmation remain explicit.
+
+Verification on the committed tree: `npm test && npm run build` passed (483 unit, 409 integration, 1 skipped). Android JVM checks passed (18 Coach, 10 saved workouts, 6 autosave and 595 updater checks). The Android catalog rerun initially lacked Java; all 3 passed with temporary install-jdk 1.1.0 and checksum-verified Corretto 21. No permanent installs. No APK build or release, device UI inspection, narrow-screen, touch or TalkBack verification in this retry.
+
+Build cleanup: no remaining test processes. Isolated this run's generated site, media, catalogs, deployment metadata and test results for disposal with its private test tools and logs. The worktree is clean except for the pre-existing ignored npm dependencies, retained for fixes and retests. Review must verify both cleanups before Ready.
