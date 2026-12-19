@@ -359,44 +359,22 @@ public final class CoachTest {
         check(!c.canUseSelection(), "last toggle hides the selection actions");
     }
 
-    private static Coach equipped(Path file) {
-        return new Coach(LIBRARY, id -> id.equals(B) ? "chest" : "back",
-                id -> id.equals(A) ? "Two independent dumbbells" : id.equals(B)
-                        ? "Dumbbells and flat bench" : "Low cable pulley and rope attachment",
-                new WorkoutStore(file));
-    }
-
-    private static void equipmentFilters(Path file) {
-        Coach c = equipped(file);
-        check(c.equipment == Coach.Equipment.ALL && c.rows().equals(LIBRARY), "all equipment by default");
-        c.toggle(C);
-        c.filter(Coach.Equipment.DUMBBELL);
-        check(c.rows().equals(Arrays.asList(A, B)), "pairs and bench combinations in library order");
-        c.toggle(B);
-        c.filter(BACK);
-        check(c.rows().equals(Collections.singletonList(A)) && c.count(BACK) == 2, "intersection, full counts");
-        c.toggle(C);
-        c.toggle(A);
+    private static void restoredRegions(Path file) {
+        Coach c = launch(file);
         List<String> order = Arrays.asList(C, B, A);
+        c.restoreDraft("back", order, "", false);
+        check(c.region == BACK && c.rows().equals(Arrays.asList(A, C)) && c.count(BACK) == 2,
+                "restored region includes every row in library order");
         for (Coach.Region region : Coach.Region.values()) {
-            for (Coach.Equipment equipment : c.equipmentOptions()) {
-                c.filter(region);
-                c.filter(equipment);
-                check(c.selected.equals(order) && c.count(ALL) == 3, "filter preserves draft and counts");
-            }
+            c.filter(region);
+            check(c.rows().size() == c.count(region) && c.count(ALL) == LIBRARY.size(), "full counts for " + region);
+            check(c.selected.equals(order) && c.canUseSelection(), "keep draft even in empty regions");
         }
-        c.filter(CHEST);
-        c.filter(Coach.Equipment.CABLE);
-        check(c.rows().isEmpty() && c.available() && c.canUseSelection(), "empty intersection retains preview");
-        c.filter(Coach.Equipment.ALL);
-        check(c.rows().equals(Collections.singletonList(B)) && c.region == CHEST, "clear equipment only");
-        c.filter(Coach.Equipment.BENCH);
-        c.filter(ALL);
-        check(c.rows().equals(Collections.singletonList(B)), "bench also matches combination");
-        c.restoreDraft("back", "unknown", order, "", false);
-        check(c.equipment == Coach.Equipment.ALL && c.rows().equals(Arrays.asList(A, C)), "invalid filter fallback");
-        c.restoreDraft("chest", "SMITH", order, "", false);
-        check(c.equipment == Coach.Equipment.ALL, "no longer available category falls back");
+        c.restoreDraft("legs", order, "", true);
+        check(c.preview && c.rows().equals(order), "restore preview with only hidden choices");
+        check(c.back() && c.region == LEGS && c.rows().isEmpty() && c.available(), "Back to empty region");
+        c.restoreDraft("unknown", order, "", false);
+        check(c.region == ALL && c.rows().equals(LIBRARY) && c.selected.equals(order), "unknown region restores All");
     }
 
     private static void equipmentLabels(Path file) {
@@ -405,47 +383,43 @@ public final class CoachTest {
                 "compact long attachment description");
         String smith = Coach.Equipment.summary("Smith machine and incline bench");
         check(smith.contains("Bench") && smith.contains("Smith"), "keep both items in a combination");
+        check(!smith.contains("Machine"), "omit redundant machine label");
         String unfamiliar = "Unrecognized training equipment";
         check(Coach.Equipment.summary(unfamiliar).equals(unfamiliar), "unknown descriptions remain readable");
-        Coach c = new Coach(LIBRARY, id -> "arms", id -> id.equals(B) ? unfamiliar : "BARBELL",
-                new WorkoutStore(file));
-        c.filter(Coach.Equipment.OTHER);
-        check(c.rows().equals(Collections.singletonList(B)), "unknown equipment remains discoverable");
-        c.filter(Coach.Equipment.BARBELL);
-        check(c.rows().equals(Arrays.asList(A, C)), "case-independent matching");
+        check(Coach.Equipment.summary("BARBELL with adjustable plates").equals("Barbell"), "case-independent label");
     }
 
-    private static void equipmentPreview(Path file) {
-        Coach c = equipped(file);
-        c.toggle(B);
+    private static void regionPreview(Path file) {
+        Coach c = launch(file);
+        c.filter(BACK);
         c.toggle(C);
         c.toggle(A);
+        c.filter(CHEST);
+        c.toggle(B);
         c.filter(BACK);
-        c.filter(Coach.Equipment.CABLE);
         c.openPreview();
-        c.filter(Coach.Equipment.ALL);
-        check(c.move(A, 0), "move hidden choice");
+        check(c.rows().equals(Arrays.asList(C, A, B)), "preview keeps tap order across regions");
+        check(c.move(B, 0), "move hidden choice");
         c.deselect(C);
-        Coach restored = equipped(file);
-        restored.restoreDraft(c.region.key, c.equipment.name(), c.selected, "Edited", c.preview);
-        List<String> order = Arrays.asList(A, B);
-        check(restored.preview && restored.rows().equals(order), "restore preview with only hidden choices");
-        check(restored.back() && restored.rows().equals(Collections.singletonList(C))
-                && restored.region == BACK && restored.equipment == Coach.Equipment.CABLE
-                && !Files.exists(file), "back restores combined filters without saving");
+        Coach restored = launch(file);
+        restored.restoreDraft(c.region.key, c.selected, "Edited", c.preview);
+        List<String> order = Arrays.asList(B, A);
+        check(restored.preview && restored.rows().equals(order), "restore reordered preview across regions");
+        check(restored.back() && restored.region == BACK && restored.rows().equals(Arrays.asList(A, C))
+                && restored.selected.equals(order) && !Files.exists(file), "Back restores full region without saving");
         restored.openPreview();
         restored.beginNaming();
         check(restored.save() == SAVED, "save preview");
-        c = equipped(file);
-        c.filter(Coach.Equipment.CABLE);
+        c = launch(file);
+        c.filter(LEGS);
         c.show(WORKOUTS);
         c.open(0);
         check(c.rows().equals(order), "saved order after reopen");
         check(c.copyToPreview(new SavedRows(c).at(0)) == Coach.Change.APPLIED, "copy hidden exercises");
         c.deselect(A);
         c.deselect(B);
-        check(c.browsing() && !c.canUseSelection() && c.rows().equals(Collections.singletonList(C)),
-                "last removal returns to filtered library without footer");
+        check(c.browsing() && !c.canUseSelection() && c.region == LEGS && c.rows().isEmpty(),
+                "last removal returns to empty region without footer");
         c.show(WORKOUTS);
         c.open(0);
         check(c.rows().equals(order), "editing copy leaves original unchanged");
@@ -454,15 +428,18 @@ public final class CoachTest {
     private static void protectFilteredDraft(Path file) throws Exception {
         new WorkoutStore(file).write(Collections.singletonList(new Workout("Incoming", Arrays.asList(A, C))));
         byte[] before = Files.readAllBytes(file);
-        Coach c = equipped(file);
+        Coach c = new Coach(LIBRARY, id -> id.equals(B) ? "chest" : id.equals(A) ? "back" : "legs",
+                new WorkoutStore(file));
         c.filter(CHEST);
         c.toggle(B);
         c.filter(BACK);
         c.toggle(A);
-        c.filter(Coach.Equipment.CABLE);
-        check(c.rows().equals(Collections.singletonList(C)), "both selections are hidden");
+        c.filter(LEGS);
+        check(c.rows().equals(Collections.singletonList(C)) && c.selected.equals(Arrays.asList(B, A)),
+                "both selections are hidden");
         c.show(WORKOUTS);
-        c.copyToPreview(new SavedRows(c).at(0));
+        check(c.copyToPreview(new SavedRows(c).at(0)) == Coach.Change.NEEDS_CHOICE && c.pendingPreview() != null,
+                "hidden selections still require a choice");
         check(c.tab == WORKOUTS && !c.preview && c.selected.equals(Arrays.asList(B, A)) && c.name.isEmpty(),
                 "Back to preview overwrote a filtered Library selection before any choice");
         check(Arrays.equals(before, Files.readAllBytes(file)), "request must not save");
@@ -475,7 +452,7 @@ public final class CoachTest {
                 CoachTest::writeFailure, CoachTest::corrupt, CoachTest::regions, CoachTest::filteredDraft,
                 CoachTest::namingGuards, CoachTest::preview, CoachTest::moves, CoachTest::restoreAndSave,
                 CoachTest::emptySnapshot, CoachTest::expandInline, CoachTest::previewRequired,
-                CoachTest::equipmentFilters, CoachTest::equipmentLabels, CoachTest::equipmentPreview,
+                CoachTest::restoredRegions, CoachTest::equipmentLabels, CoachTest::regionPreview,
                 CoachTest::protectFilteredDraft};
         int failed = 0;
         for (int i = 0; i < cases.length; i++) {

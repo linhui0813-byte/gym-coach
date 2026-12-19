@@ -158,8 +158,7 @@ public final class SavedWorkoutsTest {
 
     private static Coach recreate(Path file, Coach original) {
         Coach restored = new Coach(FIRST.ids, id -> "back", new WorkoutStore(file));
-        restored.restoreDraft(original.region.key, original.equipment.name(), original.selected,
-                original.name, original.preview);
+        restored.restoreDraft(original.region.key, original.selected, original.name, original.preview);
         Workout aside = original.aside();
         if (aside != null) restored.restoreAside(aside.ids, aside.name);
         if (original.tab == WORKOUTS) restored.show(WORKOUTS);
@@ -278,12 +277,11 @@ public final class SavedWorkoutsTest {
         byte[] before = Files.readAllBytes(file);
         for (String first : incoming.ids) for (String second : incoming.ids) {
             if (first.equals(second)) continue;
-            Coach c = new Coach(Arrays.asList("a", "b", "c", "d"), id -> "back",
-                    id -> id.equals("d") ? "Cable" : "Dumbbells", new WorkoutStore(file));
+            Coach c = new Coach(Arrays.asList("a", "b", "c", "d"), id -> "back", new WorkoutStore(file));
             c.toggle(first);
             c.toggle(second);
             c.filter(Coach.Region.CHEST);
-            c.filter(Coach.Equipment.CABLE);
+            check(c.rows().isEmpty() && c.selected.equals(Arrays.asList(first, second)), "hide both selections");
             c.name = "Current";
             List<String> expected = new ArrayList<>(incoming.ids);
             expected.remove(first);
@@ -294,8 +292,8 @@ public final class SavedWorkoutsTest {
                 c.show(WORKOUTS);
                 check(request(c, 0).choose(COMBINE) == APPLIED && c.preview && c.rows().equals(expected)
                         && c.name.equals("Current") && c.aside() == null, "append missing IDs once in source order");
-                check(c.back() && c.rows().isEmpty() && c.region == Coach.Region.CHEST
-                        && c.equipment == Coach.Equipment.CABLE, "preserve both filters on Back");
+                check(c.back() && c.browsing() && c.rows().isEmpty() && c.region == Coach.Region.CHEST
+                        && c.selected.equals(expected), "Back preserves the empty region and combined draft");
             }
         }
         check(Arrays.equals(before, Files.readAllBytes(file)), "partial and full overlap never touch storage");

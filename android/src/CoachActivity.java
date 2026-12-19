@@ -51,7 +51,6 @@ public final class CoachActivity extends Activity {
     private Coach coach;
     private Button libraryTab, workoutsTab, preview, save, back, returnDraft;
     private TextView heading, reorderHint, empty, count;
-    private Button equipment, clear;
     private LinearLayout regionStrip;
     private HorizontalScrollView filters;
     private TextView leftCue, rightCue;
@@ -72,13 +71,12 @@ public final class CoachActivity extends Activity {
         } catch (IOException | JSONException invalid) {
             exercises = Collections.emptyMap();
         }
-        coach = new Coach(exercises.keySet(), id -> exercises.get(id).group, id -> exercises.get(id).equipment,
+        coach = new Coach(exercises.keySet(), id -> exercises.get(id).group,
                 new WorkoutStore(getNoBackupFilesDir().toPath().resolve("workouts.bin")));
         buildScreen();
         boolean restoreList = false;
         if (state != null) {
-            coach.restoreDraft(state.getString("region"), state.getString("equipment"),
-                    state.getStringArrayList("selection"),
+            coach.restoreDraft(state.getString("region"), state.getStringArrayList("selection"),
                     state.getString("name", ""), state.getBoolean("preview"));
             coach.restoreAside(state.getStringArrayList("aside"), state.getString("asideName", ""));
             libraryPosition = state.getInt("position");
@@ -163,17 +161,6 @@ public final class CoachActivity extends Activity {
         reorderHint = ui.text(MOVE_HINT, 13, MUTED, false);
         labels.addView(reorderHint, ui.fill());
         header.addView(labels, ui.share());
-        equipment = ui.button("Equipment", v -> showEquipment());
-        equipment.setSingleLine(false);
-        equipment.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.filter, 0, 0, 0);
-        equipment.setCompoundDrawablePadding(ui.dp(6));
-        header.addView(equipment, new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1.45f));
-        clear = ui.button("×", v -> chooseEquipment(Coach.Equipment.ALL));
-        clear.setContentDescription("Clear equipment filter");
-        clear.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 24);
-        clear.setPadding(0, 0, 0, 0);
-        ui.surface(clear, PAPER, 24, 0);
-        header.addView(clear, ui.dp(48), ui.dp(48));
         screen.addView(header, ui.fill());
 
         filters = new HorizontalScrollView(this);
@@ -266,28 +253,6 @@ public final class CoachActivity extends Activity {
         rightCue.setVisibility(filters.canScrollHorizontally(1) ? VISIBLE : INVISIBLE);
     }
 
-    private void showEquipment() {
-        List<Coach.Equipment> options = new ArrayList<>(coach.equipmentOptions());
-        String[] labels = new String[options.size()];
-        for (int i = 0; i < labels.length; i++) labels[i] = options.get(i).label;
-        dialog = new AlertDialog.Builder(this).setTitle("Filter by equipment")
-                .setSingleChoiceItems(labels, options.indexOf(coach.equipment), (sheet, index) -> {
-                    sheet.dismiss();
-                    chooseEquipment(options.get(index));
-                })
-                .setNegativeButton("Cancel", null).create();
-        dialog.getWindow().setGravity(Gravity.BOTTOM);
-        dialog.show();
-        dialog.getWindow().setLayout(MATCH_PARENT, WRAP_CONTENT);
-    }
-
-    private void chooseEquipment(Coach.Equipment option) {
-        if (!coach.browsing() || coach.equipment == option) return;
-        coach.filter(option);
-        libraryPosition = libraryOffset = 0;
-        render();
-    }
-
     private void chooseRegion(Coach.Region region) {
         if (!coach.browsing()) return;
         if (coach.region == region) {
@@ -301,15 +266,7 @@ public final class CoachActivity extends Activity {
 
     private void showFilters(boolean visible) {
         regionStrip.setVisibility(visible ? VISIBLE : GONE);
-        equipment.setVisibility(visible ? VISIBLE : GONE);
-        boolean applied = coach.equipment != Coach.Equipment.ALL;
-        clear.setVisibility(visible && applied ? VISIBLE : GONE);
         if (!visible) return;
-        equipment.setText(applied ? coach.equipment.label : "Equipment");
-        equipment.setContentDescription("Filter by equipment, " + coach.equipment.label);
-        equipment.setSelected(applied);
-        ui.paint(equipment, applied);
-        equipment.getCompoundDrawablesRelative()[0].setTint(applied ? PAPER : INK);
         chips.forEach((region, chip) -> {
             chip.setSelected(region == coach.region);
             ui.paint(chip, region == coach.region);
@@ -367,8 +324,6 @@ public final class CoachActivity extends Activity {
                     ? "Body region" : "Exercises Library");
             if (!coach.available()) {
                 empty.setText("Exercise library unavailable.\nYour saved workouts are still on this device.");
-            } else if (coach.equipment != Coach.Equipment.ALL) {
-                empty.setText("No matches. Clear the equipment filter or choose another region.");
             } else {
                 empty.setText("No exercises in this region yet.");
             }
@@ -741,7 +696,6 @@ public final class CoachActivity extends Activity {
         state.putInt("position", libraryPosition);
         state.putInt("offset", libraryOffset);
         state.putString("region", coach.region.key);
-        state.putString("equipment", coach.equipment.name());
         state.putBoolean("preview", coach.preview);
         if ((coach.preview || coach.tab == WORKOUTS) && list.getChildCount() > 0) {
             state.putInt("listPosition", list.getFirstVisiblePosition());
