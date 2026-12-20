@@ -1,6 +1,10 @@
 # Sourced by build.sh and stage.sh. Callers provide private scratch space.
+compile_signer() {
+    javac -encoding UTF-8 -d "$out/host" "$android/src/Update.java" "$android/src/ResourceManifest.java" "$android/tools/FeedTool.java"
+}
+
 prepare_signer() {
-    javac -encoding UTF-8 -d "$out/host" "$android/src/Update.java" "$android/tools/FeedTool.java"
+    compile_signer
     feed_tool
 }
 

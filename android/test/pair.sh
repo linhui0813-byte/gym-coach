@@ -33,13 +33,29 @@ test ! -e "$out/invalid.apk"
 for code in 1 2; do
     GC_VERSION_CODE=$code
     apk="$out/$code.apk"
-    sh build.sh --release "$apk"
+    if [ "$code" = 1 ]; then GC_PACKAGING=bridge sh build.sh --release "$apk"
+    else sh build.sh --release "$apk"; fi
+    printf 'TEST %s: %s bytes\n' "$code" "$(wc -c < "$apk" | tr -d ' ')"
     "$tools/apksigner" verify --print-certs "$apk" > "$out/verified"
     grep -Fxq "Signer #1 certificate SHA-256 digest: $GC_SIGNER_SHA256" "$out/verified"
     printf 'Test build %s\nSecond line 💪' "$code" > "$out/notes"
     sh stage.sh "$apk" "$out/notes" "$out/feed"
     node test/staged.mjs "$out"
+    unzip -p "$apk" assets/resources.txt > "$out/signed$code"
+    cmp "$out/signed$code" "$out/feed/resources.txt"
 done
+cmp "$out/signed1" "$out/signed2"
+( unset GC_VERSION_CODE ANDROID_HOME
+  sh catalog-stage.sh --first "$out/standalone"
+  sh catalog-stage.sh "$out/standalone" "$out/rebuilt"
+  cmp "$out/signed2" "$out/standalone"
+  cmp "$out/rebuilt" "$out/standalone"
+  reject sh catalog-stage.sh "$out/notes" "$out/invalid-feed"
+  test ! -e "$out/invalid-feed"
+  echo "Independent catalog staging and identical regeneration verified without Android SDK or APK version"
+)
+test "$(wc -c < "$out/2.apk")" -lt 1048576
+sh test/migration.sh "$out/1.apk" "$out/2.apk" "$out/test.der" "${LEGACY_APK:-}"
 cp "$out/feed/update.txt" "$out/current"
 stage() { sh stage.sh "$1" "$out/notes" "$out/feed"; }
 reject stage "$out/2.apk"

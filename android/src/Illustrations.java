@@ -1,6 +1,9 @@
 package io.github.linhui0813byte.gymcoach;
 
-import android.content.res.AssetManager;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.Collections;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.os.Handler;
@@ -18,7 +21,8 @@ import java.util.concurrent.TimeUnit;
 
 /** Decode only visible rows, off the main thread, near their display resolution. */
 final class Illustrations {
-    private final AssetManager assets;
+    private final Path dir;
+    private Map<String,ResourceManifest.Asset> entries = Collections.emptyMap();
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ThreadPoolExecutor workers = new ThreadPoolExecutor(
             2, 2, 0, TimeUnit.SECONDS, new LinkedBlockingQueue<>());
@@ -27,7 +31,12 @@ final class Illustrations {
         @Override protected int sizeOf(String key, Bitmap image) { return image.getAllocationByteCount(); }
     };
 
-    Illustrations(AssetManager assets) { this.assets = assets; }
+    Illustrations(Path dir) { this.dir = dir; }
+
+    void activate(ResourceManifest manifest) {
+        entries = manifest == null ? Collections.emptyMap() : manifest.entries;
+        cache.evictAll();
+    }
 
     void clear(ImageView view) {
         if (view.getTag() instanceof Runnable) workers.remove((Runnable) view.getTag());
@@ -35,8 +44,15 @@ final class Illustrations {
         view.setImageDrawable(null);
     }
 
-    void load(ImageView view, TextView status, String path, int width, int height) {
+    void load(ImageView view, TextView status, String id, int width, int height) {
         clear(view);
+        ResourceManifest.Asset asset = entries.get(id);
+        if (asset == null) {
+            status.setVisibility(View.VISIBLE);
+            status.setText("No image");
+            return;
+        }
+        String path = asset.hash + ".png";
         String key = path + "@" + width + "x" + height;
         Bitmap hit = cache.get(key);
         if (hit != null) {
@@ -51,7 +67,7 @@ final class Illustrations {
                 Bitmap bitmap = decode(path, width, height);
                 main.post(() -> {
                     // This ListView may have recycled the row for a different exercise.
-                    if (workers.isShutdown() || view.getTag() != this) return;
+                    if (workers.isShutdown() || view.getTag() != this || entries.get(id) != asset) return;
                     view.setTag(null);
                     if (bitmap == null) {
                         status.setText("Illustration unavailable");
@@ -71,7 +87,7 @@ final class Illustrations {
         BitmapFactory.Options opts = new BitmapFactory.Options();
         opts.inJustDecodeBounds = true;
         try {
-            try (InputStream in = assets.open(path)) {
+            try (InputStream in = Files.newInputStream(dir.resolve(path))) {
                 BitmapFactory.decodeStream(in, null, opts);
             }
             if (opts.outWidth <= 0 || opts.outHeight <= 0) return null;
@@ -81,7 +97,7 @@ final class Illustrations {
                 opts.inSampleSize *= 2;
             }
             opts.inJustDecodeBounds = false;
-            try (InputStream in = assets.open(path)) {
+            try (InputStream in = Files.newInputStream(dir.resolve(path))) {
                 return BitmapFactory.decodeStream(in, null, opts);
             }
         } catch (IOException failed) {

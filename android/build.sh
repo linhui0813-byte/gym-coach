@@ -17,7 +17,9 @@ prepare_signer
 code=$GC_VERSION_CODE
 manifest="$android/AndroidManifest.xml"
 mkdir "$out/classes" "$out/dex"
-node "$android/catalog.mjs" "$out/assets"
+mode=${GC_PACKAGING:-light}
+node "$android/catalog.mjs" "$out/assets" "$out/payload" "$mode"
+feed_tool --resources "$out/payload" "$out/assets/resources.txt"
 "$tools/aapt2" compile --dir "$android/res" -o "$out/res.zip"
 "$tools/aapt2" link -I "$platform" --manifest "$manifest" --java "$out/gen" \
     --version-code "$code" --version-name "0.0.$code" \
@@ -34,7 +36,7 @@ zip -q -j "$out/base.apk" "$out/dex/classes.dex"
         --v4-signing-enabled false --out "$out/coach.apk" "$out/aligned.apk"
 verify_apk "$out/coach.apk"
 "$tools/zipalign" -c 4 "$out/coach.apk"
-node "$android/test/apk.mjs" "$out/coach.apk" "$tools" "$code"
+node "$android/test/apk.mjs" "$out/coach.apk" "$tools" "$code" "$mode"
 mkdir -p "$(dirname "$dest")"
 mv "$out/coach.apk" "$dest"
 echo "Built ${dest##*/}"
