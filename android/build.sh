@@ -5,7 +5,7 @@ umask 077
 android=$(CDPATH= cd "$(dirname "$0")" && pwd)
 tools="${ANDROID_HOME:?}/build-tools/35.0.0"
 platform="$ANDROID_HOME/platforms/android-35/android.jar"
-out=$(mktemp -d)
+out=$(mktemp -d "${TMPDIR:?}/build.XXXXXXXX")
 trap 'rm -rf "$out"' EXIT
 . "$android/tools/signing.sh"
 [ "$#" -eq 4 ] && [ "$1" = --release ] && [ -n "$2" ] || {

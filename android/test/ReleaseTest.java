@@ -12,7 +12,7 @@ public final class ReleaseTest {
         char[] password = Files.readString(root.resolve("password")).trim().toCharArray();
         KeyStore store = KeyStore.getInstance(root.resolve("test.p12").toFile(), password);
         if (args.length == 1) {
-            for (int n : new int[]{4, 5, 6}) {
+            for (int n : new int[]{4, 5, 6, 7, 10}) {
                 String payload = "gym-coach-update-v1\nio.github.linhui0813byte.gymcoach\n" + n + "\n4\n"
                         + "0".repeat(64) + "\nHistorical release";
                 Signature signer = Signature.getInstance("SHA256withRSA");

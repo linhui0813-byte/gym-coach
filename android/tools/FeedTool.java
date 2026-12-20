@@ -10,6 +10,8 @@ import static java.nio.file.StandardCopyOption.*;
 
 /** JDK 21 only. Never packaged in the app. */
 public final class FeedTool {
+    private static final int MIN_SEED_CODE = 7;
+
     private static String env(String name) {
         String value = System.getenv(name);
         if (value == null || value.isEmpty()) throw new IllegalArgumentException("Missing " + name);
@@ -73,15 +75,19 @@ public final class FeedTool {
         if (notes.isBlank() || notes.indexOf('\0') >= 0) throw new IOException("Invalid notes");
         Path history = Path.of(args[3]).toAbsolutePath();
         Path head = history.resolve("head.txt");
+        byte[] seed = null;
         if (args.length == 6) {
-            byte[] seed = bounded(Path.of(args[5]));
-            if (Update.parseLegacy(seed, pub).code != 5) throw new IOException("Expected signed build 5");
+            seed = bounded(Path.of(args[5]));
+            seedCode(seed, pub);
             Files.createDirectory(history);
-            Files.write(head, seed, StandardOpenOption.CREATE_NEW);
         }
         if (!Files.isDirectory(history, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Missing history");
         Path lock = Files.createDirectory(history.resolve(".staging"));
         try {
+            if (seed != null) {
+                Files.write(history.resolve("seed.txt"), seed, StandardOpenOption.CREATE_NEW);
+                Files.write(head, seed, StandardOpenOption.CREATE_NEW);
+            }
             Head previous = previous(history, pub);
             int code = Math.incrementExact(previous.code());
             Path release = Files.createDirectory(lock.resolve("release"));
@@ -120,21 +126,32 @@ public final class FeedTool {
 
     private record Head(int code, ResourceManifest catalog) {}
 
+    private static int seedCode(byte[] seed, PublicKey pub) throws Exception {
+        int code = Update.parseLegacy(seed, pub).code;
+        if (code < MIN_SEED_CODE) throw new IOException("Expected a signed seed from build " + MIN_SEED_CODE + " or later");
+        return code;
+    }
+
     // A signed high-water mark also detects removal of the last complete directory.
     private static Head previous(Path history, PublicKey pub) throws Exception {
+        Path seed = history.resolve("seed.txt");
         Path head = history.resolve("head.txt");
+        if (!Files.isRegularFile(seed, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Missing seed");
         if (!Files.isRegularFile(head, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Missing head");
+        int first = seedCode(bounded(seed), pub);
         int last = Update.parseLegacy(bounded(head), pub).code;
         try (var entries = Files.list(history)) {
-            if (last < 5 || entries.count() != 2L + last - 5) throw new IOException("Inconsistent history");
+            // Only seed.txt, head.txt, the lock and one directory per subsequent build.
+            if (last < first || entries.count() != 3L + last - first) throw new IOException("Inconsistent history");
         }
-        ResourceManifest catalog = null; // The signed 0.0.5 seed predates independent catalogs.
-        for (long n = 6; n <= last; n++) {
+        ResourceManifest catalog = null; // A v1 update feed carries no catalog revision.
+        Path expectedHead = seed;
+        for (long n = first + 1L; n <= last; n++) {
             Path dir = history.resolve(Long.toString(n));
             catalog = verifyRelease(dir, (int) n, pub, catalog);
-            if (n == last && Files.mismatch(head, dir.resolve("update.txt")) != -1)
-                throw new IOException("History head mismatch");
+            expectedHead = dir.resolve("update.txt");
         }
+        if (Files.mismatch(head, expectedHead) != -1) throw new IOException("History head mismatch");
         return new Head(last, catalog);
     }
 

@@ -12,7 +12,7 @@ The last line gives the path to **Gym-Coach-TEST-ONLY-0.0.2.apk** in a new priva
 
 The command checks the installed tools and compares each applicable npm cache file with the SHA-512 digest in `package-lock.json`, including optional native packages for the running Node platform and CPU. It installs with `npm ci --offline` in private scratch, skips lifecycle scripts, audits and update checks, then checks every installed version. The checkout gets a temporary `node_modules` link. Existing directories and links are refused, including a concurrent run's link. Use a separate clean checkout if dependencies are already installed.
 
-It runs the JVM and Android catalog tests, then builds and verifies both variants of codes 6, 7 and 8 with the same temporary RSA key. Each APK must have the expected package ID, version, approved assets, alignment and signature, with neither `debuggable` nor `testOnly` set. The pair test checks both signed update feeds, rejects repeated and lower codes, a different signer and a damaged APK, then returns the verified normal APK for build 8 (version name `0.0.1`) under the fixed filename above. The command discards its temporary home, dependencies, keys and feed, and leaves no APK on failure. It needs no release variables, phone or publishing service.
+It runs the JVM and Android catalog tests, then builds and verifies both variants of builds 8–11 with the same temporary RSA key. Each APK must have the expected package ID, version, approved assets, alignment and signature, with neither `debuggable` nor `testOnly` set. The pair test checks both signed update feeds, rejects repeated and lower codes, a different signer and a damaged APK, then returns the verified normal APK for build 10 (version name `0.0.1`) under the fixed filename above. The command discards its temporary home, dependencies, keys and feed, and leaves no APK on failure. It needs no release variables, phone or publishing service.
 
 ### One-time setup
 
@@ -61,7 +61,7 @@ The JVM checks use temporary workout files. They cover Library navigation, regio
 
 The catalog check compares the count and ordered IDs for All and every region with the bundled export and web library, then checks the same results after restoring a draft. Entries without a recognized primary group belong only to All. Equipment descriptions appear in rows and details and never narrow the list.
 
-The pair test creates disposable RSA keys, stages both variants of builds 6, 7 and 8 from a signed build 5 fixture, and removes its scratch directory. It checks both update contracts, including the exact manifest name required by 0.0.5, repeated and decreasing names, damaged history, competing stages, retries and failed verification. Never distribute those builds or keys. Redirect tests use simulated HTTPS responses.
+The pair test creates disposable RSA keys and stages builds 8–10 from a signed build 7 fixture. A separate history starts from build 10’s signed v1 feed and stages build 11. The test checks both update contracts, including the exact manifest name required by 0.0.5, repeated and decreasing names, stale seeds, damaged history, competing stages, retries and failed verification. It removes its scratch directory. Never distribute those builds or keys. Redirect tests use simulated HTTPS responses.
 
 ## Independent catalog and offline artwork
 
@@ -96,7 +96,15 @@ checks local integrity and offers missing files, not a forced remote catalog che
    cache is not a dependable source: it may already contain the replacement APK.
 3. If no old file survives, use the one-time download. The installed APK cannot
    normally open its predecessor. Existing workouts remain readable with placeholders.
-4. Optional bridge rehearsal: `GC_PACKAGING=bridge sh android/build.sh --release "$OUTPUT"`.
+4. For an optional bridge rehearsal, follow [local release preparation](#local-release-preparation)
+   with a disposable signer, matching signed test seed and separate test history.
+   Prefix the staging command with `GC_PACKAGING=bridge` for the first build only.
+
+   ```sh
+   GC_PACKAGING=bridge sh android/stage.sh "$NAME_FILE" "$NOTES" "$HISTORY" --init-from "$SEED"
+   sh android/stage.sh "$NAME_FILE" "$NOTES" "$HISTORY"
+   ```
+
    The bridge carries the approved PNGs and exports them locally on launch. Wait for
    offline readiness before installing a higher-code light APK. If skipped or
    interrupted, verified files still count and the normal setup remains available.
@@ -104,7 +112,7 @@ checks local integrity and offers missing files, not a forced remote catalog che
 
 ### Catalog-only staging (no APK or Android SDK)
 
-Use the same external signer variables described below, except `GC_VERSION_CODE`.
+Use the same external signer variables described below. No APK build number is needed.
 Use a full Git checkout (Git with `--no-lazy-fetch`), JDK 21, Node 22 with the
 pinned npm dependencies, and private scratch. Do not commit generated metadata,
 keys, or evidence to the application branch. See the [ADR draft](decisions/0033-independent-catalog.draft.md).
@@ -135,9 +143,10 @@ keys, or evidence to the application branch. See the [ADR draft](decisions/0033-
    against the staged bytes after propagation. Check an already installed app while
    eligible and again offline. Preserve referenced commits. Fix a bad revision by
    staging the corrected inputs at a **higher** version, never by rewinding the feed.
-5. `stage.sh` stages an APK's signed **seed** beside `update.txt` for comparison;
-   do not overwrite a newer independent catalog with it. APK releases still publish
-   only the APK and `update.txt`. Ensure the static feed is at least as new as the seed.
+5. `stage.sh` keeps the APK's signed catalog seed (`resources.txt`) in the build
+   directory for comparison. Keep the static feed at least as new as this seed.
+   Never overwrite a newer independent catalog with it. Attach both APKs,
+   `update.txt` and `update-v2.txt` to each [APK release](#release-assets).
 
 ### Wire and storage contract
 
@@ -183,13 +192,13 @@ Use a dedicated, backed-up, long-lived RSA signer. Keep the PKCS12 file and pass
 
 Set `NAME_FILE` to a UTF-8 file containing the exact display name and `NOTES` to a UTF-8 changes file. Both must be nonblank and contain no NUL. Spaces, punctuation, Unicode and line breaks are preserved, including any final newline. Omit the final newline if you don’t want it displayed. Both signed feeds must fit the existing 16 KiB limit. Keep labels out of command text and filenames.
 
-Use one protected, backed-up local directory `HISTORY` outside the checkout. For the **first build only**, set `SEED` to a trusted local copy of the signed `update.txt` from android-v0.0.5. Confirm build 5 is still the last release. The history path must be new and its parent must exist.
+Use one protected, backed-up local directory `HISTORY` outside the checkout. For the **first build only**, confirm the latest published Android release and set `SEED` to a trusted local copy of its signed v1 `update.txt`. The known minimum is `android-v0.0.7`. If a later release exists, use its feed. The offline signature check authenticates the file but cannot tell whether a newer release exists. The history path must be new and its parent must exist.
 
 ```sh
 sh android/stage.sh "$NAME_FILE" "$NOTES" "$HISTORY" --init-from "$SEED"
 ```
 
-The command verifies the seed against the pinned signer and stages build 6. For **every subsequent build**, reuse the same history.
+The command verifies the seed against the pinned signer, rejects codes below 7 and stages the next build. A build 7 seed produces build 8. A later seed needs no earlier release directories. For **every subsequent build**, reuse the same history.
 
 ```sh
 sh android/stage.sh "$NAME_FILE" "$NOTES" "$HISTORY"
@@ -199,7 +208,9 @@ Staging selects the next integer automatically, even if the name repeats or goes
 
 ### History and recovery
 
-Staging holds an exclusive `.staging` directory lock while it checks the signed `head.txt`, contiguous build directories and their signed feeds, APK bytes, signer, package, flags, build numbers and names. It verifies the new four-file set in private, renames the complete directory to `HISTORY/N` on the same filesystem, then atomically replaces the head with that build’s signed v1 feed. Keep every build intact. Back up the whole history after each success.
+Staging keeps the original signed v1 feed in `seed.txt`. The signed `head.txt` starts as an identical copy and advances after each successful build. Under the exclusive `.staging` lock, staging rechecks both signatures and requires exactly one directory for every build after the seed through the head. The head must match the latest directory’s `update.txt` byte for byte, or the seed if no build has completed. Gaps and extra entries block staging.
+
+Staging verifies both signed feeds, APK bytes, signer, package, flags, build numbers, names and signed catalog for each build. It verifies the four new release assets and `resources.txt` in private, renames the complete directory to `HISTORY/N` on the same filesystem, then atomically replaces the head with that build’s signed v1 feed. Keep every build intact. Back up the whole history after each success.
 
 If a build fails before the rename, fix the cause and retry the ordinary command, including when the initial seed has already been written. A concurrent attempt fails while the lock exists. If interrupted, first confirm no stage is running. Preserve the directory for investigation. A leftover lock or a mismatch between head and directories blocks further staging. Recover the last complete verified history, accounting for any already staged or distributed build before resuming. Never reinitialize to work around a missing or damaged history. Offline checks cannot detect replacing the entire history with an older consistent backup.
 
@@ -249,6 +260,6 @@ Use a disposable saved workout with four distinct exercises in order A, C, B, D.
 
 ## Update verification
 
-When phone testing is separately authorized, use a disposable workout and the same trusted signer throughout. Exercise both 0.0.5 → 6 → 7 and 0.0.5 → 8 with skipped builds. Use the compatibility pair for the first hop from 0.0.5. Verify the chosen label and code in its notes, then verify the installed label and build on the next check. Confirm that a repeated name at a higher code offers an update, while equal or lower codes show both versions without an install action.
+When phone testing is separately authorized, use a disposable workout and the same trusted signer throughout. Exercise both 0.0.5 → 8 → 9 and 0.0.5 → 10 with skipped builds. Use the compatibility pair for the first hop from 0.0.5. Verify the chosen label and code in its notes, then verify the installed label and build on the next check. Confirm that a repeated name at a higher code offers an update, while equal or lower codes show both versions without an install action.
 
 Check offline access to both tabs, changes and size, denied permission, interrupted transfers, cancellation, leaving the app and installer refusal. Checking alone must never download an APK. Select Update Now and confirm in Android to install. Reopen without uninstalling and verify the original workout and its saved order after each hop. Keep the package ID `io.github.linhui0813byte.gymcoach` and existing workout storage throughout.

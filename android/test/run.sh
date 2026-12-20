@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
-out=$(mktemp -d)
+out=$(mktemp -d "${TMPDIR:?}/test.XXXXXXXX")
 trap 'rm -rf "$out"' EXIT
 javac --release 8 -encoding UTF-8 -d "$out" src/Coach.java src/WorkoutStore.java src/SavedRows.java src/RowDrag.java \
     test/CoachTest.java test/SavedWorkoutsTest.java
