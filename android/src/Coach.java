@@ -67,15 +67,19 @@ final class Coach {
     boolean preview, naming, unreadable;
 
     Coach(Collection<String> ids, Function<String, String> group, WorkoutStore store) {
-        // The bundled order is already the web library's A–Z order.
+        this.store = store;
+        replaceLibrary(ids,group);
+        reload();
+    }
+
+    // Replace only the browsing index, never session selections or private records.
+    void replaceLibrary(Collection<String> ids, Function<String,String> group) {
         for (Region r : Region.values()) library.put(r, new ArrayList<>());
         for (String id : ids) {
             library.get(Region.ALL).add(id);
             Region primary = Region.fromKey(group.apply(id));
             if (primary != Region.ALL) library.get(primary).add(id);
         }
-        this.store = store;
-        reload();
     }
 
     boolean available() { return count(Region.ALL) > 0; }
@@ -119,14 +123,18 @@ final class Coach {
         draft.clear();
         draft.addAll(restored);
         this.name = name;
-        this.preview = preview && canUseSelection();
+        this.preview = preview && available() && canUseSelection();
     }
 
     private List<String> restoredIds(List<String> ids) {
         List<String> restored = new ArrayList<>();
         if (ids != null) {
             for (String id : ids) {
-                if (library.get(Region.ALL).contains(id) && !restored.contains(id)) restored.add(id);
+                // A valid retired ID is still part of the draft. Reject malformed/duplicate state.
+                if (id != null && (library.get(Region.ALL).contains(id)
+                        || id.matches("[a-z0-9-]+:[1-9][0-9]*:[1-9][0-9]*")
+                        || id.matches("spike-[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}"))
+                        && !restored.contains(id)) restored.add(id);
             }
         }
         return restored;
