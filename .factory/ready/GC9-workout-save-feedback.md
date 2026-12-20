@@ -58,3 +58,12 @@ notes:
 
 ## factory · 2026-12-20 11:59
 Back to review. On android/spike at f343aeeb735fc341cea8fa3313fb6ee386c73b35, `sh android/test/run.sh` failed: `android/test/ResourceTest.java:163: error: cannot find symbol` for `workouts.matches(original)`. GC9 replaces WorkoutStore.matches with sameContents; the catalog test on the base still calls matches. Merge the updated base and restore the check that the saved workout has not changed.
+
+## factory · review · 2026-12-20 12:47
+head: 94ad007160bed43fba40b77bafba0afeae6c83f8
+verdict: pass
+notes:
+- No P0 or P1 findings. Merged android/spike at b142b5f into the branch. Restored the saved-workout check with WorkoutStore.sameContents and the original byte comparison. The shared JVM temp file retry collided with CatalogPolicyTest, so the GC9 snapshot is now saved-workout-retry.
+- A successful reorder shows one “✓ Changes saved” with Undo only after the write. A failed move or failed Undo keeps the saved snapshot and offers Retry. Stale, repeated and expired actions cannot overwrite a newer edit or the wrong workout. Draft edits, explicit Preview saving, cancellation, no-ops and delete confirmation stay unchanged.
+- sh android/test/run.sh passed: 18 Coach cases, 10 saved-workout cases, 6 autosave cases, 595 updater checks, the catalog resource test including the unchanged workout, and the later catalog policy and sync checks. npm test passed 483 unit tests; integration passed 412 and skipped 1. npm run build passed. No installs. No APK, phone, TalkBack, narrow-screen, touch or rotation checks.
+- Build cleanup was recorded by the build run. Review cleanup: task processes finished. Removed generated site output, catalog, logs and disposable test files. Kept the ignored node_modules link for retesting. The branch has no disposable files.
