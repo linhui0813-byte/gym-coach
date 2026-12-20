@@ -1,7 +1,7 @@
 gym-coach - factory board
 =========================
-2 at your gates | 0 with the agent | 9 done | 1 sent back
-Drawn Dec 20, 15:40 | https://github.com/linhui0813-byte/gym-coach
+Nothing at your gates | 0 with the agent | 11 done | 1 sent back
+Drawn Dec 20, 20:33 | https://github.com/linhui0813-byte/gym-coach
 
 BACKLOG (0)                                 never built
     Nothing here
@@ -12,18 +12,15 @@ NEW (0)                                     avg stay 43m
 REVIEW (0)                                  avg stay 4h
     Nothing here
 
-READY (2) [!]                               avg stay 2h
-  * GC9     2h  My Workouts: confirm automatic saves with Undo and Retry
-                > Check, then ship
-  * GC11    1m  Flexible APK version names (round 2)
-                > Check, then ship
+READY (0)                                   avg stay 3h
+    Nothing here
 
-DONE (9)
-    GC10    3h  Reliable local Android rebuilds and Mac recovery
-    GC8     7h  Lightweight Android APK and independent catalog updates
-    GC6     1d  Protect the current draft when using “Back to preview”
-    GC7     1d  Remove the Equipment filter from the Exercises Library
-    ... 5 more in .factory/done/
+DONE (11)
+    GC11    1m  Flexible APK version names (round 2)
+    GC9     1m  My Workouts: confirm automatic saves with Undo and Retry
+    GC10    8h  Reliable local Android rebuilds and Mac recovery
+    GC8    12h  Lightweight Android APK and independent catalog updates
+    ... 7 more in .factory/done/
 
 * waits for you. [!] a stage that holds one.
 Each item's thread is its file in .factory/<folder>/.
