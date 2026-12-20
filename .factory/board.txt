@@ -1,7 +1,7 @@
 gym-coach - factory board
 =========================
-1 at your gates | 1 with the agent | 9 done | 1 sent back
-Drawn Dec 20, 15:18 | https://github.com/linhui0813-byte/gym-coach
+2 at your gates | 0 with the agent | 9 done | 1 sent back
+Drawn Dec 20, 15:40 | https://github.com/linhui0813-byte/gym-coach
 
 BACKLOG (0)                                 never built
     Nothing here
@@ -9,11 +9,13 @@ BACKLOG (0)                                 never built
 NEW (0)                                     avg stay 43m
     Nothing here
 
-REVIEW (1)                                  avg stay 4h
-    GC11    1m  Flexible APK version names (round 2)
+REVIEW (0)                                  avg stay 4h
+    Nothing here
 
-READY (1) [!]                               avg stay 2h
+READY (2) [!]                               avg stay 2h
   * GC9     2h  My Workouts: confirm automatic saves with Undo and Retry
+                > Check, then ship
+  * GC11    1m  Flexible APK version names (round 2)
                 > Check, then ship
 
 DONE (9)
