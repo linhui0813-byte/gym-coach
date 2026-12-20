@@ -143,9 +143,15 @@ final class ListDrag implements View.OnDragListener {
         list.getOverlay().remove(headerTarget);
     }
 
+    Runnable afterDrag;
+
     private void finish() {
         if (session != null) session.cancel();
         session = pending = null;
+        if (afterDrag != null) {
+            list.post(afterDrag);
+            afterDrag = null;
+        }
         list.requestDisallowInterceptTouchEvent(false);
         clearTarget();
     }

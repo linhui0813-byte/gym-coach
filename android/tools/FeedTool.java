@@ -47,6 +47,22 @@ public final class FeedTool {
                         .equals(env("GC_SIGNER_SHA256"))) throw new GeneralSecurityException("Wrong signer");
             PrivateKey key = (PrivateKey) store.getKey("gymcoach", password);
             if (args.length == 1) return; // build preflight
+            if (args[1].equals("--resources")) {
+                byte[] body = Files.readAllBytes(Path.of(args[2]));
+                Signature signer = Signature.getInstance("SHA256withRSA");
+                signer.initSign(key);
+                signer.update(body);
+                byte[] signed = (Base64.getEncoder().encodeToString(signer.sign()) + "\n"
+                        + new String(body, UTF_8)).getBytes(UTF_8);
+                ResourceManifest result = ResourceManifest.verify(signed, cert.getPublicKey());
+                if (args.length == 5 && !args[4].equals("--first")) {
+                    try (var in = Files.newInputStream(Path.of(args[4]))) {
+                        ResourceManifest.verify(ResourceManifest.read(in), cert.getPublicKey()).checkVersion(result);
+                    }
+                }
+                Files.write(Path.of(args[3]), signed, StandardOpenOption.CREATE_NEW);
+                return;
+            }
             stage(repo, args, key, cert.getPublicKey());
         }
     }
@@ -66,7 +82,8 @@ public final class FeedTool {
         if (!Files.isDirectory(history, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Missing history");
         Path lock = Files.createDirectory(history.resolve(".staging"));
         try {
-            int code = Math.incrementExact(previous(history, pub));
+            Head previous = previous(history, pub);
+            int code = Math.incrementExact(previous.code());
             Path release = Files.createDirectory(lock.resolve("release"));
             Path name = Files.writeString(lock.resolve("name"), label);
             for (boolean legacy : new boolean[]{false, true}) {
@@ -84,7 +101,10 @@ public final class FeedTool {
                 Files.writeString(release.resolve(legacy ? "update.txt" : "update-v2.txt"),
                         Base64.getEncoder().encodeToString(signer.sign()) + "\n" + payload);
             }
-            verifyRelease(release, code, pub);
+            // Keep the signed catalog seed beside the two release pairs under the same lock.
+            Files.write(release.resolve("resources.txt"), resources(release.resolve(Update.filename(code, false))),
+                    StandardOpenOption.CREATE_NEW);
+            verifyRelease(release, code, pub, previous.catalog());
             Path pending = Files.copy(release.resolve("update.txt"), lock.resolve("head.txt"));
             Path dest = history.resolve(Integer.toString(code));
             if (Files.exists(dest, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Build exists");
@@ -98,32 +118,46 @@ public final class FeedTool {
         }
     }
 
+    private record Head(int code, ResourceManifest catalog) {}
+
     // A signed high-water mark also detects removal of the last complete directory.
-    private static int previous(Path history, PublicKey pub) throws Exception {
+    private static Head previous(Path history, PublicKey pub) throws Exception {
         Path head = history.resolve("head.txt");
         if (!Files.isRegularFile(head, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Missing head");
         int last = Update.parseLegacy(bounded(head), pub).code;
         try (var entries = Files.list(history)) {
             if (last < 5 || entries.count() != 2L + last - 5) throw new IOException("Inconsistent history");
         }
+        ResourceManifest catalog = null; // The signed 0.0.5 seed predates independent catalogs.
         for (long n = 6; n <= last; n++) {
             Path dir = history.resolve(Long.toString(n));
-            verifyRelease(dir, (int) n, pub);
+            catalog = verifyRelease(dir, (int) n, pub, catalog);
             if (n == last && Files.mismatch(head, dir.resolve("update.txt")) != -1)
                 throw new IOException("History head mismatch");
         }
-        return last;
+        return new Head(last, catalog);
     }
 
     private static String legacyNotes(int code, String label, String notes) {
         return Update.display(label, code) + "\n\n" + notes;
     }
 
-    private static void verifyRelease(Path dir, int code, PublicKey pub) throws Exception {
+    private static byte[] resources(Path apk) throws IOException {
+        try (var zip = new java.util.zip.ZipFile(apk.toFile())) {
+            var entry = zip.getEntry("assets/resources.txt");
+            if (entry == null) throw new IOException("Missing APK resources");
+            try (var in = zip.getInputStream(entry)) {
+                return ResourceManifest.read(in);
+            }
+        }
+    }
+
+    private static ResourceManifest verifyRelease(Path dir, int code, PublicKey pub,
+                                                  ResourceManifest previous) throws Exception {
         if (!Files.isDirectory(dir, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Missing build");
         try (var entries = Files.list(dir)) {
             var files = entries.toList();
-            if (files.size() != 4 || files.stream().anyMatch(p -> !Files.isRegularFile(p, LinkOption.NOFOLLOW_LINKS)))
+            if (files.size() != 5 || files.stream().anyMatch(p -> !Files.isRegularFile(p, LinkOption.NOFOLLOW_LINKS)))
                 throw new IOException("Invalid release files");
         }
         Update normal = Update.parse(bounded(dir.resolve("update-v2.txt")), pub);
@@ -131,12 +165,23 @@ public final class FeedTool {
         if (normal.code != code || legacy.code != code
                 || !legacy.notes.equals(legacyNotes(code, normal.name, normal.notes)))
             throw new IOException("Release metadata mismatch");
+        byte[] seed;
+        try (var in = Files.newInputStream(dir.resolve("resources.txt"))) {
+            seed = ResourceManifest.read(in);
+        }
+        ResourceManifest catalog = ResourceManifest.verify(seed, pub);
+        if (previous != null) previous.checkVersion(catalog);
+        // Resolve the SDK-dependent verifier only for APK staging, never for catalog-only signing.
+        var verifyApk = Class.forName(FeedTool.class.getPackageName() + ".ApkTool").getDeclaredMethod(
+                "verify", Path.class, int.class, String.class, String.class, String.class);
         for (Update feed : List.of(normal, legacy)) {
             Path apk = dir.resolve(feed.filename());
             if (Files.size(apk) != feed.size || !hash(apk).equals(feed.hash))
                 throw new IOException("APK integrity failure");
-            ApkTool.verify(apk, code, feed.name, normal.name, env("GC_SIGNER_SHA256"));
+            verifyApk.invoke(null, apk, code, feed.name, normal.name, env("GC_SIGNER_SHA256"));
+            if (!Arrays.equals(seed, resources(apk))) throw new IOException("APK catalog mismatch");
         }
+        return catalog;
     }
 
     private static String hash(Path apk) throws Exception {

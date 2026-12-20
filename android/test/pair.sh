@@ -49,7 +49,7 @@ check_release() {
     node test/staged.mjs "$out" "$1"
     java -cp "$cp" "$pkg.ReleaseTest" "$out" "$1"
 }
-init
+(export GC_PACKAGING=bridge; init)
 check_release 6
 cp "$history/head.txt" "$out/current"
 reject init
@@ -59,7 +59,7 @@ rmdir "$history/.staging"
 mv "$history/6" "$out/saved"
 reject stage
 mv "$out/saved" "$history/6"
-for file in head.txt 6/update.txt 6/update-v2.txt 6/Gym-Coach-6.apk 6/Gym-Coach-0.0.6.apk; do
+for file in head.txt 6/update.txt 6/update-v2.txt 6/resources.txt 6/Gym-Coach-6.apk 6/Gym-Coach-0.0.6.apk; do
     mv "$history/$file" "$out/saved"
     reject stage
     printf 'damaged' > "$history/$file"
@@ -89,6 +89,20 @@ mv "$out/head8" "$history/head.txt"
 mv "$history/7" "$out/gap"
 reject stage
 mv "$out/gap" "$history/7"
+
+cmp "$history/6/resources.txt" "$history/7/resources.txt"
+cmp "$history/7/resources.txt" "$history/8/resources.txt"
+( unset GC_VERSION_CODE ANDROID_HOME
+  sh catalog-stage.sh --first "$out/standalone"
+  sh catalog-stage.sh "$out/standalone" "$out/rebuilt"
+  cmp "$history/7/resources.txt" "$out/standalone"
+  cmp "$out/rebuilt" "$out/standalone"
+  reject sh catalog-stage.sh "$out/notes" "$out/invalid-feed"
+  test ! -e "$out/invalid-feed"
+  echo "Independent catalog staging and identical regeneration verified without Android SDK or APK version"
+)
+test "$(wc -c < "$history/7/Gym-Coach-7.apk")" -lt 1048576
+sh test/migration.sh "$history/6/Gym-Coach-6.apk" "$history/7/Gym-Coach-7.apk" "$out/test.der" "${LEGACY_APK:-}"
 
 export GC_VERSION_CODE=8
 apk="$history/8/Gym-Coach-8.apk"

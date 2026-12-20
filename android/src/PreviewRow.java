@@ -69,10 +69,15 @@ final class PreviewRow extends LinearLayout {
     }
 
     void bind(Exercise entry, int index, int total) {
-        title.setText((index + 1) + ". " + entry.name);
-        picture.setContentDescription("Enlarge " + entry.name + " illustration");
-        illustrations.load(picture, status, entry.image, size, size);
-        bindMoves(grip, up, down, entry.name, index, total);
-        remove.setContentDescription("Deselect " + entry.name);
+        String label = entry == null ? "Exercise unavailable" : entry.name;
+        title.setText((index + 1) + ". " + label);
+        picture.setContentDescription(entry == null ? label : "Enlarge " + label + " illustration");
+        if (entry == null) {
+            illustrations.clear(picture);
+            status.setVisibility(VISIBLE);
+            status.setText("Unavailable");
+        } else illustrations.load(picture, status, entry.image, size, size);
+        bindMoves(grip, up, down, label, index, total);
+        remove.setContentDescription("Deselect " + label);
     }
 }

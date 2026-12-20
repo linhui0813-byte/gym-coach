@@ -14,8 +14,9 @@ const notes = read("notes").toString();
 const cert = new X509Certificate(read("test.der"));
 const app = "io.github.linhui0813byte.gymcoach";
 assert.deepEqual(readdirSync(dir).sort(),
-  ["Gym-Coach-0.0." + code + ".apk", "Gym-Coach-" + code + ".apk", "update-v2.txt", "update.txt"]);
+  ["Gym-Coach-0.0." + code + ".apk", "Gym-Coach-" + code + ".apk", "resources.txt", "update-v2.txt", "update.txt"]);
 assert.deepEqual(read("history/head.txt"), readFileSync(join(dir, "update.txt")));
+const resources = readFileSync(join(dir, "resources.txt"));
 let dex;
 for (const legacy of [true, false]) {
   const file = join(dir, "Gym-Coach-" + (legacy ? "0.0." : "") + code + ".apk");
@@ -41,8 +42,16 @@ for (const legacy of [true, false]) {
   assert.ok(verified.toString().split("\n").includes("Signer #1 certificate SHA-256 digest: " + process.env.GC_SIGNER_SHA256));
   const readApk = asset => execFileSync("unzip", ["-p", file, asset]);
   assert.deepEqual(readApk("assets/version.txt"), read("name"));
+  assert.deepEqual(readApk("assets/resources.txt"), resources);
   const current = readApk("classes.dex");
   assert.ok(current.includes("latest/download/update-v2.txt"));
   if (dex) assert.deepEqual(current, dex);
   dex = current;
 }
+const signed = resources.toString();
+const cut = signed.indexOf("\n");
+assert.ok(verify("RSA-SHA256", resources.subarray(cut+1), cert.publicKey,
+  Buffer.from(signed.slice(0,cut), "base64")));
+const list = signed.slice(cut+1).trim().split("\n");
+assert.equal(list[0], "gym-coach-illustrations-v1");
+assert.equal(Number(list[4]), list.length - 5);

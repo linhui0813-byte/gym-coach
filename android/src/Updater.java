@@ -39,6 +39,12 @@ final class Updater {
         return signatures[0].toByteArray();
     }
 
+    static java.security.PublicKey installedKey(Activity context)
+            throws GeneralSecurityException, PackageManager.NameNotFoundException {
+        byte[] encoded = signer(context.getPackageManager().getPackageInfo(Update.APP, flags()));
+        return CertificateFactory.getInstance("X.509").generateCertificate(new ByteArrayInputStream(encoded)).getPublicKey();
+    }
+
     private AlertDialog.Builder panel(String message) {
         if (dialog != null) dialog.dismiss();
         return new AlertDialog.Builder(host).setTitle("Gym Coach").setMessage(installed + "\n\n" + message);
