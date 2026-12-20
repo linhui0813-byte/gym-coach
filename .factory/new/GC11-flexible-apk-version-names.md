@@ -41,3 +41,16 @@ notes:
 
 ## factory · 2026-12-20 11:59
 Back to review. Merge conflict in android/test/pair.sh on android/spike at b142b5f1740bcd9e66ced8e0b22d802721fde835. Merge the updated base and preserve both the offline rebuild's --keep-test-apk contract and the flexible version tests. Retest both the offline rebuild and the standalone pair command.
+
+## factory · review · 2026-12-20 14:04
+head: f95fc25b8e0370ece1d3eea22a98370743d78fe1
+verdict: fix
+fix:
+- [P1] android/tools/FeedTool.java:78: staging can only initialize from a signed build 5 seed and then assigns 6; the published latest release is android-v0.0.7, so the next release code must advance beyond the last trusted published build instead of restarting at 5.
+notes:
+- [P2] android/README.md:139: catalog staging still says an APK release publishes only the APK and update.txt; a current client then requests update-v2.txt, which the release procedure says must also be attached.
+- [P2] android/build.sh:8: bare mktemp -d ignores the configured TMPDIR on macOS, so build scratch can land on the system volume instead of the scratch directory the base scripts required.
+- [P3] android/README.md:99: the optional bridge rehearsal command no longer matches build.sh, which now requires the internal name file and variant arguments.
+- Merged android/spike (b142b5f) and resolved android/test/pair.sh. Both flexible-name checks and the offline rebuild --keep-test-apk hard-link contract remain. Pushed f95fc25.
+- sh android/test/pair.sh passed. sh android/test/pair.sh --keep-test-apk created an exclusive hard link, refused a collision, and the kept APK was removed. node --test android/test/rebuild.test.mjs passed with GC_NPM_CACHE (8/8). node --test android/test/toolchain.test.mjs passed (27/27). sh android/test/run.sh passed. Android catalog vitest passed (3). npm test passed: 483 unit and 412 integration, one skipped. npm run build passed. No installs. No phone, production signer, live update or publication.
+- Build cleanup was recorded by the build run. Review cleanup: task processes finished. Removed the review worktree's generated dist, temporary homes, pair scratch and logs. Removed the review node_modules link. Kept the build worktree's ignored node_modules, shared caches and existing tools. No distributable APK or device evidence was produced.
