@@ -80,3 +80,8 @@ notes:
 - Confirmed the published latest release is still android-v0.0.7, code 7. A signed build 7 seed stages 8, and a later signed v1 seed stages the next code. Names do not choose the code. Stale seeds below 7, damaged history, gaps and a mismatched head are rejected.
 - `sh android/test/run.sh` passed, including flexible names and 615 updater checks. Android catalog vitest passed (3). `sh android/test/pair.sh` staged disposable-signer builds 8–11 on both feeds, including 7 → 8 and 10 → 11. `npm test` passed: 483 unit and 412 integration, one skipped. `npm run build` passed. No installs. No phone, production signer, live update or publication.
 - Build cleanup was recorded by the fix run. Review cleanup: task processes finished. Removed the review worktree's generated dist, catalog output, test results and temporary homes. Kept the review node_modules link to the build worktree's ignored node_modules, shared caches and existing tools. No distributable APK or device evidence was produced.
+
+## factory · 2026-12-20 20:33
+Merged reviewed head `50183f52ae9b7f1776294158144a534c64728adc` into `android/spike` at `ba86e3a6374a545eb7be793ae894bede8b52267b` and verified the merge on the remote. No linked issues or PRs to close. No Factory tag; branch retained.
+After restoring the pinned Android SDK in temporary storage, all 35 tooling tests, JVM checks, three Android catalog tests, the standalone pair and the offline rebuild passed with disposable keys. Release assets are a separate decision: the new updater needs the v2 pair alongside the legacy pair.
+The final batch passed npm test (483 unit and 412 integration passed, one integration skipped) and npm run build. No phone checks or publication by Factory.

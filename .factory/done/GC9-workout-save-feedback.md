@@ -67,3 +67,8 @@ notes:
 - A successful reorder shows one “✓ Changes saved” with Undo only after the write. A failed move or failed Undo keeps the saved snapshot and offers Retry. Stale, repeated and expired actions cannot overwrite a newer edit or the wrong workout. Draft edits, explicit Preview saving, cancellation, no-ops and delete confirmation stay unchanged.
 - sh android/test/run.sh passed: 18 Coach cases, 10 saved-workout cases, 6 autosave cases, 595 updater checks, the catalog resource test including the unchanged workout, and the later catalog policy and sync checks. npm test passed 483 unit tests; integration passed 412 and skipped 1. npm run build passed. No installs. No APK, phone, TalkBack, narrow-screen, touch or rotation checks.
 - Build cleanup was recorded by the build run. Review cleanup: task processes finished. Removed generated site output, catalog, logs and disposable test files. Kept the ignored node_modules link for retesting. The branch has no disposable files.
+
+## factory · 2026-12-20 20:33
+Merged reviewed head `94ad007160bed43fba40b77bafba0afeae6c83f8` into `android/spike` at `f1afd2abe0c24e44827b64afe7b7bb7f97894b7d` and verified the merge on the remote. No linked issues or PRs to close. No Factory tag; branch retained.
+Android JVM checks, including six autosave cases, and all three Android catalog tests passed on this merge.
+The final batch passed npm test (483 unit and 412 integration passed, one integration skipped) and npm run build. No phone checks or publication by Factory.
