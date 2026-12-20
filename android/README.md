@@ -12,7 +12,7 @@ The last line gives the path to **Gym-Coach-TEST-ONLY-0.0.2.apk** in a new priva
 
 The command checks the installed tools and compares each applicable npm cache file with the SHA-512 digest in `package-lock.json`, including optional native packages for the running Node platform and CPU. It installs with `npm ci --offline` in private scratch, skips lifecycle scripts, audits and update checks, then checks every installed version. The checkout gets a temporary `node_modules` link. Existing directories and links are refused, including a concurrent run's link. Use a separate clean checkout if dependencies are already installed.
 
-It runs the JVM and Android catalog tests, then builds and verifies both variants of builds 8–11 with the same temporary RSA key. Each APK must have the expected package ID, version, approved assets, alignment and signature, with neither `debuggable` nor `testOnly` set. The pair test checks both signed update feeds, rejects repeated and lower codes, a different signer and a damaged APK, then returns the verified normal APK for build 10 (version name `0.0.1`) under the fixed filename above. The command discards its temporary home, dependencies, keys and feed, and leaves no APK on failure. It needs no release variables, phone or publishing service.
+The rebuild runs the JVM and Android catalog tests, then verifies one APK and one signed v2 feed per test build with a temporary RSA key. It hands off only the verified build 10 APK (display name `0.0.1`) under the fixed filename above. The handoff refuses to replace an existing file. The command discards its temporary home, dependencies, keys and history, and leaves no new APK on failure. It needs no release variables, phone or publishing service.
 
 ### One-time setup
 
@@ -61,7 +61,17 @@ The JVM checks use temporary workout files. They cover Library navigation, regio
 
 The catalog check compares the count and ordered IDs for All and every region with the bundled export and web library, then checks the same results after restoring a draft. Entries without a recognized primary group belong only to All. Equipment descriptions appear in rows and details and never narrow the list.
 
-The pair test creates disposable RSA keys and stages builds 8–10 from a signed build 7 fixture. A separate history starts from build 10’s signed v1 feed and stages build 11. The test checks both update contracts, including the exact manifest name required by 0.0.5, repeated and decreasing names, stale seeds, damaged history, competing stages, retries and failed verification. It removes its scratch directory. Never distribute those builds or keys. Redirect tests use simulated HTTPS responses.
+The pair test recreates a signed build 7 seed and a complete v2 build 8 using disposable keys. It stages builds 9 and 10, then initializes a separate history from build 10’s signed v2 feed and stages 11. It checks repeated and decreasing display names, direct and skipped upgrades, signed codes, signer continuity, damaged histories, lock contention and retry. It also tests artwork import from a bridge APK. Redirect tests use simulated HTTPS responses. The transfer tests need permission to listen on the loopback interface. Never distribute these builds or keys.
+
+## One-time manual update from 0.0.7 or earlier
+
+Save unfinished work first. From the current trusted Android release, download
+`Gym-Coach-N.apk` for the higher build N. Open it and confirm **Update** in
+Android. It must have the same package and signer as the installed app. If Android
+cannot update in place, stop. **Do not uninstall or clear data.** Reopen My Workouts
+and check the saved order. Build 8 is the first v2-only release. Once on 8 or
+later, use **Check for Updates** even if you skip several builds. The old app’s
+update check cannot perform the one-time transition.
 
 ## Independent catalog and offline artwork
 
@@ -89,7 +99,7 @@ checks local integrity and offers missing files, not a forced remote catalog che
 1. Save any important unfinished work in **the old app** first. Its session-only
    state cannot be recovered if Android discards it during replacement. New builds
    persist both draft slots separately. Do not uninstall, clear data or change keys.
-2. Prefer a direct matching-signer upgrade. If the previous APK is in Downloads,
+2. After the in-place upgrade, if the previous APK is in Downloads,
    select **Import illustrations from APK**. No APK is run or installed by this
    control. Only the current signed manifest decides which paths, sizes and hashes
    may be imported. Partial matches reduce the remaining offer. An in-app updater
@@ -97,7 +107,7 @@ checks local integrity and offers missing files, not a forced remote catalog che
 3. If no old file survives, use the one-time download. The installed APK cannot
    normally open its predecessor. Existing workouts remain readable with placeholders.
 4. For an optional bridge rehearsal, follow [local release preparation](#local-release-preparation)
-   with a disposable signer, matching signed test seed and separate test history.
+   with a disposable signer, matching signed v2 test seed and separate test history.
    Prefix the staging command with `GC_PACKAGING=bridge` for the first build only.
 
    ```sh
@@ -145,8 +155,8 @@ keys, or evidence to the application branch. See the [ADR draft](decisions/0033-
    staging the corrected inputs at a **higher** version, never by rewinding the feed.
 5. `stage.sh` keeps the APK's signed catalog seed (`resources.txt`) in the build
    directory for comparison. Keep the static feed at least as new as this seed.
-   Never overwrite a newer independent catalog with it. Attach both APKs,
-   `update.txt` and `update-v2.txt` to each [APK release](#release-assets).
+   Keep this file private to staging. Never overwrite a newer independent catalog
+   with it or attach it to an [APK release](#release-assets).
 
 ### Wire and storage contract
 
@@ -172,9 +182,10 @@ repair media. Do not delete the active snapshot to force an update.
 
 ### Additional checks
 
-Use `LEGACY_APK=/absolute/path/to/Gym-Coach-0.0.5.apk sh android/test/pair.sh` to
-include the actual 0.0.5 archive. Without that variable the bridge is the archive
-fixture. Run both `tests/integration/android-*.test.js` with the integration config.
+Use the disposable bridge fixture for build and review. The optional
+`LEGACY_APK` input to the pair test is only for a separately authorized artwork
+import check with a retained archive. It has no effect on the update format.
+Run both `tests/integration/android-*.test.js` with the integration config.
 For a disposable API 35 emulator at 720×1600, 320 dpi, default text, set airplane
 mode, open All at the top with artwork ready and no selection. Run
 `sh android/test/offline-upgrade.sh emulator-N USER_ID NEXT_TEST_APK` with the next
@@ -190,40 +201,80 @@ Use a dedicated, backed-up, long-lived RSA signer. Keep the PKCS12 file and pass
 * `GC_STORE_PASS_FILE` points to an absolute, protected file containing one password line.
 * `GC_SIGNER_SHA256` is the trusted certificate’s lowercase SHA-256 digest, 64 hex digits without separators.
 
-Set `NAME_FILE` to a UTF-8 file containing the exact display name and `NOTES` to a UTF-8 changes file. Both must be nonblank and contain no NUL. Spaces, punctuation, Unicode and line breaks are preserved, including any final newline. Omit the final newline if you don’t want it displayed. Both signed feeds must fit the existing 16 KiB limit. Keep labels out of command text and filenames.
+Set `NAME_FILE` to a UTF-8 file containing the exact display name and `NOTES` to a UTF-8 changes file. Both must be nonblank and contain no NUL. Spaces, punctuation, Unicode and line breaks are preserved, including any final newline. Omit the final newline if you don’t want it displayed. The entire signed v2 feed must fit the existing 16 KiB limit. Keep labels out of command text and filenames.
 
-Use one protected, backed-up local directory `HISTORY` outside the checkout. For the **first build only**, confirm the latest published Android release and set `SEED` to a trusted local copy of its signed v1 `update.txt`. The known minimum is `android-v0.0.7`. If a later release exists, use its feed. The offline signature check authenticates the file but cannot tell whether a newer release exists. The history path must be new and its parent must exist.
-
-```sh
-sh android/stage.sh "$NAME_FILE" "$NOTES" "$HISTORY" --init-from "$SEED"
-```
-
-The command verifies the seed against the pinned signer, rejects codes below 7 and stages the next build. A build 7 seed produces build 8. A later seed needs no earlier release directories. For **every subsequent build**, reuse the same history.
+Use one protected, backed-up `HISTORY` outside the checkout. **Continue the existing
+build 8 history in place** with the ordinary command. It stages build 9.
 
 ```sh
 sh android/stage.sh "$NAME_FILE" "$NOTES" "$HISTORY"
 ```
 
-Staging selects the next integer automatically, even if the name repeats or goes backwards. The internal builder receives that number from staging. Neither command publishes or installs anything.
+The next code is the signed head’s code plus one. The name can repeat or go
+backwards. A caller’s `GC_VERSION_CODE` cannot select the next release. Staging
+does not publish or install anything.
+
+### Initialize only a genuinely new history
+
+First confirm which Android release is current with the release operator. Use
+a trusted local copy of that release’s signed `update-v2.txt` as `SEED`. Stop if
+freshness is uncertain. An offline signature cannot identify the latest release.
+The seed must be build 8 or higher. Use a new path with an existing parent.
+
+```sh
+sh android/stage.sh "$NAME_FILE" "$NOTES" "$HISTORY" --init-from "$SEED"
+```
+
+This verifies the v2 feed, stores it as both immutable seed and initial head,
+then stages the next build. A build 10 seed leads to 11 without requiring earlier
+directories. The seed feed alone carries no catalog revision. Check the current
+signed independent catalog before staging. Never initialize over an existing
+history or use an old feed to recover missing data.
 
 ### History and recovery
 
-Staging keeps the original signed v1 feed in `seed.txt`. The signed `head.txt` starts as an identical copy and advances after each successful build. Under the exclusive `.staging` lock, staging rechecks both signatures and requires exactly one directory for every build after the seed through the head. The head must match the latest directory’s `update.txt` byte for byte, or the seed if no build has completed. Gaps and extra entries block staging.
+The existing `seed.txt` is the original signed build 7 v1 feed. Only the host
+verifier reads it, and only with a complete verified v2 history beginning at 8.
+Leave it unchanged. A v1 feed cannot initialize a history or serve as the head.
+At build 8, `head.txt` equals `8/update-v2.txt` byte for byte.
 
-Staging verifies both signed feeds, APK bytes, signer, package, flags, build numbers, names and signed catalog for each build. It verifies the four new release assets and `resources.txt` in private, renames the complete directory to `HISTORY/N` on the same filesystem, then atomically replaces the head with that build’s signed v1 feed. Keep every build intact. Back up the whole history after each success.
+Under the exclusive `.staging` lock, the tool checks the seed and signed v2 head,
+then every consecutive directory after the seed through the head. Each must
+contain exactly `Gym-Coach-N.apk`, `update-v2.txt` and `resources.txt`. It verifies
+the feed signature, code, APK size and SHA-256, signer, package, flags, exact
+manifest and embedded display names, and the embedded signed catalog against the
+private copy. Catalog revisions must increase or repeat identical signed bytes.
+The head must match the last directory's feed exactly, or the initial v2 seed
+before the first successful advance.
 
-If a build fails before the rename, fix the cause and retry the ordinary command, including when the initial seed has already been written. A concurrent attempt fails while the lock exists. If interrupted, first confirm no stage is running. Preserve the directory for investigation. A leftover lock or a mismatch between head and directories blocks further staging. Recover the last complete verified history, accounting for any already staged or distributed build before resuming. Never reinitialize to work around a missing or damaged history. Offline checks cannot detect replacing the entire history with an older consistent backup.
+The tool verifies the new build in private, atomically renames the complete
+directory to `HISTORY/N`, then atomically replaces the head. A failed head rename
+rolls the directory back if possible. After an ordinary failure with a consistent
+history, retry the ordinary command, even after initialization. Back up the whole
+history after each success.
+
+A competing stage fails while the lock exists. Never steal the lock or fill gaps
+by hand. After an interruption, confirm no stage is running and preserve the
+state for investigation. A leftover lock, extra directory or mismatched head
+blocks further staging. Recover a complete verified history and account for every
+already staged or distributed code. Offline verification cannot detect replacement
+of the whole history with an older, internally consistent backup.
 
 ### Release assets
 
-For a separately authorized GitHub Release in `linhui0813-byte/gym-coach`, use tag `android-v0.0.N` and the four files from **one** verified `HISTORY/N` directory. Replace N with the decimal build number. Attach all four before marking the release Latest. Keep it out of prerelease status.
+For a separately authorized GitHub Release, use tag `android-v0.0.N` with the
+decimal build code N. Attach only **`Gym-Coach-N.apk` and `update-v2.txt`** from
+the same verified `HISTORY/N` before marking the release Latest. Leave prerelease
+status off. Keep `resources.txt` private and leave published releases unchanged.
 
-| Client | Latest signed feed | APK under the tag | Android versionName |
-| --- | --- | --- | --- |
-| Current | `update-v2.txt` | `Gym-Coach-N.apk` | Exact chosen name |
-| 0.0.5 | `update.txt` | `Gym-Coach-0.0.N.apk` | `0.0.N` |
-
-Build 5 checks the literal manifest name, so every Latest release needs the compatibility pair even when users skip builds. Its signed notes identify the build and chosen name. Both APKs carry the current updater and the same signed display-name asset. Once either is installed, future checks use only v2. The v2 payload adds the canonical Base64 of the exact UTF-8 name between the SHA-256 digest and notes, under the `gym-coach-update-v2` header. Both feeds bind the app ID, code, length and digest of their own APK. The updater verifies the signature before displaying the available build, compares only codes and stops on verification failure.
+The client reads
+`https://github.com/linhui0813-byte/gym-coach/releases/latest/download/update-v2.txt`
+and downloads
+`https://github.com/linhui0813-byte/gym-coach/releases/download/android-v0.0.N/Gym-Coach-N.apk`.
+The signed `gym-coach-update-v2` payload binds the package, code, APK byte count,
+SHA-256, canonical Base64 of the exact UTF-8 name, and notes. The client verifies
+the signature before displaying an offer. Only a higher code can be installed,
+and Android confirmation is required. See the [Android decision draft](decisions/0034-v2-only-updates.draft.md).
 
 ## Phone verification
 
@@ -267,6 +318,6 @@ Use a disposable saved workout with four distinct exercises in order A, C, B, D.
 
 ## Update verification
 
-When phone testing is separately authorized, use a disposable workout and the same trusted signer throughout. Exercise both 0.0.5 → 8 → 9 and 0.0.5 → 10 with skipped builds. Use the compatibility pair for the first hop from 0.0.5. Verify the chosen label and code in its notes, then verify the installed label and build on the next check. Confirm that a repeated name at a higher code offers an update, while equal or lower codes show both versions without an install action.
+When phone testing is separately authorized, use disposable workouts and the same trusted signer throughout. Manually update in place from 0.0.7 or earlier to 8, then try 8 → 9. In a separate run, skip from 8 to 10. Verify the exact installed and offered names and codes. A repeated name at a higher code must offer an update. Equal or lower codes must show both versions without an install action.
 
 Check offline access to both tabs, changes and size, denied permission, interrupted transfers, cancellation, leaving the app and installer refusal. Checking alone must never download an APK. Select Update Now and confirm in Android to install. Reopen without uninstalling and verify the original workout and its saved order after each hop. Keep the package ID `io.github.linhui0813byte.gymcoach` and existing workout storage throughout.

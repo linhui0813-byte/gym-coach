@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { resourcePayload } from "../catalog.mjs";
 import { validateRepository } from "../../scripts/lib/content-pipeline.mjs";
 
-const [apk, tools, code, nameFile, variant, mode] = process.argv.slice(2);
+const [apk, tools, code, nameFile, mode] = process.argv.slice(2);
 const app = "io.github.linhui0813byte.gymcoach";
 const rootDir = fileURLToPath(new URL("../../", import.meta.url));
 const aapt = (...args) => execFileSync(join(tools, "aapt2"), ["dump", ...args, apk], { encoding: "utf8" });
@@ -22,7 +22,6 @@ const info = badging.slice(0, badging.indexOf(" versionName=")) +
 assert.equal(info.match(/^package: name='([^']+)'/m)?.[1], app, "separate from GC1 and other signing modes");
 assert.equal(info.match(/versionCode='(\d+)'/)?.[1], code);
 assert.ok(info.includes("application-label:'Gym Coach'"));
-if (variant === "legacy") assert.ok(badging.includes("versionName='0.0." + code + "'"));
 assert.match(info, /^launchable-activity: name='io\.github\.linhui0813byte\.gymcoach\.CoachActivity'/m);
 assert.doesNotMatch(info, /^application-debuggable/m);
 assert.doesNotMatch(manifest, /:(debuggable|testOnly)\(/);
