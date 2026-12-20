@@ -1,7 +1,7 @@
 gym-coach - factory board
 =========================
-Nothing at your gates | 2 with the agent | 9 done
-Drawn Dec 20, 11:59 | https://github.com/linhui0813-byte/gym-coach
+1 at your gates | 1 with the agent | 9 done
+Drawn Dec 20, 12:47 | https://github.com/linhui0813-byte/gym-coach
 
 BACKLOG (0)                                 never built
     Nothing here
@@ -9,18 +9,18 @@ BACKLOG (0)                                 never built
 NEW (0)                                     avg stay 40m
     Nothing here
 
-REVIEW (2)                                  avg stay 4h
-    GC11    1m  Flexible APK version names
-    GC9     1m  My Workouts: confirm automatic saves with Undo and Retry
+REVIEW (1)                                  avg stay 4h
+    GC11   48m  Flexible APK version names
 
-READY (0)                                   avg stay 2h
-    Nothing here
+READY (1) [!]                               avg stay 2h
+  * GC9     1m  My Workouts: confirm automatic saves with Undo and Retry
+                > Check, then ship
 
 DONE (9)
-    GC10    1m  Reliable local Android rebuilds and Mac recovery
-    GC8     3h  Lightweight Android APK and independent catalog updates
-    GC6    23h  Protect the current draft when using “Back to preview”
-    GC7    23h  Remove the Equipment filter from the Exercises Library
+    GC10   48m  Reliable local Android rebuilds and Mac recovery
+    GC8     4h  Lightweight Android APK and independent catalog updates
+    GC6     1d  Protect the current draft when using “Back to preview”
+    GC7     1d  Remove the Equipment filter from the Exercises Library
     ... 5 more in .factory/done/
 
 * waits for you. [!] a stage that holds one.
