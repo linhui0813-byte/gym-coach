@@ -213,6 +213,13 @@ Use disposable workouts offline. Start with an empty list, then save three worko
 4. With TalkBack, check that names and positions distinguish the two workouts. Use Move up and Move down at both levels. Check the disabled end controls, spoken results and new positions. Rotate with one workout open, then use Android Back to collapse it.
 5. Tap Delete on the second namesake. Check its name and position. Try Cancel, Android Back and rotation separately. Confirm only on a fresh prompt, check the surviving namesake and relaunch. Delete through the last workout, relaunch, check the initial empty message, then save again.
 
+### Automatic save feedback
+
+1. Repeat the header and exercise moves above with both grips and buttons. After a successful move, check for one **✓ Changes saved** row with **Undo** below the list and above Return to draft when present. Check that the list scrolls and both top tabs still work. Expect silence on first run, during a drag, after a cancelled or same-position drop, and when editing or saving a Preview draft.
+2. Make two moves about a second apart. The row should stay visible for about two seconds after the second move. Undo should reverse only that move. Check the expanded namesake, rotate and relaunch. The order should persist and the action should be gone.
+3. At 320–360 dp with enlarged text, check wrapping and tap targets. With TalkBack, listen for the new position, save result and action together. Check the extended time to act on Android 10 or later. On Android 8–9, touch exploration allows ten seconds.
+4. The JVM cases in `SavedWorkoutsTest` block the temporary staging path to test **Couldn't save changes** and **Retry** for both moves and Undo. They also exercise repeated taps, expired actions, changed files and unreadable storage without touching phone data.
+
 ### Back to preview
 
 Use a disposable saved workout with four distinct exercises in order A, C, B, D. Repeat with a long name, large text and TalkBack at 320–360 dp. Both drafts are stored privately across restarts. Only Save workout in Preview creates a saved record.

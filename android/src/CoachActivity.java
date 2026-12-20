@@ -14,6 +14,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.view.accessibility.AccessibilityManager;
 import android.widget.BaseAdapter;
 import android.widget.Button;
 import android.widget.EditText;
@@ -60,6 +61,8 @@ public final class CoachActivity extends Activity {
     private TextView leftCue, rightCue;
     private final EnumMap<Coach.Region, Button> chips = new EnumMap<>(Coach.Region.class);
     private LinearLayout footer;
+    private LinearLayout feedbackBar;
+    private Runnable feedbackTimeout;
     private ListView list;
     private ListDrag drag;
     private EditText input;
@@ -255,6 +258,11 @@ public final class CoachActivity extends Activity {
         list.setEmptyView(emptyScroll);
         screen.addView(body, new LinearLayout.LayoutParams(MATCH_PARENT, 0, 1));
 
+        feedbackBar = ui.box(HORIZONTAL, 12, 4);
+        feedbackBar.setBackgroundColor(INK);
+        feedbackBar.setVisibility(GONE);
+        screen.addView(feedbackBar, ui.fill());
+
         footer = ui.box(HORIZONTAL, 12, shortScreen ? 4 : 10);
         footer.setBackgroundColor(PAPER);
         count = ui.text("", 16, INK, true);
@@ -355,6 +363,7 @@ public final class CoachActivity extends Activity {
 
     private void render() {
         drag.cancel();
+        if (coach.feedback() == null) hideFeedback();
         boolean library = coach.tab == LIBRARY_TAB;
         libraryTab.setSelected(library);
         workoutsTab.setSelected(!library);
@@ -557,14 +566,79 @@ public final class CoachActivity extends Activity {
         }
 
         private void moveRow(SavedRows.Row row, int to) {
-            if (!current() || !applied(coach.moveSaved(row, to))) return;
-            Workouts next = new Workouts();
-            list.setAdapter(next);
-            int position = row.isHeader() ? next.rows.header(to) : next.rows.header(row.workoutIndex) + 1 + to;
-            list.setSelectionFromTop(position, 0);
+            if (!current()) return;
+            Coach.Change result = coach.moveSaved(row, to);
+            if (result == Coach.Change.APPLIED) {
+                Workouts next = new Workouts();
+                list.setAdapter(next);
+                int position = row.isHeader() ? next.rows.header(to) : next.rows.header(row.workoutIndex) + 1 + to;
+                list.setSelectionFromTop(position, 0);
+            }
             String what = row.isHeader() ? row.workout.name : "Exercise";
-            list.announceForAccessibility(what + " moved to position " + (to + 1) + " of " + row.count());
+            finishOrder(result, what + " moved to position " + (to + 1) + " of " + row.count());
         }
+    }
+
+    private void applyFeedback(Coach.SaveFeedback feedback, String move) {
+        if (drag.active()) return;
+        Coach.Change result = coach.applyFeedback(feedback);
+        if (result == Coach.Change.APPLIED) {
+            int position = list.getFirstVisiblePosition();
+            int offset = list.getChildCount() == 0 ? 0 : list.getChildAt(0).getTop() - list.getPaddingTop();
+            list.setAdapter(new Workouts());
+            list.setSelectionFromTop(position, offset);
+        }
+        finishOrder(result, move);
+    }
+
+    private void finishOrder(Coach.Change result, String move) {
+        if (result == Coach.Change.IGNORED) return;
+        hideFeedback();
+        Coach.SaveFeedback feedback = coach.feedback();
+        if (feedback == null) {
+            if (applied(result)) list.announceForAccessibility("Change undone.");
+            return;
+        }
+
+        TextView message = ui.text(feedback.message(), 15, PAPER, true);
+        message.setPaddingRelative(ui.dp(4), 0, ui.dp(8), 0);
+        feedbackBar.addView(message, ui.share());
+        // A posted click on an old button must never pick up a newer listener.
+        Button button = WorkoutCard.action(ui, feedback.action());
+        button.setMinWidth(ui.dp(64));
+        ui.surface(button, MINT, 14, 0);
+        boolean saved = result == Coach.Change.APPLIED;
+        button.setContentDescription(saved ? "Undo last move" : "Retry saving changes");
+        button.setOnClickListener(v -> applyFeedback(feedback, move));
+        feedbackBar.addView(button, WRAP_CONTENT, WRAP_CONTENT);
+        feedbackBar.setVisibility(VISIBLE);
+        // One announcement prevents the status from interrupting the new position.
+        list.announceForAccessibility((saved ? move + ". " : "") + feedback.message()
+                + ". " + feedback.action() + " available.");
+        feedbackTimeout = () -> {
+            if (coach.feedback() != feedback) return;
+            coach.expireFeedback(feedback);
+            hideFeedback();
+        };
+        feedbackBar.postDelayed(feedbackTimeout, feedbackDuration());
+    }
+
+    private int feedbackDuration() {
+        int normal = 2000;
+        AccessibilityManager manager = getSystemService(AccessibilityManager.class);
+        if (manager == null) return normal;
+        if (Build.VERSION.SDK_INT >= 29) {
+            return manager.getRecommendedTimeoutMillis(normal,
+                    AccessibilityManager.FLAG_CONTENT_TEXT | AccessibilityManager.FLAG_CONTENT_CONTROLS);
+        }
+        return manager.isTouchExplorationEnabled() ? 10000 : normal;
+    }
+
+    private void hideFeedback() {
+        if (feedbackTimeout != null) feedbackBar.removeCallbacks(feedbackTimeout);
+        feedbackTimeout = null;
+        feedbackBar.setVisibility(GONE);
+        feedbackBar.removeAllViews();
     }
 
     private void showCopy() {
@@ -574,6 +648,7 @@ public final class CoachActivity extends Activity {
     }
 
     private void askPreview(Coach.PreviewRequest request) {
+        hideFeedback();
         Workout incoming = request.row.workout;
         LinearLayout options = ui.box(VERTICAL, 20, 16);
         TextView title = ui.text("Back to preview", 20, INK, true);
@@ -631,6 +706,7 @@ public final class CoachActivity extends Activity {
 
     private void askDelete(SavedRows.Row row) {
         if (!coach.requestDelete(row)) return;
+        hideFeedback();
         dialog = new AlertDialog.Builder(this).setTitle("Delete workout?")
                 .setMessage("Delete “" + row.workout.name + "” (workout " + (row.workoutIndex + 1)
                         + ") from this device? This can’t be undone.")
@@ -649,7 +725,7 @@ public final class CoachActivity extends Activity {
             case APPLIED:
                 return true;
             case STALE:
-                navigate(WORKOUTS);
+                render();
                 notice("Saved workouts changed. Review the refreshed list and try again.");
                 break;
             case STORAGE_ERROR:
@@ -801,6 +877,8 @@ public final class CoachActivity extends Activity {
     @Override protected void onPause() {
         keepDrafts();
         drag.cancel();
+        coach.expireFeedback(coach.feedback());
+        hideFeedback();
         super.onPause();
     }
 

@@ -61,6 +61,7 @@ final class Coach {
     Workout opened;
     private SavedRows.Row pendingDelete;
     private PreviewRequest pendingPreview;
+    private SaveFeedback feedback;
     private Workout aside;
     String name = "";
     boolean preview, naming, unreadable;
@@ -105,6 +106,7 @@ final class Coach {
     void show(Tab destination) {
         cancelDelete();
         pendingPreview = null;
+        feedback = null;
         tab = destination;
         opened = null;
         preview = false;
@@ -174,24 +176,69 @@ final class Coach {
     }
 
     Change moveSaved(SavedRows.Row row, int to) {
-        if (!row.current(this) || deciding() || to < 0 || to >= row.count() || to == row.index()) {
+        if (!row.current(this) || deciding() || naming || to < 0 || to >= row.count() || to == row.index()) {
             return Change.IGNORED;
         }
         List<Workout> next = new ArrayList<>(workouts);
-        Workout expanded = opened;
         if (row.isHeader()) {
             next.add(to, next.remove(row.workoutIndex));
+            if (WorkoutStore.sameContents(next, workouts)) return Change.IGNORED;
         } else {
             List<String> ids = new ArrayList<>(row.workout.ids);
             ids.add(to, ids.remove(row.exerciseIndex));
-            expanded = new Workout(row.workout.name, ids);
-            next.set(row.workoutIndex, expanded);
+            next.set(row.workoutIndex, new Workout(row.workout.name, ids));
         }
-        return commit(next, expanded);
+        return saveOrder(next, false);
+    }
+
+    // Each attempt owns a distinct action, even when the same order occurs again.
+    static final class SaveFeedback {
+        private enum Kind { UNDO, RETRY_MOVE, RETRY_UNDO }
+        private final Kind kind;
+        private final List<Workout> expected, target;
+
+        private SaveFeedback(Kind kind, List<Workout> expected, List<Workout> target) {
+            this.kind = kind;
+            this.expected = expected;
+            this.target = target;
+        }
+
+        String message() { return kind == Kind.UNDO ? "✓ Changes saved" : "Couldn't save changes"; }
+        String action() { return kind == Kind.UNDO ? "Undo" : "Retry"; }
+    }
+
+    SaveFeedback feedback() { return feedback; }
+
+    void expireFeedback(SaveFeedback action) {
+        if (feedback == action) feedback = null;
+    }
+
+    Change applyFeedback(SaveFeedback action) {
+        if (action == null || action != feedback || action.expected != workouts || tab != Tab.WORKOUTS
+                || unreadable || deciding() || naming || preview) return Change.IGNORED;
+        // Publish a fresh list so Undo cannot make a previously bound row current again.
+        return saveOrder(new ArrayList<>(action.target), action.kind != SaveFeedback.Kind.RETRY_MOVE);
+    }
+
+    private Change saveOrder(List<Workout> next, boolean undo) {
+        feedback = null;
+        List<Workout> before = workouts;
+        // Header moves retain every object. An exercise move replaces just its parent in place.
+        Workout expanded = opened;
+        if (opened != null && !next.contains(opened)) expanded = next.get(before.indexOf(opened));
+        Change result = commit(next, expanded);
+        if (result == Change.APPLIED && !undo) {
+            feedback = new SaveFeedback(SaveFeedback.Kind.UNDO, workouts, before);
+        } else if (result == Change.STORAGE_ERROR && !unreadable) {
+            feedback = new SaveFeedback(undo ? SaveFeedback.Kind.RETRY_UNDO : SaveFeedback.Kind.RETRY_MOVE,
+                    before, Collections.unmodifiableList(next));
+        }
+        return result;
     }
 
     boolean requestDelete(SavedRows.Row row) {
         if (!row.current(this) || !row.isHeader() || deciding()) return false;
+        feedback = null;
         pendingDelete = row;
         return true;
     }
@@ -216,6 +263,7 @@ final class Coach {
     Change copyToPreview(SavedRows.Row row) {
         Change check = checkPreview(row);
         if (check != Change.APPLIED) return check;
+        feedback = null;
         if (!draft.isEmpty()) {
             pendingPreview = new PreviewRequest(row);
             return Change.NEEDS_CHOICE;
@@ -273,8 +321,14 @@ final class Coach {
 
     private Change checkSnapshot() {
         try {
-            return store.matches(workouts) ? Change.APPLIED : Change.STALE;
+            List<Workout> stored = store.read();
+            if (WorkoutStore.sameContents(stored, workouts)) return Change.APPLIED;
+            feedback = null;
+            workouts = Collections.unmodifiableList(stored);
+            opened = null;
+            return Change.STALE;
         } catch (IOException | SecurityException error) {
+            feedback = null;
             unreadable = true;
             return Change.STORAGE_ERROR;
         }
