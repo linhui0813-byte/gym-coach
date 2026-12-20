@@ -41,11 +41,18 @@ public final class UpdateTest {
     }
 
     private static void metadata() throws Exception {
-        String payload = "gym-coach-update-v1\n" + APP + "\n2\n4\n" + digest + "\nChanges 💪\nSecond line";
+        String payload = "gym-coach-update-v2\n" + APP + "\n2\n4\n" + digest + "\nTmV4dA==\nChanges 💪\nSecond line";
         byte[] bytes = sign(payload);
         Update update = parse(bytes);
+        byte[] v1 = sign("gym-coach-update-v1\n" + APP + "\n6\n4\n" + digest + "\nBuild 6");
+        rejects(() -> parse(v1));
+        rejects(() -> Update.parseLegacy(bytes, keys.getPublic()));
+        Update old = Update.parseLegacy(v1, keys.getPublic());
+        check(old.name.equals("0.0.6") && old.url().equals(BASE + "download/android-v0.0.6/Gym-Coach-0.0.6.apk"));
+        old.checkArchive(5, APP, 6, "0.0.6", false, new byte[]{1}, new byte[][]{{1}});
+        rejects(() -> old.checkArchive(5, APP, 6, "Next", false, new byte[]{1}, new byte[][]{{1}}));
         check(update.code == 2 && update.size == 4 && update.notes.equals("Changes 💪\nSecond line"));
-        check(update.filename().equals("Gym-Coach-0.0.2.apk"));
+        check(update.filename().equals("Gym-Coach-2.apk"));
         for (int i = 0; i < bytes.length; i++) {
             byte[] mutation = bytes.clone();
             mutation[i] ^= 1;
@@ -54,17 +61,19 @@ public final class UpdateTest {
         rejects(() -> Update.parse(bytes, key().getPublic()));
         rejects(() -> parse(new byte[0]));
         rejects(() -> parse(new byte[16385]));
-        for (String bad : new String[]{payload.replace(APP, "coach.spike.debug"), payload.replace("v1", "v2"),
+        for (String bad : new String[]{payload.replace(APP, "coach.spike.debug"), payload.replace("v2", "v1"),
+                payload.replace("TmV4dA==", "IA=="), payload.replace("TmV4dA==", "AA=="),
+                payload.replace("TmV4dA==", "/w=="), payload.replace("TmV4dA==", "TmV4dA"),
                 payload.replace(digest, digest.toUpperCase(Locale.ROOT)), payload.replace(digest, "../other.apk"),
                 payload.replace(digest, digest.substring(1)), payload.substring(0, payload.indexOf("Changes")) + "   ",
                 payload.replace("\n4\n", "\n0\n"), payload.replace("\n4\n", "\n536870913\n"),
                 payload.replace("\n2\n", "\n2147483648\n"), payload.replace("\n2\n", "\n01\n")}) {
             rejects(() -> parse(sign(bad)));
         }
-        String versioned = BASE + "download/android-v0.0.2/update.txt";
+        String versioned = BASE + "download/android-v0.0.2/update-v2.txt";
         String cdn = "https://release-assets.githubusercontent.com/github-production-release-asset/123/01234567-89ab-cdef-0123-456789abcdef?sig=example&jwt=x";
-        check(Update.LATEST.equals(BASE + "latest/download/update.txt"));
-        check(update.url().equals(BASE + "download/android-v0.0.2/Gym-Coach-0.0.2.apk"));
+        check(Update.LATEST.equals(BASE + "latest/download/update-v2.txt"));
+        check(update.url().equals(BASE + "download/android-v0.0.2/Gym-Coach-2.apk"));
         check(Update.redirect(Update.LATEST, versioned).equals(versioned));
         check(Update.redirect(versioned, cdn).equals(cdn));
         check(Update.redirect(update.url(), cdn).equals(cdn));
@@ -90,7 +99,7 @@ public final class UpdateTest {
         check(progress.get(progress.size() - 1) == 100);
         rejects(() -> Update.redirect(cdn, cdn));
         rejects(() -> Update.redirect(update.url(), versioned));
-        for (String bad : new String[]{versioned + "?x", versioned.replace("android-", ""),
+        for (String bad : new String[]{versioned.replace("update-v2", "update"), versioned + "?x", versioned.replace("android-", ""),
                 versioned.replace("gym-coach", "another"), versioned.replace("2/", "02/"),
                 cdn.replace("https:", "http:"), cdn.replace(".com/", ".com:443/"),
                 cdn.replace(".com/", ".com.evil/"), cdn.replace("https://", "https://user@"),
@@ -102,18 +111,20 @@ public final class UpdateTest {
     private static void identity(Update update) throws Exception {
         byte[] cert = {1}, other = {2};
         byte[][] same = {cert};
-        update.checkArchive(1, APP, 2, cert, same);
+        update.checkArchive(1, APP, 2, "Next", false, cert, same);
+        rejects(() -> update.checkArchive(1, APP, 2, "0.0.2", false, cert, same));
+        rejects(() -> update.checkArchive(1, APP, 2, "Next", true, cert, same));
         for (int installed = 1; installed < 32; installed++) {
             check(update.newerThan(installed) == (installed < 2));
         }
-        rejects(() -> update.checkArchive(2, APP, 2, cert, same));
-        rejects(() -> update.checkArchive(3, APP, 2, cert, same));
-        rejects(() -> update.checkArchive(1, APP, 3, cert, same));
-        rejects(() -> update.checkArchive(1, APP, (1L << 32) + 2, cert, same));
-        rejects(() -> update.checkArchive(1, "coach.spike.debug", 2, cert, same));
-        rejects(() -> update.checkArchive(1, APP, 2, cert, new byte[][]{other}));
-        rejects(() -> update.checkArchive(1, APP, 2, cert, new byte[][]{cert, other}));
-        rejects(() -> update.checkArchive(1, APP, 2, cert, new byte[0][]));
+        rejects(() -> update.checkArchive(2, APP, 2, "Next", false, cert, same));
+        rejects(() -> update.checkArchive(3, APP, 2, "Next", false, cert, same));
+        rejects(() -> update.checkArchive(1, APP, 3, "Next", false, cert, same));
+        rejects(() -> update.checkArchive(1, APP, (1L << 32) + 2, "Next", false, cert, same));
+        rejects(() -> update.checkArchive(1, "coach.spike.debug", 2, "Next", false, cert, same));
+        rejects(() -> update.checkArchive(1, APP, 2, "Next", false, cert, new byte[][]{other}));
+        rejects(() -> update.checkArchive(1, APP, 2, "Next", false, cert, new byte[][]{cert, other}));
+        rejects(() -> update.checkArchive(1, APP, 2, "Next", false, cert, new byte[0][]));
     }
 
     private static class Response extends HttpsURLConnection {
@@ -182,7 +193,7 @@ public final class UpdateTest {
         digest = String.format("%064x", new java.math.BigInteger(1, MessageDigest.getInstance("SHA-256").digest(APK)));
         check(APP.equals(Update.APP));
         metadata();
-        Update update = parse(sign("gym-coach-update-v1\n" + APP + "\n2\n4\n" + digest + "\nNext"));
+        Update update = parse(sign("gym-coach-update-v2\n" + APP + "\n2\n4\n" + digest + "\nTmV4dA==\nNext"));
         identity(update);
         streaming(update);
         System.out.println(passed + " updater checks passed");

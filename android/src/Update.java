@@ -12,19 +12,21 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 /** Shared by the Android client and the offline feed tool. */
 final class Update {
     static final String APP = "io.github.linhui0813byte.gymcoach";
-    static final String HEADER = "gym-coach-update-v1\n" + APP + "\n";
+    static final String LEGACY = "gym-coach-update-v1\n" + APP + "\n";
+    static final String HEADER = "gym-coach-update-v2\n" + APP + "\n";
     static final int MAX_MANIFEST = 16384, MAX_APK = 512 * 1024 * 1024;
     final int code, size;
-    final String hash, notes;
+    final String hash, notes, name;
+    private final boolean legacy;
 
     private static final String ROOT = "https://github.com/linhui0813-byte/gym-coach/releases/";
-    static final String LATEST = ROOT + "latest/download/update.txt";
+    static final String LATEST = ROOT + "latest/download/update-v2.txt";
     String url() { return ROOT + "download/android-v0.0." + code + "/" + filename(); }
 
     static String redirect(String from, String location) throws GeneralSecurityException {
         if (location == null || !from.startsWith(ROOT)) throw new GeneralSecurityException("Unexpected redirect");
         if (LATEST.equals(from) && location.startsWith(ROOT)
-                && location.substring(ROOT.length()).matches("download/android-v0[.]0[.][1-9][0-9]{0,9}/update[.]txt"))
+                && location.substring(ROOT.length()).matches("download/android-v0[.]0[.][1-9][0-9]{0,9}/update-v2[.]txt"))
             return location;
         URI uri = URI.create(location);
         if ("https".equals(uri.getScheme()) && "release-assets.githubusercontent.com".equals(uri.getRawAuthority())
@@ -47,6 +49,14 @@ final class Update {
     }
 
     static Update parse(byte[] bytes, PublicKey key) throws IOException, GeneralSecurityException {
+        return new Update(verify(bytes, key), false);
+    }
+
+    static Update parseLegacy(byte[] bytes, PublicKey key) throws IOException, GeneralSecurityException {
+        return new Update(verify(bytes, key), true);
+    }
+
+    private static String verify(byte[] bytes, PublicKey key) throws IOException, GeneralSecurityException {
         if (bytes.length > MAX_MANIFEST) throw new IOException("Manifest too large");
         String[] envelope = UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString().split("\n", 2);
         if (envelope.length != 2) throw new IOException("Missing signature");
@@ -56,27 +66,45 @@ final class Update {
         verifier.update(envelope[1].getBytes(UTF_8));
         if (!Base64.getEncoder().encodeToString(signature).equals(envelope[0]) || !verifier.verify(signature))
             throw new SignatureException("Invalid signature");
-        return new Update(envelope[1]);
+        return envelope[1];
     }
 
-    private Update(String payload) throws IOException {
-        if (!payload.startsWith(HEADER)) throw new IOException("Wrong feed");
-        String[] fields = payload.substring(HEADER.length()).split("\n", 4);
-        if (fields.length != 4) throw new IOException("Missing fields");
+    static String label(byte[] bytes) throws IOException {
+        String value = UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
+        if (value.indexOf('\0') >= 0 || value.codePoints().allMatch(c ->
+                Character.isWhitespace(c) || Character.isSpaceChar(c) || c == 0x85))
+            throw new IOException("Invalid version name");
+        return value;
+    }
+
+    private Update(String payload, boolean legacy) throws IOException {
+        this.legacy = legacy;
+        String header = legacy ? LEGACY : HEADER;
+        if (!payload.startsWith(header)) throw new IOException("Wrong feed");
+        int count = legacy ? 4 : 5;
+        String[] fields = payload.substring(header.length()).split("\n", count);
+        if (fields.length != count) throw new IOException("Missing fields");
         code = positive(fields[0]);
         size = positive(fields[1]);
         hash = fields[2];
-        notes = fields[3];
+        name = legacy ? "0.0." + code : label(Base64.getDecoder().decode(fields[3]));
+        if (!legacy && !Base64.getEncoder().encodeToString(name.getBytes(UTF_8)).equals(fields[3]))
+            throw new IOException("Invalid version encoding");
+        notes = fields[count - 1];
         if (size > MAX_APK || !hash.matches("[0-9a-f]{64}") || notes.trim().isEmpty()
                 || notes.indexOf('\0') >= 0) throw new IOException("Invalid update");
     }
 
-    String filename() { return "Gym-Coach-0.0." + code + ".apk"; }
+    String filename() { return filename(code, legacy); }
+    static String filename(int code, boolean legacy) { return "Gym-Coach-" + (legacy ? "0.0." : "") + code + ".apk"; }
+    static String display(String name, long code) { return "Build " + code + " • " + name; }
     boolean newerThan(long installed) { return code > installed; }
 
-    void checkArchive(long installed, String app, long version, byte[] current, byte[][] signers)
+    void checkArchive(long installed, String app, long version, String manifestName, boolean unsafe,
+                      byte[] current, byte[][] signers)
             throws GeneralSecurityException {
-        if (!newerThan(installed) || !APP.equals(app) || version != code || signers.length != 1
+        if (!newerThan(installed) || !APP.equals(app) || version != code || unsafe
+                || !name.equals(manifestName) || signers.length != 1
                 || current.length == 0 || !MessageDigest.isEqual(current, signers[0]))
             throw new GeneralSecurityException("Archive does not match");
     }
