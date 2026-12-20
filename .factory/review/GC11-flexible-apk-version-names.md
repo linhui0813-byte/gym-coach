@@ -38,3 +38,6 @@ notes:
 - Merged `android/spike` (`f343aee`) into the branch and resolved six conflicts in the release scripts, pair test, staged check, feed tool and signer helper. Both flexible names and the independent catalog remain.
 - `npm test` passed: 483 unit tests and 412 integration tests, one skipped. `npm run build` passed. Android JVM checks passed, including 615 updater checks, flexible names, catalog integrity and draft survival. The disposable-key pair test staged builds 6–8 on both feeds, regenerated the catalog without the SDK, and reused the bridge artwork offline. No installs. No phone, production signer, live update or publication.
 - Build cleanup was recorded by the build run. Review cleanup: task processes finished. Removed the review worktree's disposable outputs, logs and temporary homes. Kept ignored `node_modules/` for retesting, shared caches and existing tools. No distributable APK or device evidence was produced.
+
+## factory · 2026-12-20 11:59
+Back to review. Merge conflict in android/test/pair.sh on android/spike at b142b5f1740bcd9e66ced8e0b22d802721fde835. Merge the updated base and preserve both the offline rebuild's --keep-test-apk contract and the flexible version tests. Retest both the offline rebuild and the standalone pair command.
