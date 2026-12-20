@@ -1,24 +1,25 @@
 gym-coach - factory board
 =========================
-Nothing at your gates | 2 with the agent | 11 done | 1 sent back
-Drawn Dec 21, 01:19 | https://github.com/linhui0813-byte/gym-coach
+1 at your gates | 1 with the agent | 11 done | 1 sent back
+Drawn Dec 21, 02:02 | https://github.com/linhui0813-byte/gym-coach
 
 BACKLOG (0)                                 never built
     Nothing here
 
 NEW (1)                                     avg stay 58m
-    GC13    3h  Undo removals and reordering in Preview Workout
+    GC13    4h  Undo removals and reordering in Preview Workout
 
-REVIEW (1)                                  avg stay 4h
-    GC12    1m  Retire the legacy Android APK and update feed
-
-READY (0)                                   avg stay 3h
+REVIEW (0)                                  avg stay 3h
     Nothing here
 
+READY (1) [!]                               avg stay 3h
+  * GC12    1m  Retire the legacy Android APK and update feed
+                > Check, then ship
+
 DONE (11)
-    GC11    4h  Flexible APK version names (round 2)
-    GC9     4h  My Workouts: confirm automatic saves with Undo and Retry
-    GC10   13h  Reliable local Android rebuilds and Mac recovery
+    GC11    5h  Flexible APK version names (round 2)
+    GC9     5h  My Workouts: confirm automatic saves with Undo and Retry
+    GC10   14h  Reliable local Android rebuilds and Mac recovery
     GC8    17h  Lightweight Android APK and independent catalog updates
     ... 7 more in .factory/done/
 
