@@ -610,7 +610,7 @@ public final class SavedWorkoutsTest {
         System.out.println("10 saved workout cases passed");
         undoOrders(dir.resolve("undo-orders"));
         rapidChanges(dir.resolve("rapid"));
-        retryChanges(dir.resolve("retry"));
+        retryChanges(dir.resolve("saved-workout-retry"));
         staleFeedback(dir.resolve("stale-feedback"));
         feedbackLifetime(dir.resolve("lifetime"));
         System.out.println("6 autosave cases passed");
