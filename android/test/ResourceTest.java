@@ -160,7 +160,8 @@ public final class ResourceTest {
         oneAlias.checkVersion(none);
         check(restart.apply(restart.plan(none,job),source,job)==oneAlias.byHash.size(),"explicit removal");
         check(restart.current().entries.isEmpty(),"removed art must not resolve");
-        check(workouts.matches(original) && Arrays.equals(before,Files.readAllBytes(saved)),"workout changed");
+        check(WorkoutStore.sameContents(workouts.read(), original)
+                && Arrays.equals(before, Files.readAllBytes(saved)), "workout changed");
         System.out.println("Trust, zero-byte replay, corruption, missing, failure, cancellation, retry, deduplication, GC and workouts passed");
     }
     public static void main(String[] args) throws Exception {
