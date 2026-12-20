@@ -235,7 +235,16 @@ Use a narrow phone (320–360 dp) offline with a disposable workout. Start with 
 4. With the bar showing, scroll the final row fully into view. Check that only the total and Preview workout → appear. Open Preview and check hidden choices in selection order. Enlarge an image and dismiss it with Back. Confirm Save workout appears only in Preview.
 5. With enough rows to scroll, drag a grip to each end and hold it near the edge. Drop, then try canceling another drag. Check that a swipe away from the grip scrolls normally. With TalkBack, check the named move and deselect controls, disabled first and last moves, and the new position after each move.
 6. Deselect a hidden choice. Try Close and Android Back on separate visits. Check the previous region, scroll position, checkmarks, edited order on reopening Preview and unchanged My Workouts. Rotate while browsing, in Preview and while entering a name. Cancel naming and reopen Preview.
-7. Save from Preview, relaunch and check the displayed order in My Workouts. Remove the last selection by checkbox and then in a separate draft by deselecting in Preview. Both should return to browsing with the entire bar hidden.
+7. Save from Preview, relaunch and check the displayed order in My Workouts.
+
+### Preview Workout Undo
+
+1. Select three exercises across two regions in a different order from the Library. Check that launch and additions are quiet. Uncheck the middle choice. Expect **Exercise removed** with **Undo** above the selection footer. Undo should restore its checkmark and count without leaving the filtered Library. Open Preview and check the exact original order.
+2. Deselect the middle exercise in Preview and undo it. Check numbering, move controls and Save workout. Remove the last remaining exercise while its region is hidden. The filtered Library should return with **Exercise removed** and **Undo** still visible, even with the selection footer hidden. Neither Save nor Preview should be offered at zero. Undo should reopen Preview with that one exercise. Repeat by unchecking the last choice in the Library. Undo should stay in the Library.
+3. Use the grip, Move up and Move down in turn. Expect **Order changed** with **Undo** after each completed move. Undo should restore the exact previous order once. Cancel a drag and drop on the original row separately. Neither should start a new message or restart the timer.
+4. Make two edits a second apart. Only the second should undo, with about two seconds to act from that edit. Try adding a choice, changing regions, switching tabs or drafts, naming, rotating and backgrounding separately. Check the old action disappears. Relaunch after Undo and check the restored order and draft names without a returning action.
+5. Repeat at 320–360 dp with enlarged text and TalkBack. Check wrapping, the named Undo button, the move position and action announcement, the longer accessibility timeout and the final scrollable row. With a second draft, check that Return to draft remains reachable below Undo.
+6. Edit a copy and check that the saved source stays unchanged. Only explicit Save should create a new workout. Expect no draft **Changes saved** message, Clear button or **Preview cleared** message.
 
 ### My Workouts
 
@@ -249,7 +258,7 @@ Use disposable workouts offline. Start with an empty list, then save three worko
 
 ### Automatic save feedback
 
-1. Repeat the header and exercise moves above with both grips and buttons. After a successful move, check for one **✓ Changes saved** row with **Undo** below the list and above Return to draft when present. Check that the list scrolls and both top tabs still work. Expect silence on first run, during a drag, after a cancelled or same-position drop, and when editing or saving a Preview draft.
+1. Repeat the header and exercise moves above with both grips and buttons. After a successful move, check for one **✓ Changes saved** row with **Undo** below the list and above Return to draft when present. Check that the list scrolls and both top tabs still work. Expect silence on first run, during a drag and after a cancelled or same-position drop. The automatic save message belongs only to My Workouts.
 2. Make two moves about a second apart. The row should stay visible for about two seconds after the second move. Undo should reverse only that move. Check the expanded namesake, rotate and relaunch. The order should persist and the action should be gone.
 3. At 320–360 dp with enlarged text, check wrapping and tap targets. With TalkBack, listen for the new position, save result and action together. Check the extended time to act on Android 10 or later. On Android 8–9, touch exploration allows ten seconds.
 4. The JVM cases in `SavedWorkoutsTest` block the temporary staging path to test **Couldn't save changes** and **Retry** for both moves and Undo. They also exercise repeated taps, expired actions, changed files and unreadable storage without touching phone data.

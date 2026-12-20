@@ -241,7 +241,152 @@ public final class CoachTest {
         for (String id : ids) large.toggle(id);
         large.openPreview();
         check(large.move("id-0", 999) && large.rows().get(999).equals("id-0"), "drag to last");
+        check(large.undoDraft(large.draftUndo()) && large.rows().equals(ids), "undo long drag");
+        large.move("id-0", 999);
         check(large.move("id-0", 0) && large.rows().equals(ids), "drag to first");
+    }
+
+    private static Coach.DraftUndo offered(Coach c, String message) {
+        Coach.DraftUndo undo = c.draftUndo();
+        check(undo != null && message.equals(undo.message()) && c.feedback() == null,
+                "expected only draft feedback: " + message);
+        return undo;
+    }
+
+    private static void undoRemovals(Path file) {
+        Coach c = launch(file);
+        List<String> before = Arrays.asList(C, A, B);
+        c.restoreAside(Arrays.asList(B, C), "Other");
+        Workout other = c.aside();
+        for (boolean preview : new boolean[]{false, true}) for (String id : before) {
+            c.restoreDraft("all", before, "  Draft ", preview);
+            if (preview) c.deselect(id);
+            else c.toggle(id);
+            List<String> remaining = new ArrayList<>(before);
+            remaining.remove(id);
+            check(c.selected.equals(remaining) && c.preview == preview, "remove exactly one choice");
+            Coach.DraftUndo undo = offered(c, "Exercise removed");
+            c.deselect(id);
+            check(c.undoDraft(undo) && !c.undoDraft(undo) && c.draftUndo() == null, "single-use removal");
+            check(c.selected.equals(before) && c.preview == preview && c.rows().equals(preview ? before : LIBRARY)
+                    && c.name.equals("  Draft ") && c.aside() == other, "restore position, view and both drafts");
+        }
+        check(!Files.exists(file), "draft changes never create a saved workout");
+    }
+
+    private static void undoLast(Path file) {
+        for (boolean preview : new boolean[]{false, true}) {
+            Coach c = launch(file);
+            c.toggle(preview ? B : A);
+            c.filter(BACK);
+            if (preview) {
+                c.openPreview();
+                c.deselect(B);
+            } else c.toggle(A);
+            check(c.browsing() && c.rows().equals(Arrays.asList(A, C)) && c.selected.isEmpty()
+                    && !c.canUseSelection(), "last removal returns to filtered Library without Save");
+            Coach.DraftUndo undo = offered(c, "Exercise removed");
+            check(c.undoDraft(undo) && c.preview == preview && c.region == BACK && c.canUseSelection()
+                    && c.selected.equals(Collections.singletonList(preview ? B : A)), "restore to originating view");
+            check(c.rows().equals(preview ? Collections.singletonList(B) : Arrays.asList(A, C)),
+                    "show selected row in Preview or preserve Library filter");
+        }
+    }
+
+    private static void undoMoves(Path file) {
+        Coach c = launch(file);
+        check(c.draftUndo() == null && !c.undoDraft(null), "quiet first run");
+        List<String> before = Arrays.asList(B, C, A);
+        for (String id : before) c.toggle(id);
+        c.openPreview();
+        RowDrag cancelled = new RowDrag(0, hit -> hit, to -> c.move(B, to));
+        cancelled.cancel();
+        cancelled.drop(2);
+        check(!c.move(B, -1) && !c.move(B, 3) && !c.move("missing", 1) && !c.move(C, 1)
+                && c.draftUndo() == null && c.selected.equals(before), "adds and ineffective moves stay quiet");
+        for (String id : before) for (int to = 0; to < before.size(); to++) {
+            int from = before.indexOf(id);
+            if (from == to) continue;
+            List<String> after = new ArrayList<>(before);
+            after.add(to, after.remove(from));
+            if (to > from) new RowDrag(from, hit -> hit, dest -> c.move(id, dest)).drop(to);
+            else check(c.move(id, to), "move button");
+            Coach.DraftUndo undo = offered(c, "Order changed");
+            check(c.rows().equals(after) && !c.move(id, to) && c.draftUndo() == undo, "effective move only");
+            check(c.undoDraft(undo) && c.preview && c.rows().equals(before) && c.draftUndo() == null
+                    && !c.undoDraft(undo), "Undo restores exact order once");
+        }
+    }
+
+    private static void draftUndoLifetime(Path file) {
+        Coach c = launch(file);
+        c.restoreDraft("all", LIBRARY, "Draft", true);
+        c.move(A, 2);
+        Coach.DraftUndo first = offered(c, "Order changed");
+        c.move(A, 0);
+        c.move(A, 2);
+        Coach.DraftUndo latest = offered(c, "Order changed");
+        c.expireDraftUndo(first);
+        check(!c.undoDraft(first) && c.draftUndo() == latest && c.rows().equals(Arrays.asList(B, C, A)),
+                "same order cannot revive an old tap or timeout");
+        c.deselect(C);
+        Coach.DraftUndo remove = offered(c, "Exercise removed");
+        check(!c.undoDraft(latest) && c.undoDraft(remove) && c.rows().equals(Arrays.asList(B, C, A))
+                && !c.undoDraft(latest), "only undo the last edit, never a stack");
+        c.move(A, 0);
+        Coach.DraftUndo expired = offered(c, "Order changed");
+        c.expireDraftUndo(expired);
+        check(c.draftUndo() == null && !c.undoDraft(expired) && c.rows().equals(LIBRARY), "expiry or pause");
+
+        c.back();
+        c.toggle(A);
+        Coach.DraftUndo old = offered(c, "Exercise removed");
+        c.toggle(A);
+        check(!c.undoDraft(old) && c.draftUndo() == null && c.selected.equals(Arrays.asList(B, C, A)),
+                "addition supersedes removal");
+        c.toggle(B);
+        old = offered(c, "Exercise removed");
+        c.filter(BACK);
+        check(!c.undoDraft(old) && c.draftUndo() == null, "filter change ends Undo");
+        c.toggle(C);
+        old = offered(c, "Exercise removed");
+        c.toggle(B);
+        check(c.draftUndo() == old && c.undoDraft(old), "hidden checkbox cannot replace Undo");
+        c.toggle(A);
+        old = offered(c, "Exercise removed");
+        c.openPreview();
+        check(!c.undoDraft(old) && c.draftUndo() == null, "opening Preview ends Library Undo");
+        c.restoreDraft("all", Arrays.asList(C, A), "Draft", true);
+        c.move(C, 1);
+        old = offered(c, "Order changed");
+        c.back();
+        c.openPreview();
+        check(!c.undoDraft(old) && c.draftUndo() == null, "leaving Preview ends Undo");
+        c.move(C, 0);
+        old = offered(c, "Order changed");
+        c.beginNaming();
+        c.cancelNaming();
+        check(!c.undoDraft(old) && c.draftUndo() == null, "naming permanently dismisses Undo");
+        c.move(C, 1);
+        old = offered(c, "Order changed");
+        c.show(WORKOUTS);
+        c.show(LIBRARY_TAB);
+        c.openPreview();
+        check(!c.undoDraft(old) && c.draftUndo() == null, "tab navigation ends Undo");
+        c.deselect(A);
+        old = offered(c, "Exercise removed");
+        c.restoreDraft("all", c.selected, "Replacement", true);
+        check(!c.undoDraft(old) && c.draftUndo() == null && c.name.equals("Replacement"), "same IDs, new draft");
+        c.restoreAside(Arrays.asList(A, B), "Other");
+        c.deselect(C);
+        old = offered(c, "Exercise removed");
+        check(c.returnToDraft() && !c.undoDraft(old) && c.selected.equals(Arrays.asList(A, B))
+                && c.name.equals("Other"), "last removal cannot overwrite a draft swap");
+        c.move(A, 1);
+        old = offered(c, "Order changed");
+        check(c.save() == SAVED && !c.undoDraft(old) && c.draftUndo() == null && c.feedback() == null
+                && c.selected.isEmpty() && launch(file).workouts.get(0).ids.equals(Arrays.asList(B, A)),
+                "explicit Save keeps the edited order and ends Undo");
     }
 
     private static void restoreAndSave(Path file) throws Exception {
@@ -453,7 +598,8 @@ public final class CoachTest {
                 CoachTest::namingGuards, CoachTest::preview, CoachTest::moves, CoachTest::restoreAndSave,
                 CoachTest::emptySnapshot, CoachTest::expandInline, CoachTest::previewRequired,
                 CoachTest::restoredRegions, CoachTest::equipmentLabels, CoachTest::regionPreview,
-                CoachTest::protectFilteredDraft};
+                CoachTest::protectFilteredDraft, CoachTest::undoRemovals, CoachTest::undoLast,
+                CoachTest::undoMoves, CoachTest::draftUndoLifetime};
         int failed = 0;
         for (int i = 0; i < cases.length; i++) {
             try {
