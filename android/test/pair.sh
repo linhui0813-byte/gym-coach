@@ -1,10 +1,20 @@
 #!/bin/sh
-# Direct and skipped upgrades from build 5. All inputs and outputs are disposable.
+# Direct and skipped upgrades from build 5. Never use a persistent signer or feed.
 set -eu
 umask 077
 cd "$(dirname "$0")/.."
-out=$(mktemp -d)
+: "${TMPDIR:?}"
+keep=
+if [ "$#" -ne 0 ]; then
+    [ "$#" -eq 1 ] && [ "$1" = --keep-test-apk ] || {
+        echo "Usage: sh android/test/pair.sh [--keep-test-apk]" >&2
+        exit 1
+    }
+    keep="${TMPDIR:?}/Gym-Coach-TEST-ONLY-0.0.2.apk"
+fi
+out=$(mktemp -d "${TMPDIR:?}/pair.XXXXXXXX")
 trap 'rm -rf "$out"' EXIT
+export TMPDIR="$out"
 tools="${ANDROID_HOME:?}/build-tools/35.0.0"
 export GC_KEYSTORE="$out/test.p12" GC_STORE_PASS_FILE="$out/password"
 export GC_VERSION_CODE=999 # Staging must ignore manually supplied codes.
@@ -34,6 +44,7 @@ stage() { sh stage.sh "$out/name" "$out/notes" "$history" "$@"; }
 init() { stage --init-from "$out/seed5"; }
 reject env GC_STORE_PASS_FILE= sh stage.sh "$out/name" "$out/notes" "$history" --init-from "$out/seed5"
 reject env GC_SIGNER_SHA256=$(printf '%064d' 0) sh stage.sh "$out/name" "$out/notes" "$history" --init-from "$out/seed5"
+grep -Fq 'Wrong signer' "$out/rejected.log"
 reject sh build.sh
 reject sh build.sh --persistent "$out/invalid.apk"
 reject env GC_VERSION_CODE=0 sh build.sh --release "$out/invalid.apk" "$out/name" normal
@@ -116,7 +127,12 @@ test_key "$out/other.p12"
 "$tools/apksigner" sign --ks "$out/other.p12" --ks-pass "file:$GC_STORE_PASS_FILE" \
     --v4-signing-enabled false --out "$out/other.apk" "$apk"
 reject verify "$out/other.apk"
+grep -Fq 'APK signer mismatch' "$out/rejected.log"
 cp "$apk" "$out/corrupt.apk"
 printf 'corrupt' >> "$out/corrupt.apk"
 reject verify "$out/corrupt.apk"
 echo "Verified TEST builds 6–8, both update paths, signer continuity, history and failure cases"
+if [ -n "$keep" ]; then
+    # Keep the verified normal APK under rebuild.sh's fixed filename, without replacing it.
+    node -e 'require("node:fs").linkSync(process.argv[1], process.argv[2])' "$apk" "$keep"
+fi

@@ -1,10 +1,57 @@
 # Gym Coach for Android
 
-Use JDK 21, Node 22, the repository’s installed npm dependencies and Android SDK 35 with Build Tools 35.0.0. Set `ANDROID_HOME` and an absolute, writable `TMPDIR` outside the checkout. Run from the repository root.
+## Offline local test build
 
-## Offline checks
+After the one-time setup below, run this from the root of a clean, writable checkout **without `node_modules`**. Network access can be disabled.
 
 ```sh
+sh android/rebuild.sh
+```
+
+The last line gives the path to **Gym-Coach-TEST-ONLY-0.0.2.apk** in a new private directory under `TMPDIR`. Keep it local. Never distribute it or use it to upgrade a real installation. Each invocation creates a different disposable signer.
+
+The command checks the installed tools and compares each applicable npm cache file with the SHA-512 digest in `package-lock.json`, including optional native packages for the running Node platform and CPU. It installs with `npm ci --offline` in private scratch, skips lifecycle scripts, audits and update checks, then checks every installed version. The checkout gets a temporary `node_modules` link. Existing directories and links are refused, including a concurrent run's link. Use a separate clean checkout if dependencies are already installed.
+
+It runs the JVM and Android catalog tests, then builds and verifies both variants of codes 6, 7 and 8 with the same temporary RSA key. Each APK must have the expected package ID, version, approved assets, alignment and signature, with neither `debuggable` nor `testOnly` set. The pair test checks both signed update feeds, rejects repeated and lower codes, a different signer and a damaged APK, then returns the verified normal APK for build 8 (version name `0.0.1`) under the fixed filename above. The command discards its temporary home, dependencies, keys and feed, and leaves no APK on failure. It needs no release variables, phone or publishing service.
+
+### One-time setup
+
+Select these installed tools before running the command. Use the configured local download proxy for any separately authorized setup downloads. The rebuild never installs host tools or fetches missing packages.
+
+| Input | Required setting |
+| --- | --- |
+| `PATH` | Node **22.20.0**, npm **10.9.3**, standard macOS shell utilities including `mktemp`, `shasum`, `zip` and `unzip` |
+| `JAVA_HOME` | Absolute path to the JDK **21.0.13.1** home with `java`, `javac`, `jar` and `keytool`. The build prepends its `bin` directory to `PATH`. |
+| `ANDROID_HOME` | Absolute SDK root with platform **35 revision 2** and Build Tools **35.0.0**, including their `source.properties`, JARs, `aapt2`, `d8`, `zipalign` and `apksigner` |
+| `GC_NPM_CACHE` | Absolute path to the existing shared npm 10 cache containing `_cacache`, for example `export GC_NPM_CACHE="$HOME/.npm"` if that is your cache |
+| `TMPDIR` | Absolute writable directory with space for an npm install, APKs and staging |
+
+Keep the JDK, SDK, cache and scratch directories outside the checkout. Export the variables in the shell that runs the build. If a version or tool check fails, point the relevant variable at the complete pinned installation. If the cache is missing or damaged, check the cache path first.
+
+**Only for authorized online cache preparation**, run the following from the repository root with the same Node architecture and lockfile. This uses the public registry URLs in the lockfile and the configured proxy. It gives `npm ci` only temporary copies of the manifests so it cannot erase an existing install.
+
+```sh
+(
+    set -eu
+    : "${TMPDIR:?}" "${GC_NPM_CACHE:?}"
+    prep=$(mktemp -d "$TMPDIR/gc-prep.XXXXXXXX")
+    trap 'rm -rf "$prep"' EXIT
+    cp package.json package-lock.json "$prep/"
+    cd "$prep"
+    ~/.local/bin/morph-download-via-proxy npm ci --cache "$GC_NPM_CACHE" \
+        --registry=https://registry.npmjs.org/ --no-offline --include=dev --include=optional \
+        --ignore-scripts --no-audit --no-fund --no-update-notifier
+)
+```
+
+Repeat that step only when the lockfile, platform or cache requires it. Rerun the offline command to verify the actual bytes. An npm success message alone can miss a skipped optional dependency.
+
+## Individual checks
+
+The tooling tests use the pinned environment above. The standalone catalog and pair checks also need the repository dependencies installed and `$JAVA_HOME/bin` first on `PATH`.
+
+```sh
+node --test android/test/*.test.mjs
 sh android/test/run.sh
 node_modules/.bin/vitest run --config android/vitest.config.mjs
 sh android/test/pair.sh
