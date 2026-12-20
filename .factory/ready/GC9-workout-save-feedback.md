@@ -46,3 +46,12 @@ Build complete: `38543f6332b8a8f503fd64686bf1ffb841101d14` on `factory/GC9-worko
 Verification on the committed tree: `npm test && npm run build` passed (483 unit, 409 integration, 1 skipped). Android JVM checks passed (18 Coach, 10 saved workouts, 6 autosave and 595 updater checks). The Android catalog rerun initially lacked Java; all 3 passed with temporary install-jdk 1.1.0 and checksum-verified Corretto 21. No permanent installs. No APK build or release, device UI inspection, narrow-screen, touch or TalkBack verification in this retry.
 
 Build cleanup: no remaining test processes. Isolated this run's generated site, media, catalogs, deployment metadata and test results for disposal with its private test tools and logs. The worktree is clean except for the pre-existing ignored npm dependencies, retained for fixes and retests. Review must verify both cleanups before Ready.
+
+## factory · review · 2026-12-20 10:59
+head: 38543f6332b8a8f503fd64686bf1ffb841101d14
+verdict: pass
+notes:
+- No P0 or P1 findings. One commit on `android/spike` at `c2fbc08`. It merges cleanly with `origin/android/spike` at `f343aee`; this review is of the branch head, not a merge commit.
+- A successful reorder shows one “✓ Changes saved” with Undo only after the write. A failed move or failed Undo keeps the saved snapshot and offers Retry. Stale, repeated and expired actions cannot overwrite a newer edit or the wrong workout. Draft edits, explicit Preview saving, cancellation, no-ops and delete confirmation stay unchanged.
+- Checks passed: 18 Coach cases, 10 saved-workout cases, 6 autosave cases, 595 updater checks, and 3 Android catalog tests (All 98, Back 12, Chest 14, Shoulders 16, Arms 23, Legs 16, Core 11, Glutes 6). `npm test` passed 483 unit tests; integration passed 409 and skipped 1. `npm run build` passed. No APK was built, published or installed. Phone, TalkBack, narrow-screen, touch and rotation checks were not run.
+- Build cleanup verified: no task processes and no tracked or untracked changes; only ignored `node_modules` retained. Review cleanup removed the generated site, test results and temporary homes. Kept ignored `node_modules` for retesting. The branch contains no disposable files.
