@@ -62,6 +62,7 @@ final class Coach {
     private SavedRows.Row pendingDelete;
     private PreviewRequest pendingPreview;
     private SaveFeedback feedback;
+    private DraftUndo draftUndo;
     private Workout aside;
     String name = "";
     boolean preview, naming, unreadable;
@@ -89,7 +90,10 @@ final class Coach {
     }
 
     void filter(Region r) {
-        if (browsing() && !naming) region = r;
+        if (browsing() && !naming && region != r) {
+            draftUndo = null;
+            region = r;
+        }
     }
 
     private boolean reload() {
@@ -107,6 +111,7 @@ final class Coach {
         cancelDelete();
         pendingPreview = null;
         feedback = null;
+        draftUndo = null;
         tab = destination;
         opened = null;
         preview = false;
@@ -118,6 +123,7 @@ final class Coach {
 
     void restoreDraft(String key, List<String> ids, String name, boolean preview) {
         pendingPreview = null;
+        draftUndo = null;
         region = Region.fromKey(key);
         List<String> restored = restoredIds(ids);
         draft.clear();
@@ -144,12 +150,16 @@ final class Coach {
 
     void restoreAside(List<String> ids, String name) {
         pendingPreview = null;
+        draftUndo = null;
         List<String> restored = restoredIds(ids);
         aside = restored.isEmpty() ? null : new Workout(name, restored);
     }
 
     void openPreview() {
-        if (!naming && canUseSelection()) preview = true;
+        if (!preview && !naming && canUseSelection()) {
+            draftUndo = null;
+            preview = true;
+        }
     }
 
     boolean back() {
@@ -162,6 +172,7 @@ final class Coach {
             return true;
         }
         if (!preview && opened == null) return false;
+        draftUndo = null;
         preview = false;
         opened = null;
         return true;
@@ -353,28 +364,77 @@ final class Coach {
         return browsing() ? library.get(region) : Collections.emptyList();
     }
 
-    void toggle(String id) {
-        if (browsing() && !naming && rows().contains(id) && !draft.remove(id)) draft.add(id);
+    // Identity binds a tap or timeout to one edit, even if the same order recurs.
+    final class DraftUndo {
+        private final List<String> before = new ArrayList<>(draft);
+        private final boolean fromPreview = preview;
+        private final String message;
+
+        private DraftUndo(String message) { this.message = message; }
+        String message() { return message; }
     }
 
-    void deselect(String id) {
-        if (preview && !naming && draft.remove(id) && draft.isEmpty()) back();
+    DraftUndo draftUndo() { return draftUndo; }
+
+    void expireDraftUndo(DraftUndo action) {
+        if (draftUndo == action) draftUndo = null;
+    }
+
+    boolean undoDraft(DraftUndo action) {
+        if (action == null || action != draftUndo || tab != Tab.LIBRARY_TAB || naming || deciding()) return false;
+        draftUndo = null;
+        draft.clear();
+        draft.addAll(action.before);
+        preview = action.fromPreview;
+        return true;
+    }
+
+    boolean toggle(String id) {
+        if (!browsing() || naming || !rows().contains(id)) return false;
+        int index = draft.indexOf(id);
+        if (index >= 0) removeDraftExercise(index);
+        else {
+            draftUndo = null;
+            draft.add(id);
+        }
+        return true;
+    }
+
+    boolean deselect(String id) {
+        if (!preview || naming) return false;
+        int index = draft.indexOf(id);
+        if (index < 0) return false;
+        removeDraftExercise(index);
+        return true;
+    }
+
+    private void removeDraftExercise(int index) {
+        draftUndo = new DraftUndo("Exercise removed");
+        draft.remove(index);
+        // Returning to the Library is part of the edit. Back would discard its Undo.
+        if (draft.isEmpty()) preview = false;
     }
 
     boolean move(String id, int destination) {
         if (!preview || naming || destination < 0 || destination >= draft.size()) return false;
         int from = draft.indexOf(id);
         if (from < 0 || from == destination) return false;
+        draftUndo = new DraftUndo("Order changed");
         draft.remove(from);
         draft.add(destination, id);
         return true;
     }
 
-    void beginNaming() { naming = preview && canUseSelection(); }
+    void beginNaming() {
+        naming = preview && canUseSelection();
+        if (naming) draftUndo = null;
+    }
     void cancelNaming() { naming = false; }
 
     Result save() {
-        if (!preview || !canUseSelection() || !library.get(Region.ALL).containsAll(selected)) return Result.EMPTY;
+        if (!preview || !canUseSelection()) return Result.EMPTY;
+        draftUndo = null;
+        if (!library.get(Region.ALL).containsAll(selected)) return Result.EMPTY;
         String title = Workout.cleanName(name);
         if (title.isEmpty() || title.length() > Workout.MAX_NAME) return Result.NAME_REQUIRED;
         // Re-read just before saving. Never replace unreadable data with a stale in-memory copy.

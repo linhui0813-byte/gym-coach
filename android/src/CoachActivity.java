@@ -363,7 +363,7 @@ public final class CoachActivity extends Activity {
 
     private void render() {
         drag.cancel();
-        if (coach.feedback() == null) hideFeedback();
+        if (coach.feedback() == null && coach.draftUndo() == null) hideFeedback();
         boolean library = coach.tab == LIBRARY_TAB;
         libraryTab.setSelected(library);
         workoutsTab.setSelected(!library);
@@ -440,26 +440,36 @@ public final class CoachActivity extends Activity {
             row.bind(exercise, coach.selected.contains(id), v -> {
                 if (list.getAdapter() == this) enlarge(exercise);
             }, v -> {
-                if (list.getAdapter() != this) return;
-                coach.toggle(id);
-                keepDrafts();
-                refreshSelection();
-                notifyDataSetChanged();
+                if (list.getAdapter() != this || !coach.toggle(id)) return;
+                refreshDraft();
+                showDraftFeedback(null);
             });
             return row;
         }
     }
 
+    private void refreshDraft() {
+        keepDrafts();
+        if (coach.preview && list.getAdapter() instanceof Preview) {
+            ((Preview) list.getAdapter()).refresh();
+        } else if (coach.browsing() && list.getAdapter() instanceof Library) {
+            refreshSelection();
+            ((Library) list.getAdapter()).notifyDataSetChanged();
+        } else {
+            // Removing the last Preview row and undoing it both change screens.
+            render();
+        }
+    }
+
     private void move(String id, int destination) {
         if (!(list.getAdapter() instanceof Preview) || !coach.move(id, destination)) return;
-        keepDrafts();
         View target = list.getChildAt(destination - list.getFirstVisiblePosition());
         int offset = target == null ? 0 : Math.max(0, Math.min(target.getTop() - list.getPaddingTop(),
                 list.getHeight() - list.getPaddingTop() - list.getPaddingBottom() - target.getHeight()));
-        ((Preview) list.getAdapter()).refresh();
+        refreshDraft();
         list.setSelectionFromTop(destination, offset);
-        list.announceForAccessibility((exercises.containsKey(id) ? exercises.get(id).name : "Unavailable exercise") + " moved to position " + (destination + 1)
-                + " of " + coach.selected.size());
+        String name = exercises.containsKey(id) ? exercises.get(id).name : "Unavailable exercise";
+        showDraftFeedback(name + " moved to position " + (destination + 1) + " of " + coach.selected.size());
     }
 
     private final class Preview extends BaseAdapter {
@@ -475,7 +485,7 @@ public final class CoachActivity extends Activity {
 
         @Override public int getCount() { return ids.size(); }
         @Override public String getItem(int index) { return ids.get(index); }
-        // Preview only moves or removes items, so the original ordinal stays unique.
+        // Undo can only bring back IDs from this Preview's original selection.
         @Override public boolean hasStableIds() { return true; }
         @Override public long getItemId(int index) { return original.indexOf(getItem(index)); }
         @Override public View getView(int index, View recycled, ViewGroup parent) {
@@ -496,11 +506,9 @@ public final class CoachActivity extends Activity {
                 if (current(bound)) move(id, coach.selected.indexOf(id) + 1);
             });
             row.remove.setOnClickListener(v -> {
-                if (!current(bound)) return;
-                coach.deselect(id);
-                keepDrafts();
-                if (coach.preview) refresh();
-                else render();
+                if (!current(bound) || !coach.deselect(id)) return;
+                refreshDraft();
+                showDraftFeedback(null);
             });
             return row;
         }
@@ -600,25 +608,45 @@ public final class CoachActivity extends Activity {
             return;
         }
 
-        TextView message = ui.text(feedback.message(), 15, PAPER, true);
+        boolean saved = result == Coach.Change.APPLIED;
+        showFeedback(feedback.message(), feedback.action(), saved ? "Undo last move" : "Retry saving changes",
+                saved ? move : null, v -> applyFeedback(feedback, move), () -> coach.expireFeedback(feedback));
+    }
+
+    private void showDraftFeedback(String move) {
+        hideFeedback();
+        Coach.DraftUndo undo = coach.draftUndo();
+        if (undo == null) return;
+        showFeedback(undo.message(), "Undo", move == null ? "Undo exercise removal" : "Undo last move",
+                move, v -> {
+                    if (drag.active() || !coach.undoDraft(undo)) return;
+                    hideFeedback();
+                    refreshDraft();
+                    list.announceForAccessibility("Change undone.");
+                }, () -> coach.expireDraftUndo(undo));
+    }
+
+    private void showFeedback(String text, String action, String description, String move,
+                              OnClickListener click, Runnable expire) {
+        TextView message = ui.text(text, 15, PAPER, true);
         message.setPaddingRelative(ui.dp(4), 0, ui.dp(8), 0);
         feedbackBar.addView(message, ui.share());
         // A posted click on an old button must never pick up a newer listener.
-        Button button = WorkoutCard.action(ui, feedback.action());
+        Button button = WorkoutCard.action(ui, action);
         button.setMinWidth(ui.dp(64));
         ui.surface(button, MINT, 14, 0);
-        boolean saved = result == Coach.Change.APPLIED;
-        button.setContentDescription(saved ? "Undo last move" : "Retry saving changes");
-        button.setOnClickListener(v -> applyFeedback(feedback, move));
+        button.setContentDescription(description);
+        button.setOnClickListener(click);
         feedbackBar.addView(button, WRAP_CONTENT, WRAP_CONTENT);
         feedbackBar.setVisibility(VISIBLE);
-        // One announcement prevents the status from interrupting the new position.
-        list.announceForAccessibility((saved ? move + ". " : "") + feedback.message()
-                + ". " + feedback.action() + " available.");
-        feedbackTimeout = () -> {
-            if (coach.feedback() != feedback) return;
-            coach.expireFeedback(feedback);
-            hideFeedback();
+        // Announce the position and action together, even if the filtered list is empty and hidden.
+        feedbackBar.announceForAccessibility((move == null ? "" : move + ". ") + text + ". " + action + " available.");
+        feedbackTimeout = new Runnable() {
+            @Override public void run() {
+                if (feedbackTimeout != this) return;
+                expire.run();
+                hideFeedback();
+            }
         };
         feedbackBar.postDelayed(feedbackTimeout, feedbackDuration());
     }
@@ -748,6 +776,7 @@ public final class CoachActivity extends Activity {
     private void nameWorkout() {
         if (!coach.preview || !coach.canUseSelection() || coach.naming || drag.active()) return;
         coach.beginNaming();
+        hideFeedback();
         LinearLayout fields = ui.box(VERTICAL, 24, 8);
         fields.addView(ui.text(exerciseCount(coach.selected.size()) + " in preview order", 15, MUTED, false));
         input = new EditText(this);
@@ -878,6 +907,7 @@ public final class CoachActivity extends Activity {
         keepDrafts();
         drag.cancel();
         coach.expireFeedback(coach.feedback());
+        coach.expireDraftUndo(coach.draftUndo());
         hideFeedback();
         super.onPause();
     }
