@@ -15,26 +15,21 @@ public final class ApkTool {
 
     public static void main(String[] args) throws Exception {
         int code = Update.positive(System.getenv("GC_VERSION_CODE"));
-        if (code <= 5) throw new IllegalArgumentException("Build must follow 0.0.5");
+        if (code < FeedTool.FIRST_V2) throw new IllegalArgumentException("Expected build 8 or later");
         String name = Update.label(Files.readAllBytes(Path.of(args[1])));
-        String manifest = switch (args[2]) {
-            case "normal" -> name;
-            case "legacy" -> "0.0." + code;
-            default -> throw new IllegalArgumentException("Unknown APK variant");
-        };
         if (args[0].equals("link")) {
             // AAPT interprets resource references and backslash escapes even in --version-name.
-            String literal = manifest.replace("\\", "\\\\").replace("@", "\\@").replace("?", "\\?");
-            var command = new ProcessBuilder(java.util.Arrays.copyOfRange(args, 3, args.length));
+            String literal = name.replace("\\", "\\\\").replace("@", "\\@").replace("?", "\\?");
+            var command = new ProcessBuilder(java.util.Arrays.copyOfRange(args, 2, args.length));
             command.command().add("--version-name");
             command.command().add(literal);
             if (command.inheritIO().start().waitFor() != 0) throw new IOException("Link failed");
         } else if (args[0].equals("verify")) {
-            verify(Path.of(args[3]), code, manifest, name, System.getenv("GC_SIGNER_SHA256"));
+            verify(Path.of(args[2]), code, name, System.getenv("GC_SIGNER_SHA256"));
         } else throw new IllegalArgumentException("Unknown operation");
     }
 
-    static void verify(Path apk, int code, String manifest, String label, String fingerprint) throws Exception {
+    static void verify(Path apk, int code, String label, String fingerprint) throws Exception {
         var result = new ApkVerifier.Builder(apk.toFile()).build().verify();
         var certs = result.getSignerCertificates();
         if (!result.isVerified() || certs.size() != 1 || !Update.hex(MessageDigest.getInstance("SHA-256")
@@ -62,7 +57,7 @@ public final class ApkTool {
                         version = xml.getAttributeStringValue(i);
                 }
             }
-            if (!Update.APP.equals(app) || build != code || !manifest.equals(version))
+            if (!Update.APP.equals(app) || build != code || !label.equals(version))
                 throw new GeneralSecurityException("APK identity mismatch");
         }
     }

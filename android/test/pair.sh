@@ -1,5 +1,5 @@
 #!/bin/sh
-# Direct and skipped upgrades from build 5. Never use a persistent signer or feed.
+# Direct and skipped v2 upgrades. Never use a persistent signer or feed.
 set -eu
 umask 077
 cd "$(dirname "$0")/.."
@@ -17,6 +17,7 @@ trap 'rm -rf "$out"' EXIT
 export TMPDIR="$out"
 tools="${ANDROID_HOME:?}/build-tools/35.0.0"
 export GC_KEYSTORE="$out/test.p12" GC_STORE_PASS_FILE="$out/password"
+export GC_PACKAGING=light
 export GC_VERSION_CODE=999 # Staging must ignore manually supplied codes.
 node -p "require('node:crypto').randomBytes(24).toString('hex')" > "$GC_STORE_PASS_FILE"
 test_key() {
@@ -35,52 +36,83 @@ GC_SIGNER_SHA256=$(shasum -a 256 "$out/test.der" | cut -d' ' -f1)
 export GC_SIGNER_SHA256
 cp="$out/classes:$tools/lib/apksigner.jar"
 pkg=io.github.linhui0813byte.gymcoach
-javac -encoding UTF-8 -cp "$cp" -d "$out/classes" src/Update.java tools/ApkTool.java test/ReleaseTest.java
-java -cp "$cp" "$pkg.ReleaseTest" "$out"
+javac -encoding UTF-8 -cp "$cp" -d "$out/classes" \
+    src/Update.java src/ResourceManifest.java tools/FeedTool.java tools/ApkTool.java test/ReleaseTest.java
 history="$out/history"
 printf '%s' '@string/hi $() / "two" \n ? 💪 健身  ' > "$out/name"
 printf 'First line\nSecond line 💪' > "$out/notes"
 stage() { sh stage.sh "$out/name" "$out/notes" "$history" "$@"; }
-init() { stage --init-from "$out/seed7"; }
-reject env GC_STORE_PASS_FILE= sh stage.sh "$out/name" "$out/notes" "$history" --init-from "$out/seed7"
-reject env GC_SIGNER_SHA256=$(printf '%064d' 0) sh stage.sh "$out/name" "$out/notes" "$history" --init-from "$out/seed7"
-grep -Fq 'Wrong signer' "$out/rejected.log"
-reject sh build.sh
-reject sh build.sh --persistent "$out/invalid.apk"
-reject env GC_VERSION_CODE=0 sh build.sh --release "$out/invalid.apk" "$out/name" normal
-reject env GC_VERSION_CODE=5 sh build.sh --release "$out/invalid.apk" "$out/name" normal
-test ! -e "$out/invalid.apk"
-reject stage
-reject stage --init-from "$out/seed4"
-reject stage --init-from "$out/seed6"
-cp "$out/seed7" "$out/bad"
-printf 'corrupt' >> "$out/bad"
-reject stage --init-from "$out/bad"
-test ! -e "$history"
+# Recreate the deployed layout independently of the staging command.
+mkdir -p "$history/8"
+GC_VERSION_CODE=8 GC_PACKAGING=bridge sh build.sh --release "$history/8/Gym-Coach-8.apk" "$out/name"
+unzip -p "$history/8/Gym-Coach-8.apk" assets/resources.txt > "$history/8/resources.txt"
+java -cp "$cp" "$pkg.ReleaseTest" "$out"
+cp "$out/seed7" "$history/seed.txt"
+cp "$history/8/update-v2.txt" "$history/head.txt"
+# Reuse compiled host tools for the negative cases. Exercise stage.sh for actual advances.
+probe() { java -cp "$cp" "$pkg.FeedTool" .. "$out/name" "$out/notes" "$history" "$@"; }
 check_release() {
     node test/staged.mjs "$out" "$1"
     java -cp "$cp" "$pkg.ReleaseTest" "$out" "$1"
 }
-(export GC_PACKAGING=bridge; init)
 check_release 8
-cmp "$out/seed7" "$history/seed.txt"
-reject sh stage.sh "$out/name" "$out/notes" "$out/stale" --init-from "$out/seed5"
-test ! -e "$out/stale"
 cp "$history/head.txt" "$out/current"
-reject init
+reject env GC_STORE_PASS_FILE= sh stage.sh "$out/name" "$out/notes" "$history"
+reject env GC_SIGNER_SHA256=$(printf '%064d' 0) sh stage.sh "$out/name" "$out/notes" "$history"
+grep -Fq 'Wrong signer' "$out/rejected.log"
+reject sh build.sh
+reject sh build.sh --persistent "$out/invalid.apk"
+reject sh build.sh --release "$out/invalid.apk" "$out/name" legacy
+reject env GC_VERSION_CODE=0 sh build.sh --release "$out/invalid.apk" "$out/name"
+reject env GC_VERSION_CODE=7 sh build.sh --release "$out/invalid.apk" "$out/name"
+test ! -e "$out/invalid.apk"
+reject stage --init-from "$out/current"
+( history="$out/missing"
+  reject stage
+  cp "$out/current" "$out/bad"
+  printf 'corrupt' >> "$out/bad"
+  for seed in seed6 seed7 seed8 early bad absent; do
+      reject probe --init-from "$out/$seed"
+      test ! -e "$history"
+  done
+)
 mkdir "$history/.staging"
+touch "$history/.staging/owner"
 reject stage
-rmdir "$history/.staging"
+test -f "$history/.staging/owner"
+mv "$history/.staging" "$out/held"
 mv "$history/8" "$out/saved"
-reject stage
+reject probe
+cp "$out/seed7" "$history/head.txt"
+reject probe # Even a signed 7 seed alone must never bootstrap build 8.
+cp "$out/current" "$history/head.txt"
 mv "$out/saved" "$history/8"
-for file in seed.txt head.txt 8/update.txt 8/update-v2.txt 8/resources.txt 8/Gym-Coach-8.apk 8/Gym-Coach-0.0.8.apk; do
+for file in seed.txt head.txt 8/update-v2.txt 8/resources.txt 8/Gym-Coach-8.apk; do
     mv "$history/$file" "$out/saved"
-    reject stage
+    reject probe
     printf 'damaged' > "$history/$file"
-    reject stage
+    reject probe
     mv "$out/saved" "$history/$file"
 done
+cp "$out/seed8" "$history/seed.txt"
+reject probe
+cp "$out/seed6" "$history/seed.txt"
+reject probe
+cp "$out/seed7" "$history/seed.txt"
+cp "$out/seed8" "$history/head.txt"
+reject probe
+cp "$out/current" "$history/head.txt"
+cp "$out/seed8" "$history/8/update.txt"
+reject probe
+mv "$history/8/update.txt" "$out/extra"
+mv "$history/8/resources.txt" "$out/catalog"
+ln -s "$out/catalog" "$history/8/resources.txt"
+reject probe
+mv "$history/8/resources.txt" "$out/link"
+cp "$out/other-catalog" "$history/8/resources.txt"
+reject probe
+grep -q 'APK catalog mismatch' "$out/rejected.log"
+mv "$out/catalog" "$history/8/resources.txt"
 printf '　 \n' > "$out/blank"
 reject sh stage.sh "$out/blank" "$out/notes" "$history"
 reject sh stage.sh "$out/name" "$out/blank" "$history"
@@ -92,48 +124,62 @@ test ! -e "$history/9"
 test ! -e "$history/.staging"
 cmp "$out/current" "$history/head.txt"
 stage
+cmp "$history/head.txt" "$history/9/update-v2.txt"
+cmp "$out/seed7" "$history/seed.txt"
 check_release 9
+cp "$out/other-catalog" "$history/9/resources.txt"
+reject probe
+grep -q 'Invalid or incompatible illustration manifest' "$out/rejected.log"
+cp "$history/8/resources.txt" "$history/9/resources.txt"
 printf '%s' '0.0.1' > "$out/name"
-stage
+
+# Race a second writer against the first while the real builder holds the lock.
+stage &
+owner=$!
+while [ ! -d "$history/.staging/release" ] && kill -0 "$owner" 2>/dev/null; do sleep 0.05; done
+contender=0
+probe > "$out/rejected.log" 2>&1 || contender=$?
+wait "$owner"
+test "$contender" -ne 0
+grep -q 'FileAlreadyExistsException: .*\.staging' "$out/rejected.log"
 check_release 10
 cmp "$out/seed7" "$history/seed.txt"
-cmp "$out/current" "$history/8/update.txt"
+cmp "$out/current" "$history/8/update-v2.txt"
 cp "$history/head.txt" "$out/head10"
-cp "$out/seed10" "$history/head.txt"
-reject stage # Valid signature and code, different release.
+cp "$out/different" "$history/head.txt"
+reject probe # Valid signature and code, different release.
 cp "$out/current" "$history/head.txt"
-reject stage
+reject probe
 mv "$out/head10" "$history/head.txt"
 mv "$history/9" "$out/gap"
-reject stage
+reject probe
 mkdir "$history/11"
-reject stage # Correct number of entries, wrong range.
+reject probe # Correct number of entries, wrong range.
 rmdir "$history/11"
 mv "$out/gap" "$history/9"
-mkdir "$history/7"
-reject stage
-rmdir "$history/7"
+mkdir "$history/11"
+reject probe # Interrupted advance: directory present, head not advanced.
+rmdir "$history/11"
+mv "$history/8/update-v2.txt" "$out/old"
+cp "$history/9/update-v2.txt" "$history/8/update-v2.txt"
+reject probe # An earlier directory is still verified on every run.
+mv "$out/old" "$history/8/update-v2.txt"
 
-# A later v1 seed needs no earlier directories. Retry after a failed first build.
+# A new history needs the current signed v2 feed. Retry after a failed first build.
 ( history="$out/later"
-  reject stage --init-from "$out/history/10/update-v2.txt"
-  test ! -e "$history"
-  (export GC_PACKAGING=invalid; reject stage --init-from "$out/history/10/update.txt")
+  seed="$out/history/10/update-v2.txt"
+  (export GC_PACKAGING=invalid; reject stage --init-from "$seed")
   grep -q 'Unknown packaging mode' "$out/rejected.log"
-  cmp "$out/history/10/update.txt" "$history/seed.txt"
+  cmp "$seed" "$history/seed.txt"
   cmp "$history/seed.txt" "$history/head.txt"
-  cp "$out/seed10" "$history/head.txt"
-  reject stage # The initial head must exactly match the retained seed.
+  cp "$out/different" "$history/head.txt"
+  reject probe # The initial head must exactly match the retained seed.
   cp "$out/seed7" "$history/head.txt"
-  reject stage
-  cp "$out/seed6" "$history/seed.txt"
-  cp "$out/seed6" "$history/head.txt"
-  reject stage
-  cp "$out/history/10/update.txt" "$history/seed.txt"
-  cp "$history/seed.txt" "$history/head.txt"
+  reject probe
+  cp "$seed" "$history/head.txt"
   stage
-  cmp "$history/head.txt" "$history/11/update.txt"
-  cmp "$history/seed.txt" "$out/history/10/update.txt"
+  cmp "$history/head.txt" "$history/11/update-v2.txt"
+  cmp "$history/seed.txt" "$seed"
 )
 
 cmp "$history/8/resources.txt" "$history/9/resources.txt"
@@ -148,13 +194,12 @@ cmp "$history/9/resources.txt" "$history/10/resources.txt"
   echo "Independent catalog staging and identical regeneration verified without Android SDK or APK version"
 )
 test "$(wc -c < "$history/9/Gym-Coach-9.apk")" -lt 1048576
-sh test/migration.sh "$history/8/Gym-Coach-8.apk" "$history/9/Gym-Coach-9.apk" "$out/test.der" "${LEGACY_APK:-}"
 
 export GC_VERSION_CODE=10
 apk="$history/10/Gym-Coach-10.apk"
-verify() { java -cp "$cp" "$pkg.ApkTool" verify "$out/name" normal "$1"; }
+verify() { java -cp "$cp" "$pkg.ApkTool" verify "$out/name" "$1"; }
 verify "$apk"
-reject verify "$history/10/Gym-Coach-0.0.10.apk"
+reject java -cp "$cp" "$pkg.ApkTool" verify "$out/notes" "$apk"
 GC_VERSION_CODE=11
 reject verify "$apk"
 GC_VERSION_CODE=10
@@ -166,8 +211,9 @@ grep -Fq 'APK signer mismatch' "$out/rejected.log"
 cp "$apk" "$out/corrupt.apk"
 printf 'corrupt' >> "$out/corrupt.apk"
 reject verify "$out/corrupt.apk"
-echo "Verified TEST builds 8–11, both update paths, signer continuity, history and failure cases"
+echo "Verified TEST builds 8–11, v2 direct and skipped upgrades, signer continuity, history and failure cases"
+sh test/migration.sh "$history/8/Gym-Coach-8.apk" "$history/9/Gym-Coach-9.apk" "$out/test.der" "${LEGACY_APK:-}"
 if [ -n "$keep" ]; then
-    # Keep the verified normal APK under rebuild.sh's fixed filename, without replacing it.
+    # Keep the verified build 10 APK under rebuild.sh's fixed filename, without replacing it.
     node -e 'require("node:fs").linkSync(process.argv[1], process.argv[2])' "$apk" "$keep"
 fi

@@ -10,7 +10,7 @@ public final class FlexibleTest {
         generator.initialize(2048);
         KeyPair keys = generator.generateKeyPair();
         for (String label : new String[]{"  两次 💪 / ' \" \\ #?  ", "0.0.1", "0.0.1", "@null", "--help"}) {
-            String payload = "gym-coach-update-v2\n" + Update.APP + "\n7\n4\n"
+            String payload = "gym-coach-update-v2\n" + Update.APP + "\n10\n4\n"
                     + String.format("%064x", 1) + "\n"
                     + Base64.getEncoder().encodeToString(label.getBytes(UTF_8)) + "\nChanges";
             Signature signer = Signature.getInstance("SHA256withRSA");
@@ -25,12 +25,12 @@ public final class FlexibleTest {
             }
             if (!label.equals(update.name) || !update.notes.equals("Changes"))
                 throw new AssertionError("Name or notes changed");
-            if (!update.url().endsWith("/android-v0.0.7/Gym-Coach-7.apk"))
+            if (!update.url().endsWith("/android-v0.0.10/Gym-Coach-10.apk"))
                 throw new AssertionError("Name escaped into URL");
             for (int installed = 1; installed <= 20; installed++) {
-                if (update.newerThan(installed) != (installed < 7)) throw new AssertionError("Code ordering");
+                if (update.newerThan(installed) != (installed < 10)) throw new AssertionError("Code ordering");
             }
-            if (!update.filename().equals("Gym-Coach-7.apk")) throw new AssertionError("Unsafe path");
+            if (!update.filename().equals("Gym-Coach-10.apk")) throw new AssertionError("Unsafe path");
         }
         System.out.println("Flexible metadata and code ordering passed");
     }

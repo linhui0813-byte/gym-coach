@@ -12,12 +12,10 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 /** Shared by the Android client and the offline feed tool. */
 final class Update {
     static final String APP = "io.github.linhui0813byte.gymcoach";
-    static final String LEGACY = "gym-coach-update-v1\n" + APP + "\n";
     static final String HEADER = "gym-coach-update-v2\n" + APP + "\n";
     static final int MAX_MANIFEST = 16384, MAX_APK = 512 * 1024 * 1024;
     final int code, size;
     final String hash, notes, name;
-    private final boolean legacy;
 
     private static final String ROOT = "https://github.com/linhui0813-byte/gym-coach/releases/";
     static final String LATEST = ROOT + "latest/download/update-v2.txt";
@@ -49,14 +47,10 @@ final class Update {
     }
 
     static Update parse(byte[] bytes, PublicKey key) throws IOException, GeneralSecurityException {
-        return new Update(verify(bytes, key), false);
+        return new Update(verify(bytes, key));
     }
 
-    static Update parseLegacy(byte[] bytes, PublicKey key) throws IOException, GeneralSecurityException {
-        return new Update(verify(bytes, key), true);
-    }
-
-    private static String verify(byte[] bytes, PublicKey key) throws IOException, GeneralSecurityException {
+    static String verify(byte[] bytes, PublicKey key) throws IOException, GeneralSecurityException {
         if (bytes.length > MAX_MANIFEST) throw new IOException("Manifest too large");
         String[] envelope = UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString().split("\n", 2);
         if (envelope.length != 2) throw new IOException("Missing signature");
@@ -77,26 +71,23 @@ final class Update {
         return value;
     }
 
-    private Update(String payload, boolean legacy) throws IOException {
-        this.legacy = legacy;
-        String header = legacy ? LEGACY : HEADER;
-        if (!payload.startsWith(header)) throw new IOException("Wrong feed");
-        int count = legacy ? 4 : 5;
-        String[] fields = payload.substring(header.length()).split("\n", count);
-        if (fields.length != count) throw new IOException("Missing fields");
+    private Update(String payload) throws IOException {
+        if (!payload.startsWith(HEADER)) throw new IOException("Wrong feed");
+        String[] fields = payload.substring(HEADER.length()).split("\n", 5);
+        if (fields.length != 5) throw new IOException("Missing fields");
         code = positive(fields[0]);
         size = positive(fields[1]);
         hash = fields[2];
-        name = legacy ? "0.0." + code : label(Base64.getDecoder().decode(fields[3]));
-        if (!legacy && !Base64.getEncoder().encodeToString(name.getBytes(UTF_8)).equals(fields[3]))
+        name = label(Base64.getDecoder().decode(fields[3]));
+        if (!Base64.getEncoder().encodeToString(name.getBytes(UTF_8)).equals(fields[3]))
             throw new IOException("Invalid version encoding");
-        notes = fields[count - 1];
+        notes = fields[4];
         if (size > MAX_APK || !hash.matches("[0-9a-f]{64}") || notes.trim().isEmpty()
                 || notes.indexOf('\0') >= 0) throw new IOException("Invalid update");
     }
 
-    String filename() { return filename(code, legacy); }
-    static String filename(int code, boolean legacy) { return "Gym-Coach-" + (legacy ? "0.0." : "") + code + ".apk"; }
+    String filename() { return filename(code); }
+    static String filename(int code) { return "Gym-Coach-" + code + ".apk"; }
     static String display(String name, long code) { return "Build " + code + " • " + name; }
     boolean newerThan(long installed) { return code > installed; }
 

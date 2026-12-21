@@ -46,11 +46,6 @@ public final class UpdateTest {
         Update update = parse(bytes);
         byte[] v1 = sign("gym-coach-update-v1\n" + APP + "\n6\n4\n" + digest + "\nBuild 6");
         rejects(() -> parse(v1));
-        rejects(() -> Update.parseLegacy(bytes, keys.getPublic()));
-        Update old = Update.parseLegacy(v1, keys.getPublic());
-        check(old.name.equals("0.0.6") && old.url().equals(BASE + "download/android-v0.0.6/Gym-Coach-0.0.6.apk"));
-        old.checkArchive(5, APP, 6, "0.0.6", false, new byte[]{1}, new byte[][]{{1}});
-        rejects(() -> old.checkArchive(5, APP, 6, "Next", false, new byte[]{1}, new byte[][]{{1}}));
         check(update.code == 2 && update.size == 4 && update.notes.equals("Changes 💪\nSecond line"));
         check(update.filename().equals("Gym-Coach-2.apk"));
         for (int i = 0; i < bytes.length; i++) {

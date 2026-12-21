@@ -1,5 +1,5 @@
 #!/bin/sh
-# Independent of APK generation, build code and update.txt. Never publishes.
+# Independent of APK generation, build code and the APK update feed. Never publishes.
 set -eu
 umask 077
 [ "$#" = 2 ] || { echo 'Usage: sh android/catalog-stage.sh PREVIOUS_SIGNED_FILE|--first NEW_FILE' >&2; exit 1; }
