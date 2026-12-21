@@ -41,3 +41,7 @@ notes:
 - Checks passed: `sh android/test/run.sh` (612 updater checks), 3 Android catalog tests, `sh android/test/pair.sh` (builds 8–11, direct and skipped upgrades, signer continuity, damaged history, lock contention and retry), `npm test` (483 unit passed; 412 integration passed, 1 skipped) and `npm run build`. No phone, TalkBack, production-signer, live-update or publication check.
 - Build cleanup verified: the build worktree is clean at `42b9ce5`, with no task processes. The retained disposable-signer APK matches the build report, SHA-256 `481fd690b0dcc43e60754fe5fc42fb069a6f65b7836201ec23e8e667f473c318`, 103228 bytes. Do not distribute it or use it to upgrade a real installation.
 - Review cleanup verified: removed generated site output, test results and private temporary files. Kept ignored `node_modules` for retesting. The branch contains no disposable files.
+
+## factory · 2026-12-21 08:06
+
+Merged into `android/spike` at `f01a6baa4bc1f3f8716f23f7d82375c95f9ea00d` and verified on origin. Android JVM, catalog and signed pair checks passed; the batch also passed 35 tooling tests, `npm test` (483 unit and 412 integration passed, 1 skipped) and `npm run build`. No Factory tag, linked issues or PRs. Branch retained.

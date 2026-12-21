@@ -39,3 +39,7 @@ verdict: pass
 notes:
 - Review cleanup verified. Removed the review run's private temporary files, including the downloaded platform source, throwaway npm cache, generated site output, and test scratch. Retained only ignored node_modules/ in the review worktree for retesting. No unpinned installs. No disposable files on the branch.
 - Android UI sources were not compiled: this machine has no Android SDK platform 35. Phone checks for the empty-selection bar, drag, narrow layout, TalkBack, and explicit Save were not run.
+
+## factory · 2026-12-21 08:06
+
+Merged into `android/spike` at `bd1f3e7fbb3bb34ae43774e5e2dbf0a3c3134bd5` and verified on origin. Android JVM, catalog and signed pair checks passed; the batch also passed 35 tooling tests, `npm test` (483 unit and 412 integration passed, 1 skipped) and `npm run build`. No Factory tag, linked issues or PRs. Branch retained.
