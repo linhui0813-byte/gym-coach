@@ -1,13 +1,14 @@
 gym-coach - factory board
 =========================
-Nothing at your gates | 0 with the agent | 13 done | 1 sent back
-Drawn Dec 21, 08:06 | https://github.com/linhui0813-byte/gym-coach
+Nothing at your gates | 1 with the agent | 13 done | 1 sent back
+Drawn Dec 22, 21:36 | https://github.com/linhui0813-byte/gym-coach
 
 BACKLOG (0)                                 never built
     Nothing here
 
-NEW (0)                                     avg stay 1h
-    Nothing here
+NEW (1)                                     avg stay 1h
+    GC14    1m  Replace the single-leg card with the standard 45-degree leg
+                press
 
 REVIEW (0)                                  avg stay 3h
     Nothing here
@@ -16,10 +17,10 @@ READY (0)                                   avg stay 3h
     Nothing here
 
 DONE (13)
-    GC12    1m  Retire the legacy Android APK and update feed
-    GC13    1m  Undo removals and reordering in Preview Workout
-    GC11   11h  Flexible APK version names (round 2)
-    GC9    11h  My Workouts: confirm automatic saves with Undo and Retry
+    GC12    1d  Retire the legacy Android APK and update feed
+    GC13    1d  Undo removals and reordering in Preview Workout
+    GC11    2d  Flexible APK version names (round 2)
+    GC9     2d  My Workouts: confirm automatic saves with Undo and Retry
     ... 9 more in .factory/done/
 
 * waits for you. [!] a stage that holds one.
