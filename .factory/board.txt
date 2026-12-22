@@ -1,14 +1,14 @@
 gym-coach - factory board
 =========================
-Nothing at your gates | 1 with the agent | 13 done | 1 sent back
-Drawn Dec 22, 21:36 | https://github.com/linhui0813-byte/gym-coach
+Nothing at your gates | 0 with the agent | 13 done | 1 sent back
+Drawn Dec 22, 22:17 | https://github.com/linhui0813-byte/gym-coach
 
-BACKLOG (0)                                 never built
-    Nothing here
-
-NEW (1)                                     avg stay 1h
+BACKLOG (1)                                 never built
     GC14    1m  Replace the single-leg card with the standard 45-degree leg
                 press
+
+NEW (0)                                     avg stay 1h
+    Nothing here
 
 REVIEW (0)                                  avg stay 3h
     Nothing here
