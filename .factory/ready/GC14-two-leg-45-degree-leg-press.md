@@ -53,3 +53,12 @@ Rechecked the existing artwork acceptance privately. A private revision 2 dry ru
 Checks: red then green; Android catalog 11 passed and `sh android/test/run.sh` passed. The coder sandbox blocked local listeners, so the manager reran the full checks on the commit: `npm test && npm run build` passed (483 unit, 412 integration, 1 Grok test skipped). No live Firebase, browser QA or device rollout. Needs independent review of this code head, not another drawing review.
 
 Build cleanup verified: task processes ended; removed private test copies, scratch builds, test keys, cache fixtures, throwaway homes, probes and logs. Only reusable dependencies remain ignored in the clean build worktree. Kept the private originals and required evidence outside Git, and preserved shared caches. No APK created.
+
+## factory · review · 2026-12-23 11:48
+head: 4f81418f13f7d17e0a2dfee274080dfab18c668d
+verdict: pass
+notes:
+- Reviewed `4f81418` against `android/spike` at `bd1f3e7`. The branch merges cleanly and changes no protected path. The normal export and APK seed still keep the single-leg source. The bilateral name and image are one opt-in catalog substitution after source validation, at the same ID.
+- Android catalog tests passed (11), `sh android/test/run.sh` passed, and `npm test && npm run build` passed (483 unit, 412 integration, 1 skipped). No installs.
+- Cleanup verified for both runs. The build worktree was clean aside from reusable dependencies. Review removed generated build, catalog and test output and the temporary dependency link. The branch has no disposable files. No new shared temporary files.
+- This is not a device check. Both sizes use the same cached hash in code. Confirm both feet and both quadriceps on a compatible installation before publication. No upload, production signing, APK or catalog publication.
