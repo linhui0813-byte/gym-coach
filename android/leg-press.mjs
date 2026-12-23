@@ -7,14 +7,15 @@ import { illustrationImagePath } from "../src/illustration-data.mjs";
 
 const id = "the-smart-way-to-train-4-weeks-out-from-olympia-leg-day-lfxhmcofmqw:1:6";
 const originalSourceName = "Single-leg 45-degree leg press";
-const displayName = "45-degree leg press";
+export const displayName = "45-degree leg press";
 const sha = bytes => createHash("sha256").update(bytes).digest("hex");
 const normalize = name => name.normalize("NFKC").toLowerCase().replaceAll("°", "degree")
   .replace(/[^\p{L}\p{N}]/gu, "");
-const matches = exercise => [exercise.name, ...(exercise.aliases ?? [])]
-  .some(name => normalize(name) === normalize(displayName));
+export const matchesName = target => exercise => [exercise.name, ...(exercise.aliases ?? [])]
+  .some(name => normalize(name) === normalize(target));
+const matches = matchesName(displayName);
 
-function checkImage(png) {
+export function checkImage(png) {
   if (!Buffer.isBuffer(png) || png.length < 57 || png.length > 16 * 1024 * 1024 ||
       png.subarray(0, 16).toString("hex") !== "89504e470d0a1a0a0000000d49484452" ||
       !png.readUInt32BE(16) || !png.readUInt32BE(20))
@@ -33,9 +34,14 @@ function checkImage(png) {
   throw new Error("Incomplete replacement image");
 }
 
+export function checkDisplayPin(entry, entrySha256, title) {
+  // Re-encode the repository's recursively sorted JSON without indentation or final LF.
+  if (!entry || sha(JSON.stringify(JSON.parse(stableJsonStringify(entry)))) !== entrySha256)
+    throw new Error(title + " display pin mismatch");
+}
+
 // Only called with the source-bound registry and visible manifest from prepareIllustrationCatalog.
-export function legPressReplacement({ manifest, registry, blacklist, routines, revision },
-                                    { entry, entrySha256, png }) {
+export function legPressSource({ manifest, registry, blacklist, routines, revision }) {
   const original = manifest.entries.find(e => e.sourceKey === id);
   const sources = routineExerciseEntries(routines);
   if (!original || sources.filter(e => e.id === id).length !== 1 || blacklist.entries.some(matches))
@@ -47,9 +53,14 @@ export function legPressReplacement({ manifest, registry, blacklist, routines, r
       subgroup !== "quadriceps" || !isDeepStrictEqual(muscles, ["Quadriceps"]))
     throw new Error("Unexpected leg press source");
 
-  // Re-encode the repository's recursively sorted JSON without indentation or final LF.
-  if (!entry || sha(JSON.stringify(JSON.parse(stableJsonStringify(entry)))) !== entrySha256)
-    throw new Error("Leg press display pin mismatch");
+  return original;
+}
+
+export function legPressReplacement(library, { entry, entrySha256, png }) {
+  const original = legPressSource(library);
+  const { registry } = library;
+  const { equipment, classification: { group, subgroup }, muscles } = original;
+  checkDisplayPin(entry, entrySha256, "Leg press");
   checkImage(png);
   const sha256 = sha(png);
   const image = { src: illustrationImagePath(id, sha256), sha256 };
