@@ -1,14 +1,14 @@
 gym-coach - factory board
 =========================
 Nothing at your gates | 2 with the agent | 15 done | 1 sent back
-Drawn Dec 23, 14:34 | https://github.com/linhui0813-byte/gym-coach
+Drawn Dec 23, 14:37 | https://github.com/linhui0813-byte/gym-coach
 
 BACKLOG (0)                                 never built
     Nothing here
 
 NEW (2)                                     avg stay 1h
-    GC16   37m  Chest-Supported Machine Row (Wide Grip)
-    GC17   16m  Scissor-Style Lat Pulldown (大剪刀高位下拉)
+    GC16   39m  Chest-Supported Machine Row (Wide Grip)
+    GC17   19m  Scissor-Style Lat Pulldown (大剪刀高位下拉)
 
 REVIEW (0)                                  avg stay 3h
     Nothing here
