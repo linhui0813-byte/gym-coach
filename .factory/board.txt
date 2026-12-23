@@ -1,7 +1,7 @@
 gym-coach - factory board
 =========================
 Nothing at your gates | 2 with the agent | 15 done | 1 sent back
-Drawn Dec 23, 16:58 | https://github.com/linhui0813-byte/gym-coach
+Drawn Dec 23, 17:14 | https://github.com/linhui0813-byte/gym-coach
 
 BACKLOG (0)                                 never built
     Nothing here
@@ -17,8 +17,8 @@ READY (0)                                   avg stay 3h
     Nothing here
 
 DONE (15)
-    GC15    3h  Refresh Exercise Library on demand
-    GC14    4h  Replace the single-leg card with the standard 45-degree leg
+    GC15    4h  Refresh Exercise Library on demand
+    GC14    5h  Replace the single-leg card with the standard 45-degree leg
                 press
     GC12    2d  Retire the legacy Android APK and update feed
     GC13    2d  Undo removals and reordering in Preview Workout
