@@ -1,14 +1,14 @@
 gym-coach - factory board
 =========================
 Nothing at your gates | 2 with the agent | 15 done | 1 sent back
-Drawn Dec 23, 15:28 | https://github.com/linhui0813-byte/gym-coach
+Drawn Dec 23, 16:24 | https://github.com/linhui0813-byte/gym-coach
 
 BACKLOG (0)                                 never built
     Nothing here
 
 NEW (2)                                     avg stay 1h
-    GC16    1h  Chest-Supported Machine Row (Wide Grip)
-    GC17    1h  Scissor-Style Lat Pulldown (大剪刀高位下拉)
+    GC16    2h  Chest-Supported Machine Row (Wide Grip)
+    GC17    2h  Scissor-Style Lat Pulldown (大剪刀高位下拉)
 
 REVIEW (0)                                  avg stay 3h
     Nothing here
@@ -17,8 +17,8 @@ READY (0)                                   avg stay 3h
     Nothing here
 
 DONE (15)
-    GC15    2h  Refresh Exercise Library on demand
-    GC14    3h  Replace the single-leg card with the standard 45-degree leg
+    GC15    3h  Refresh Exercise Library on demand
+    GC14    4h  Replace the single-leg card with the standard 45-degree leg
                 press
     GC12    2d  Retire the legacy Android APK and update feed
     GC13    2d  Undo removals and reordering in Preview Workout
