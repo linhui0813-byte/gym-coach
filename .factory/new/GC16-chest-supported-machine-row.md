@@ -20,3 +20,9 @@ Waiting for Hui to confirm whether the wide-grip variation needs a separate card
 drawing-state: queued
 
 Hui confirmed GC16 is a separate exercise. Keep the existing paired-handle row unchanged. Use Plate-Loaded Chest-Supported Row Machine without arm-mechanism labels. Show both hands spaced wide on one bar, pulling it back together with the chest against the pad and elbows back and out.
+
+## factory · 2026-12-23 15:28
+
+drawing-state: blocked
+
+No qualifying demonstration verified the seated, chest-supported pull with both hands wide on one shared bar. A matching video and timestamp are needed before drawing. The existing row is unchanged.
