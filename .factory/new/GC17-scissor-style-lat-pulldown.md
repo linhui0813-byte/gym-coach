@@ -8,3 +8,9 @@ drawing-state: queued
 Hui requested one new Back / Machine illustration for the Android Exercises Library. Show the seated two-arm pulldown, the scissor-style levers and the working lats. Verify the grip and handle path against the private reference before drawing; “scissor-style” is descriptive, not a confirmed model or direction of travel.
 
 Distinguish it from the existing unilateral machine and wide-grip cable pulldowns. No duplicate or replacement. Private visual review and Hui’s approval of the exact artwork come before integration. Catalog only; no publication or APK release.
+
+## factory · 2026-12-23 14:37
+
+drawing-state: queued
+
+For GC17, use “Scissor-Style Lat Pulldown (大剪刀高位下拉)” as the exercise name in the library and its preview. Keep the name off the illustration.
