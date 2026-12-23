@@ -45,6 +45,14 @@ checks) and required evidence outside disposable folders. Preserve existing
 files, user data, signing keys, shared caches and other tasks’ work. Never
 clear a whole build or cache directory just because Git ignores it.
 
+## Android verification scope
+
+Gym Coach Factory targets the native Android app. The repository’s Ego Browser,
+desktop and 390 CSS-pixel website checks apply to web work only. Do not run
+or require them for Android work, including exercise drawings. Keep the
+configured repository checks and relevant Android tests. This does not change
+website rules, reference research, independent review or release permissions.
+
 ## Exercise drawing only — Gym Coach
 
 This exception covers only creating, replacing or correcting an exercise
@@ -67,7 +75,10 @@ art when selecting work; never stall unrelated items. No processing backlog.
    published, pending and reserved equivalents before research. Use Mac mini
    Chrome to find and verify the exact movement, creator reach, at least 1,000
    likes, date and timestamps. Keep the existing evidence, style, taxonomy,
-   preview and safety checks. Draw just this request. Harry keeps the PNG,
+   preview and safety checks. For Android, privately verify the full library
+   and the drawing alone: the intended entry, ID, name, classification and
+   exact PNG must match, with other entries preserved. No browser or website
+   screenshots are required. Draw just this request. Harry keeps the PNG,
    references, prompts, scores, review and decisions in private manager storage
    outside Git, never in coder worktrees or public logs. Record attempt, ID,
    input, PNG, display and preview hashes privately. Follow Harry's local
