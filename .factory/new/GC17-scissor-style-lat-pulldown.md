@@ -38,3 +38,9 @@ Scissor-Style Lat Pulldown: the website preview checks do not apply to Android. 
 drawing-state: Awaiting Hui Approval
 
 Scissor-Style Lat Pulldown passed independent visual review. The exact drawing stays in Review for Hui’s approval before integration.
+
+## factory · 2026-12-23 18:14
+
+drawing-state: artwork-accepted
+
+Hui approved the exact Scissor-Style Lat Pulldown drawing after independent visual review. Queue the same artwork for Android catalog integration, not a redraw. No publication or APK release authorized.
