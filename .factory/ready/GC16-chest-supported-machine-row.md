@@ -82,3 +82,10 @@ Rechecked the approved drawing privately. Two unsigned projections matched, with
 Checks: failing fixture first, then green. The coder sandbox restricted local listeners and browser tests. On the committed head the manager ran all 19 Android catalog tests, `sh android/test/run.sh`, `npm test` (483 unit, 412 integration passed, one Grok test skipped) and `npm run build` successfully. Host tests only. Check both image sizes on a device before any authorized publication. No artwork or private evidence in Git, production signing, upload, publication, deployment, website change or APK.
 
 Build cleanup verified: no task processes remained. Removed generated outputs, temporary verification copies, test fixtures, cache simulation, throwaway homes and logs. The clean worktree retains only reusable dependencies as ignored files. Preserved private evidence and shared caches. The accepted drawing needs code review of this head, not a redraw.
+
+## factory · review · 2026-12-23 20:42
+head: c88cd21c375762284c8c3e3552fcaf2a49946e45
+verdict: pass
+notes:
+- Independent code review of the integration head, not another visual review. The published revision 2 body hash matches the pin. Android catalog tests, the JVM suite, npm test and npm run build passed. Device image checks remain for a separately authorized publication.
+- Build cleanup was already recorded and the build worktree is clean except reusable node_modules. Review cleanup removed generated dist, Wrangler, test-results and generated public catalog files. node_modules kept for retesting. No task processes remain.
