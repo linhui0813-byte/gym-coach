@@ -36,3 +36,9 @@ notes:
 - `sh android/test/run.sh` passed, including the manual refresh cases. Android Vitest passed (11). `npm test && npm run build` passed (483 unit, 412 integration, 1 skipped). No lasting installs and no APK.
 - Cleanup verified for both runs. The build worktree was clean aside from ignored node_modules. Review removed generated website output, catalog media, test results, and wrangler scratch, and kept ignored node_modules for retesting. The branch has no disposable files. No new shared temporary files.
 - No phone or emulator check of the menu, progress, cancellation, or in-place thumbnail and detail. No upload, catalog publication, or APK.
+
+## factory · 2026-12-23 13:06
+
+Merged into `android/spike` at `6668d063efc15e82e495f56033876e087ddb6b45` with reviewed head `a1582193d0dba080d2fe7caaac43b15020a16cc0`. Verified the pushed merge. No tag, linked issue or PR to close; the item branch was retained.
+
+The merged code passed `sh android/test/run.sh` including manual refresh, the Android Vitest suite (11), and `npm test && npm run build` (483 unit, 412 integration, one skipped). No phone or emulator check, APK release, catalog publication or deployment.
