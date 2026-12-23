@@ -26,3 +26,9 @@ Hui confirmed GC16 is a separate exercise. Keep the existing paired-handle row u
 drawing-state: blocked
 
 No qualifying demonstration verified the seated, chest-supported pull with both hands wide on one shared bar. A matching video and timestamp are needed before drawing. The existing row is unchanged.
+
+## factory · 2026-12-23 16:24
+
+drawing-state: queued
+
+Hui chose "Hammer Strength Row" for the exercise name in the library and preview. This supersedes the original title and single-bar instruction. The confirmed machine has two separate grips. Show both hands pulling together, chest against the pad and elbows moving back and out. Keep the grip detail in the drawing only. Leave the existing row unchanged.
