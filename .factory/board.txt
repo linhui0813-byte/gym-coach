@@ -1,7 +1,7 @@
 gym-coach - factory board
 =========================
-Nothing at your gates | 1 with the agent | 13 done | 1 sent back
-Drawn Dec 23, 10:38 | https://github.com/linhui0813-byte/gym-coach
+1 at your gates | 0 with the agent | 13 done | 1 sent back
+Drawn Dec 23, 11:48 | https://github.com/linhui0813-byte/gym-coach
 
 BACKLOG (0)                                 never built
     Nothing here
@@ -9,12 +9,13 @@ BACKLOG (0)                                 never built
 NEW (0)                                     avg stay 1h
     Nothing here
 
-REVIEW (1)                                  avg stay 3h
-    GC14    1m  Replace the single-leg card with the standard 45-degree leg
-                press
-
-READY (0)                                   avg stay 3h
+REVIEW (0)                                  avg stay 3h
     Nothing here
+
+READY (1) [!]                               avg stay 3h
+  * GC14    1m  Replace the single-leg card with the standard 45-degree leg
+                press
+                > Check, then ship
 
 DONE (13)
     GC12    2d  Retire the legacy Android APK and update feed
