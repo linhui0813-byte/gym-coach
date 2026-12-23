@@ -5,7 +5,7 @@ import java.nio.file.Path;
 import java.security.*;
 import java.util.function.LongSupplier;
 
-/** A single foreground event, never a timer. The app's installer is not involved. */
+/** A foreground event or explicit refresh, never a timer. The app's installer is not involved. */
 final class CatalogSync {
     interface Feed { ResourceManifest fetch() throws IOException, GeneralSecurityException; }
     private final CatalogPolicy policy;
@@ -20,8 +20,20 @@ final class CatalogSync {
     ResourceStore.Plan foreground(boolean online, ResourceManifest seed, Feed feed,
                                   ResourceStore.Source source, ResourceStore.Job job)
             throws IOException, GeneralSecurityException {
+        return check(false,online,seed,feed,source,job);
+    }
+
+    ResourceStore.Plan refresh(boolean online, ResourceManifest seed, Feed feed,
+                               ResourceStore.Source source, ResourceStore.Job job)
+            throws IOException, GeneralSecurityException {
+        return check(true,online,seed,feed,source,job);
+    }
+
+    private ResourceStore.Plan check(boolean manual, boolean online, ResourceManifest seed, Feed feed,
+                                     ResourceStore.Source source, ResourceStore.Job job)
+            throws IOException, GeneralSecurityException {
         job.check();
-        if (!policy.begin(clock.getAsLong(),online)) return null;
+        if (!policy.begin(clock.getAsLong(),online,manual)) return null;
         boolean success=false;
         try {
             ResourceManifest next=feed.fetch();
@@ -29,8 +41,9 @@ final class CatalogSync {
             job.check();
             ResourceStore.Plan plan=store.plan(next,job);
             // Initial bulk setup is opt-in. Once set up, deltas apply without a dialog.
-            if (store.current()!=null || plan.bytes==0) store.apply(plan,source,job);
-            else store.remember(next);
+            job.check();
+            if (plan.needsSetup()) store.remember(next);
+            else store.apply(plan,source,job);
             success=true;
             return plan;
         } finally {

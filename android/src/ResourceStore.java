@@ -39,6 +39,7 @@ final class ResourceStore {
             bytes = n;
         }
         int reused() { return target.byHash.size() - missing.size(); }
+        boolean needsSetup() { return previous==null && bytes>0; }
         boolean unchanged() { return missing.isEmpty() && target.identity.equals(previous); }
         void requireSpace(long available) throws IOException {
             if (available < bytes + 2L * ResourceManifest.LIMIT + missing.size() * 4096L)

@@ -87,6 +87,12 @@ transfer sets completion + 30 minutes. A provisional 30-minute deadline covers
 process death during a request. The first eligible event at or after the deadline
 wins; other events do not extend it. Deadlines use epoch milliseconds, not midnight.
 
+Use `⋮ → Refresh Exercise Library` to check the signed online catalog now, even
+inside either waiting period. It leaves a running check or transfer alone. The
+result reports the revision received. A server cache may still return an older
+copy, so “No changes” refers only to that check. Completed checks reset the same deadlines;
+busy or offline taps do not. Changed images appear without restarting the app.
+
 Initial setup offers a size, **Download**, **Import APK**, or **Later**. Once set
 up, compatible catalog and image changes apply automatically in the foreground.
 Tap the progress strip to cancel. Leaving the foreground stops transfers; the next

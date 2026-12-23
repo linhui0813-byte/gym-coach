@@ -160,6 +160,9 @@ public final class CoachActivity extends Activity {
                 updater.check();
                 return true;
             });
+            popup.getMenu().add("Refresh Exercise Library").setOnMenuItemClickListener(item -> {
+                artwork.refresh(); return true;
+            });
             popup.getMenu().add("Offline illustrations").setOnMenuItemClickListener(item -> {
                 artwork.check(); return true;
             });
