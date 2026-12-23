@@ -27,3 +27,12 @@ Built and pushed `a1582193d0dba080d2fe7caaac43b15020a16cc0` from `android/spike`
 `sh android/test/run.sh`, all 11 Android Vitest cases and `npm test && npm run build` passed (483 unit, 412 integration, one skipped). Compiled Android Java against the verified API 35 revision 2 platform with temporary drawable IDs. No full coverage gate, packaged APK, emulator, phone or visual check. No deployment, new dependency or tool installation.
 
 Build cleanup verified: no running task processes or new shared temporary paths. Removed generated website and test outputs, private fixtures, temporary homes, SDK archive, compiler output and logs. Only ignored node_modules remains for retesting. Shared caches untouched.
+
+## factory · review · 2026-12-23 12:57
+head: a1582193d0dba080d2fe7caaac43b15020a16cc0
+verdict: pass
+notes:
+- Reviewed `a158219` against `android/spike` at `80ea7bf`. One commit, merges cleanly, and changes no protected path. Explicit refresh bypasses only the deadline. It keeps the single-flight gate, signed verification, and opt-in first setup. A same-ID image change applies in place. The refresh path does not write workout or draft stores.
+- `sh android/test/run.sh` passed, including the manual refresh cases. Android Vitest passed (11). `npm test && npm run build` passed (483 unit, 412 integration, 1 skipped). No lasting installs and no APK.
+- Cleanup verified for both runs. The build worktree was clean aside from ignored node_modules. Review removed generated website output, catalog media, test results, and wrangler scratch, and kept ignored node_modules for retesting. The branch has no disposable files. No new shared temporary files.
+- No phone or emulator check of the menu, progress, cancellation, or in-place thumbnail and detail. No upload, catalog publication, or APK.
