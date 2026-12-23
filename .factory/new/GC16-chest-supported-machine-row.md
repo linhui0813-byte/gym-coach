@@ -32,3 +32,9 @@ No qualifying demonstration verified the seated, chest-supported pull with both 
 drawing-state: queued
 
 Hui chose "Hammer Strength Row" for the exercise name in the library and preview. This supersedes the original title and single-bar instruction. The confirmed machine has two separate grips. Show both hands pulling together, chest against the pad and elbows moving back and out. Keep the grip detail in the drawing only. Leave the existing row unchanged.
+
+## factory · 2026-12-23 17:14
+
+drawing-state: blocked
+
+The private Hammer Strength Row drawing is saved. Ego Browser is unavailable for the required desktop and 390 px preview checks. Resume with the same drawing before Ron’s visual review; no redraw needed.
