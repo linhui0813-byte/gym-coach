@@ -44,3 +44,9 @@ The private Hammer Strength Row drawing is saved. Ego Browser is unavailable for
 drawing-state: needs-visual-review
 
 Hammer Strength Row: the website preview checks do not apply to Android. Rechecked the saved drawing against the library and its individual preview. The same artwork is queued for Ron’s visual review, then Hui’s approval. No redraw.
+
+## factory · 2026-12-23 18:27
+
+drawing-state: Awaiting Hui Approval
+
+Hammer Strength Row passed independent visual review. The exact drawing is ready for Hui’s private approval before integration.
