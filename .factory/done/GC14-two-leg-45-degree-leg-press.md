@@ -62,3 +62,11 @@ notes:
 - Android catalog tests passed (11), `sh android/test/run.sh` passed, and `npm test && npm run build` passed (483 unit, 412 integration, 1 skipped). No installs.
 - Cleanup verified for both runs. The build worktree was clean aside from reusable dependencies. Review removed generated build, catalog and test output and the temporary dependency link. The branch has no disposable files. No new shared temporary files.
 - This is not a device check. Both sizes use the same cached hash in code. Confirm both feet and both quadriceps on a compatible installation before publication. No upload, production signing, APK or catalog publication.
+
+## factory · 2026-12-23 11:59
+
+Merged the reviewed GC14 catalog tooling into `android/spike` at `80ea7bf7dcaeb9a2b42acb14ec94b87d6801ec62` and verified the remote. No tag, linked issues or PRs. Branch retained.
+
+The accepted drawing binding was rechecked. The merged tree passed the Android catalog suite (11), JVM checks and `npm test && npm run build` (483 unit, 412 integration, 1 skipped). A separate full-library dry run used the live revision 1 body and the approved substitution. The leg press sorts second after back extension in the full library, rather than first as in the small fixture. The offline check at its actual position passed: 98 IDs retained, one image fetched, 97 reused, saved order and both drafts preserved.
+
+This Ship covers the Android integration. The live catalog remains separate and requires the offline Android display check before publication. No APK or website change.
