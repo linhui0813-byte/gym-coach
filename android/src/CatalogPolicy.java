@@ -4,7 +4,7 @@ import java.io.*;
 import java.nio.file.*;
 import static java.nio.file.StandardCopyOption.*;
 
-/** Called on foreground transitions only. UTC epoch milliseconds survive restarts and reboots. */
+/** Single flight for foreground and explicit requests. UTC epoch milliseconds survive restarts and reboots. */
 final class CatalogPolicy {
     private static final long RETRY = 30L * 60 * 1000, SUCCESS = 24L * 60 * 60 * 1000;
     private static CatalogPolicy owner; // Single Android process, including overlapping activities.
@@ -12,9 +12,12 @@ final class CatalogPolicy {
     CatalogPolicy(Path file) { this.file=file; }
 
     boolean begin(long now, boolean online) throws IOException {
+        return begin(now,online,false);
+    }
+    boolean begin(long now, boolean online, boolean manual) throws IOException {
         synchronized (CatalogPolicy.class) {
             if (!online || owner != null) return false;
-            if (Files.exists(file)) {
+            if (!manual && Files.exists(file)) {
                 try (DataInputStream in=new DataInputStream(Files.newInputStream(file))) {
                     if (now < in.readLong()) return false;
                 } catch (EOFException truncated) { /* Recover a torn deadline, not catalog data. */ }
