@@ -32,3 +32,9 @@ The private Scissor-Style Lat Pulldown drawing is saved. Ego Browser is unavaila
 drawing-state: needs-visual-review
 
 Scissor-Style Lat Pulldown: the website preview checks do not apply to Android. Rechecked the saved drawing against the library and its individual preview. The same artwork is queued for Ron’s visual review, then Hui’s approval. No redraw.
+
+## factory · 2026-12-23 17:54
+
+drawing-state: Awaiting Hui Approval
+
+Scissor-Style Lat Pulldown passed independent visual review. The exact drawing stays in Review for Hui’s approval before integration.
