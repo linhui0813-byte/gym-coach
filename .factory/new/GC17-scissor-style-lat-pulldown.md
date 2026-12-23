@@ -14,3 +14,9 @@ Distinguish it from the existing unilateral machine and wide-grip cable pulldown
 drawing-state: queued
 
 For GC17, use “Scissor-Style Lat Pulldown (大剪刀高位下拉)” as the exercise name in the library and its preview. Keep the name off the illustration.
+
+## factory · 2026-12-23 14:39
+
+drawing-state: queued
+
+Hui clarified that the exercise name must be English only. Use exactly "Scissor-Style Lat Pulldown" in the Exercises Library and preview, superseding the bilingual card title and previous naming note. Keep the illustration text-free.
