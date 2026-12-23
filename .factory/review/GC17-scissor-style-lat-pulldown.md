@@ -26,3 +26,9 @@ Hui clarified that the exercise name must be English only. Use exactly "Scissor-
 drawing-state: blocked
 
 The private Scissor-Style Lat Pulldown drawing is saved. Ego Browser is unavailable for the required desktop and 390 px preview checks. Resume with the same drawing before Ron’s visual review; no redraw needed.
+
+## factory · 2026-12-23 17:21
+
+drawing-state: needs-visual-review
+
+Scissor-Style Lat Pulldown: the website preview checks do not apply to Android. Rechecked the saved drawing against the library and its individual preview. The same artwork is queued for Ron’s visual review, then Hui’s approval. No redraw.
