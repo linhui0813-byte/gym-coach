@@ -8,3 +8,9 @@ drawing-state: queued
 Hui requested one new illustration for the Android Exercises Library under Back. Show a seated chest-supported machine row with a wide grip, chest against the pad and elbows moving back and out. Verify the grip and movement against the private reference.
 
 Compare with the existing Chest-supported plate-loaded row before drawing. If equivalent or unclear, ask Hui rather than duplicating or replacing it. Private visual review and Hui’s approval of the exact drawing come before catalog integration. No publication or APK release.
+
+## factory · 2026-12-23 14:08
+
+drawing-state: blocked
+
+Waiting for Hui to confirm whether the wide-grip variation needs a separate card or is covered by the existing chest-supported plate-loaded row. No drawing or replacement made.
