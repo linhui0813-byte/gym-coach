@@ -14,3 +14,9 @@ Compare with the existing Chest-supported plate-loaded row before drawing. If eq
 drawing-state: blocked
 
 Waiting for Hui to confirm whether the wide-grip variation needs a separate card or is covered by the existing chest-supported plate-loaded row. No drawing or replacement made.
+
+## factory · 2026-12-23 14:34
+
+drawing-state: queued
+
+Hui confirmed GC16 is a separate exercise. Keep the existing paired-handle row unchanged. Use Plate-Loaded Chest-Supported Row Machine without arm-mechanism labels. Show both hands spaced wide on one bar, pulling it back together with the chest against the pad and elbows back and out.
