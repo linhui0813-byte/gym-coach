@@ -38,3 +38,9 @@ Hui chose "Hammer Strength Row" for the exercise name in the library and preview
 drawing-state: blocked
 
 The private Hammer Strength Row drawing is saved. Ego Browser is unavailable for the required desktop and 390 px preview checks. Resume with the same drawing before Ron’s visual review; no redraw needed.
+
+## factory · 2026-12-23 17:22
+
+drawing-state: needs-visual-review
+
+Hammer Strength Row: the website preview checks do not apply to Android. Rechecked the saved drawing against the library and its individual preview. The same artwork is queued for Ron’s visual review, then Hui’s approval. No redraw.
