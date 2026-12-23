@@ -50,3 +50,9 @@ Hammer Strength Row: the website preview checks do not apply to Android. Recheck
 drawing-state: Awaiting Hui Approval
 
 Hammer Strength Row passed independent visual review. The exact drawing is ready for Hui’s private approval before integration.
+
+## factory · 2026-12-23 18:31
+
+drawing-state: artwork-accepted
+
+Hui approved the exact Hammer Strength Row drawing after independent visual review. Queue the same artwork for Android catalog integration, not a redraw. No publication or APK release authorized.
