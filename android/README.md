@@ -158,6 +158,67 @@ keys, or evidence to the application branch. See the [ADR draft](decisions/0033-
    Keep this file private to staging. Never overwrite a newer independent catalog
    with it or attach it to an [APK release](#release-assets).
 
+### One independent 45-degree leg press correction
+
+The normal export and APK seed keep the reviewed single-leg source. The
+[Android decision draft](decisions/0035-leg-press-display.draft.md) covers the
+one opt-in display change. The manager must first verify the private review and
+Hui's exact drawing preview against the standalone entry and replacement PNG.
+Keep all three input files outside the checkout. Never derive the expected pin
+from the candidate during staging.
+
+* `ENTRY` is a JSON object with exactly `id`, `originalSourceName`, `displayName`,
+  `equipment`, `group`, `subgroup`, `muscles` and `image`. The image has only
+  `src` (the canonical illustration path) and `sha256` (the new PNG's SHA-256).
+  The original tuple, name, Machine, legs / quadriceps and Quadriceps label must
+  match the validated source card. Only the name and image change for display.
+* `PNG` points to the exact approved bytes. `PIN_FILE` contains the independently
+  verified lowercase SHA-256 of the whole entry, optionally followed by a newline.
+  Hash compact UTF-8 JSON with keys sorted recursively, array order preserved
+  and no trailing newline. The pin binds the input and conveys no signing authority.
+
+For an offline dry run from the repository root, set those three file paths
+and run the following. The dummy commit is only a URL placeholder. Both
+returned strings are unsigned v1 bodies. This reads the public library and
+explicit inputs without Git access, a signer, network access or file writes.
+
+```sh
+node --input-type=module - "$ENTRY" "$PNG" "$PIN_FILE" <<'JS'
+import { readFile } from "node:fs/promises";
+import { projectLegPress } from "./android/catalog.mjs";
+const [entryFile, imageFile, pinFile] = process.argv.slice(2);
+const { previousPayload, payload } = await projectLegPress(process.cwd(), {
+  entry: JSON.parse(await readFile(entryFile, "utf8")),
+  png: await readFile(imageFile),
+  entrySha256: (await readFile(pinFile, "utf8")).trimEnd(),
+  version: 2, commit: "a".repeat(40)
+});
+console.log([previousPayload, payload].map(body => {
+  const [, , version, , count] = body.split("\n");
+  return { version, count };
+}));
+JS
+```
+
+Only after separate hosting and staging authorization, use the retained full
+asset commit and a higher catalog revision. Leave `android/resources.json`
+unchanged. Supply the exact previous signed snapshot and a fresh output path.
+
+```sh
+sh android/catalog-stage.sh "$PREVIOUS" "$NEW" --leg-press \
+  "$ENTRY" "$PNG" "$PIN_FILE" "$VERSION" "$ASSET_COMMIT"
+```
+
+This route rejects bootstrap. It checks the original Git pins and the replacement
+blob at its canonical path, then verifies the previous signature and matches the
+entire previous body to the normal export before signing. Other URLs stay fixed.
+No automatic upload follows. The feed has no instructions field. Both image
+sizes resolve the same ID and cached hash. Before any publication, verify the
+hosted bytes separately and check an authorized compatible installation offline
+after updating a populated cache. Confirm one A–Z entry in All and Legs, both
+feet on the platform and both quadriceps highlighted at both sizes, saved order
+and both drafts. First setup must still wait for opt-in.
+
 ### Wire and storage contract
 
 `resources.txt` is UTF-8, LF-terminated, capped at 1 MiB. Line 1 is canonical

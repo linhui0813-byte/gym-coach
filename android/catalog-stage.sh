@@ -2,11 +2,22 @@
 # Independent of APK generation, build code and the APK update feed. Never publishes.
 set -eu
 umask 077
-[ "$#" = 2 ] || { echo 'Usage: sh android/catalog-stage.sh PREVIOUS_SIGNED_FILE|--first NEW_FILE' >&2; exit 1; }
+if [ "$#" = 8 ] && [ "$3" = --leg-press ]; then
+    [ "$1" != --first ] || { echo 'Leg press requires the previous signed catalog' >&2; exit 1; }
+elif [ "$#" != 2 ]; then
+    echo 'Usage: sh android/catalog-stage.sh PREVIOUS_SIGNED_FILE|--first NEW_FILE [--leg-press ENTRY PNG PIN_FILE VERSION COMMIT]' >&2
+    exit 1
+fi
 android=$(CDPATH= cd "$(dirname "$0")" && pwd)
 out=$(mktemp -d "${TMPDIR:?}/catalog.XXXXXXXX")
 trap 'rm -rf "$out"' EXIT
+if [ "$#" = 8 ]; then
+    node "$android/catalog.mjs" "$out/baseline" "$out/payload" "$3" "$4" "$5" "$6" "$7" "$8"
+    set -- "$2" "$1" "$out/baseline"
+else
+    node "$android/catalog.mjs" "$out/assets" "$out/payload" light
+    set -- "$2" "$1"
+fi
 . "$android/tools/signing.sh"
 compile_signer
-node "$android/catalog.mjs" "$out/assets" "$out/payload" light
-feed_tool --resources "$out/payload" "$2" "$1"
+feed_tool --resources "$out/payload" "$@"

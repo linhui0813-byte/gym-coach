@@ -34,6 +34,23 @@ public final class FeedTool {
         }
     }
 
+    private static ResourceManifest previousCatalog(String[] args, PublicKey key) throws Exception {
+        if (args.length == 4 || (args.length == 5 && args[4].equals("--first"))) return null;
+        if (args.length != 5 && args.length != 6) throw new IOException("Invalid catalog arguments");
+        try (var in = Files.newInputStream(Path.of(args[4]))) {
+            byte[] envelope = ResourceManifest.read(in);
+            ResourceManifest previous = ResourceManifest.verify(envelope, key);
+            if (args.length == 6) {
+                // A one-card correction must start from the exact verified seed payload.
+                String signed = new String(envelope, UTF_8);
+                String body = signed.substring(signed.indexOf('\n') + 1);
+                if (!body.equals(Files.readString(Path.of(args[5]), UTF_8)))
+                    throw new IOException("Previous signed catalog differs from the expected baseline");
+            }
+            return previous;
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         Path repo = Path.of(args[0]).toRealPath();
         KeyStore store = KeyStore.getInstance("PKCS12");
@@ -52,17 +69,14 @@ public final class FeedTool {
             if (args.length == 1) return; // build preflight
             if (args[1].equals("--resources")) {
                 byte[] body = Files.readAllBytes(Path.of(args[2]));
+                ResourceManifest previous = previousCatalog(args, cert.getPublicKey());
                 Signature signer = Signature.getInstance("SHA256withRSA");
                 signer.initSign(key);
                 signer.update(body);
                 byte[] signed = (Base64.getEncoder().encodeToString(signer.sign()) + "\n"
                         + new String(body, UTF_8)).getBytes(UTF_8);
                 ResourceManifest result = ResourceManifest.verify(signed, cert.getPublicKey());
-                if (args.length == 5 && !args[4].equals("--first")) {
-                    try (var in = Files.newInputStream(Path.of(args[4]))) {
-                        ResourceManifest.verify(ResourceManifest.read(in), cert.getPublicKey()).checkVersion(result);
-                    }
-                }
+                if (previous != null) previous.checkVersion(result);
                 Files.write(Path.of(args[3]), signed, StandardOpenOption.CREATE_NEW);
                 return;
             }
