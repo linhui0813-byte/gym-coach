@@ -70,3 +70,12 @@ Rechecked the exact accepted drawing privately. Two unsigned revision 3 projecti
 Checks: red then green. All 18 Android catalog tests and `sh android/test/run.sh` passed. The coder sandbox blocked local listeners; the manager ran the full checks on the commit: `npm test && npm run build` passed (483 unit and 412 integration, one Grok test skipped). These were host checks, not Android device visuals. Verify thumbnail and full-size art on a compatible device before publication. The original art and approval evidence remain outside Git. No asset upload, production signing, feed publication, website change, deployment or APK. Needs independent code review of this head, not another drawing review.
 
 Build cleanup verified: task processes ended. Removed test fixtures, scratch homes, private check copies, cache simulations, generated outputs and logs. Only reusable dependencies remain ignored in the clean worktree. Kept required private evidence and shared caches.
+
+## factory · review · 2026-12-23 19:53
+head: 61892e74641290f5be2504902b29978d39f4720c
+verdict: pass
+notes:
+- No P0 or P1. The branch is one commit on android/spike at 6668d06 and merges cleanly. It adds the opt-in catalog path only; the seed, registry, website and APK are unchanged.
+- The pinned body hash matches the published revision 2 catalog (98 rows). Projecting one standalone card keeps every previous field except display rank, at All 53 of 99 and Back 7 of 13.
+- Checks on this head: 18 Android catalog tests, android/test/run.sh, npm test (483 unit, 412 integration, one skipped) and npm run build passed. Host checks only; confirm both image sizes on a device before publication.
+- Cleanup: the commit has no disposable files. The build worktree was clean apart from ignored dependencies. Review removed generated outputs and logs and kept dependencies for retesting. No task processes remained.
