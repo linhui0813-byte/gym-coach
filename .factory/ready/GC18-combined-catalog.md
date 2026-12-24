@@ -31,3 +31,13 @@ The manager rechecked both existing approvals and verified two identical unsigne
 For the scheduled catalog pass, treat this as one cumulative GC16 + GC17 deliverable, not an app release. Do not repeat their merges. Recheck both original private gates and the exact predecessor, device checks, hosting and signatures under the existing release procedure. Do not publish either single-card snapshot as a substitute. No APK.
 
 Build cleanup verified: disposable fixtures, test credentials, verification checkouts, scratch homes, caches and logs removed; no running task processes or outside files found. Only reusable node_modules retained in the clean build worktree. No private evidence in Git.
+
+## factory · review · 2026-12-24 11:04
+head: 15f80e6310d8c90a7ed0570509f13a738ae3ef20
+verdict: pass
+notes:
+- Catalog-only staging on `android/spike`. No app, website, APK, or publication change. One pinned revision 2 body produces both approved Back cards, preserves the other 98 rows except rank, and rejects partial, stale, conflicting, or unsigned input. Retained-blob and FeedTool signer checks remain on the staging command.
+- Android catalog tests passed (29, including combined projection and signed staging). JVM checks passed. Android catalog integration tests passed. `npm run build` passed.
+- The combined `npm test` run exited 1 because unrelated website capture and preview tests timed out under load. They do not import this change. The non-timeout build-artifact failure passed on rerun, and the illustration publication check passed in isolation. Not a defect in this branch.
+- APK toolchain preflight and the pair check were not run: the Android SDK is not installed. This item does not change APK packaging. No APK was built, published, or installed.
+- Cleanup: the build report already verified its cleanup. Review found no tracked disposable files and no remaining task processes. Generated review outputs and temporary homes were removed; `node_modules` was retained for retesting. No private evidence was added to Git.
