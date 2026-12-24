@@ -41,3 +41,9 @@ notes:
 - The combined `npm test` run exited 1 because unrelated website capture and preview tests timed out under load. They do not import this change. The non-timeout build-artifact failure passed on rerun, and the illustration publication check passed in isolation. Not a defect in this branch.
 - APK toolchain preflight and the pair check were not run: the Android SDK is not installed. This item does not change APK packaging. No APK was built, published, or installed.
 - Cleanup: the build report already verified its cleanup. Review found no tracked disposable files and no remaining task processes. Generated review outputs and temporary homes were removed; `node_modules` was retained for retesting. No private evidence was added to Git.
+
+## factory · 2026-12-24 13:50
+
+Merged the reviewed GC18 catalog tooling into `android/spike` at `2bc1046be9ee8b73f37f5f5ea19a476c97bd5e1f` and verified the remote. No tag or linked issues or PRs. Branch retained. GC16 and GC17 were not re-merged.
+
+On the merged commit, all 29 Android catalog tests, the JVM suite and all three Android integration tests passed. Repository checks passed: 483 unit and 412 integration tests, one existing skip, and the build. Both approvals and the signed revision 2 predecessor were rechecked. The unsigned comparison preserved all 98 entries except rank and added the two Back cards once each. Signed catalog publication is separate from Factory. No APK; device and emulator tests skipped under the catalog-only policy.
