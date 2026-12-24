@@ -225,6 +225,37 @@ after updating a populated cache. Confirm one A–Z entry in All and Legs, both
 feet on the platform and both quadriceps highlighted at both sizes, saved order
 and both drafts. First setup must still wait for opt-in.
 
+### Stage both Back additions together (98 → 100)
+
+Use this mode instead of chaining the two single-card commands. Confirm the
+live signed predecessor is still the pinned revision 2; stop if it has changed.
+Keep the [Hammer Strength Row](hammer-row.md) and [Scissor-Style Lat Pulldown](#one-independent-scissor-style-lat-pulldown-addition)
+inputs external and independently verified as described for each card.
+
+For an unsigned comparison, pass the signed file as a Buffer, and supply
+`hammer` and `pulldown` each as `{ entry, png, entrySha256, commit }` (parsed
+JSON, PNG Buffer, independent whole-entry digest, full lowercase Git commit).
+
+```js
+import { projectCombinedBack } from "./android/combined-back.mjs";
+const { previousPayload, payload } = await projectCombinedBack(process.cwd(), {
+  previousSigned, version: 3, hammer, pulldown
+});
+```
+
+Expect identical bodies on repeat, all 98 old rows unchanged except rank
+(including the bilateral leg press), and both new Back cards in A–Z order.
+This comparison checks the body pin, not signatures or retained Git blobs.
+Only with separate staging authorization, use a fresh output path and a
+revision above 2. Staging verifies both blobs and authenticates the predecessor
+with `FeedTool` before creating one signed file. It does not publish or build an APK.
+
+```sh
+sh android/catalog-stage.sh "$PREVIOUS" "$NEW" --combined-back "$VERSION" \
+  "$ROW_ENTRY" "$ROW_PNG" "$ROW_PIN_FILE" "$ROW_COMMIT" \
+  "$PULL_ENTRY" "$PULL_PNG" "$PULL_PIN_FILE" "$PULL_COMMIT"
+```
+
 ### One independent Scissor-Style Lat Pulldown addition
 
 Use the [Android-only addition](decisions/0036-scissor-pulldown.draft.md), not a

@@ -42,7 +42,7 @@ function priorCards(library, previousPayload) {
   return cards;
 }
 
-export function appendPulldown(library, previousPayload, { entry, entrySha256, png, version, commit }) {
+export function pulldownAddition(library, cards, { entry, entrySha256, png, version, commit }) {
   if (!Number.isSafeInteger(version) || version <= 2) throw new Error("Expected a higher catalog revision");
   checkDisplayPin(entry, entrySha256, "Pulldown");
   checkImage(png);
@@ -57,12 +57,17 @@ export function appendPulldown(library, previousPayload, { entry, entrySha256, p
   const { registry, blacklist, routines } = library;
   validateIllustrationEntries([...registry.entries, entry], routineExerciseEntries(routines));
   if (blacklist.entries.some(item => item.id === id || matchesPulldown(item))) throw new Error("Pulldown excluded");
-  const cards = priorCards(library, previousPayload);
   if (registry.entries.some(item => item.image.sha256 === sha256) || cards.some(card => card.binding[1] === sha256))
     throw new Error("Reused pulldown image");
   const asset = { tail: image.src.slice("/media/illustrations/".length), bytes: png };
-  const added = resourceRows([{ ...entry, sourceKey: id }], [asset], { version, commit });
-  return { payload: formatResourceRows([...cards, ...added], version), asset };
+  const [card] = resourceRows([{ ...entry, sourceKey: id }], [asset], { version, commit });
+  return { card, asset };
+}
+
+export function appendPulldown(library, previousPayload, options) {
+  const cards = priorCards(library, previousPayload);
+  const { card, asset } = pulldownAddition(library, cards, options);
+  return { payload: formatResourceRows([...cards, card], options.version), asset };
 }
 
 async function project(root, { previousSigned, ...options }) {
