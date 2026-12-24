@@ -89,3 +89,11 @@ verdict: pass
 notes:
 - Independent code review of the integration head, not another visual review. The published revision 2 body hash matches the pin. Android catalog tests, the JVM suite, npm test and npm run build passed. Device image checks remain for a separately authorized publication.
 - Build cleanup was already recorded and the build worktree is clean except reusable node_modules. Review cleanup removed generated dist, Wrangler, test-results and generated public catalog files. node_modules kept for retesting. No task processes remain.
+
+## factory · 2026-12-24 10:04
+
+Merged the reviewed GC16 Android catalog tooling into `android/spike` at `d314b3487680eabdbe7348d9d67e9b0ca5b5c47d` and verified the remote. No tag or linked issues or PRs. Branch retained.
+
+The Android catalog and JVM checks passed. After host timeouts, the unchanged repository checks passed on each merge (483 unit, 412 integration, one skipped) and the build passed. The final Android catalog suite passed all 26 tests. Two separate dry runs for this card matched the approved entry and artwork and preserved the 98 prior entries except for display rank.
+
+This Ship covers integration only. Publication is on hold: each reviewed tool adds just one exercise to revision 2, not both together. A cumulative staging path or a reviewed successor is needed. No Android device was connected for the required display and offline checks. No public asset upload, catalog change or APK.

@@ -79,3 +79,11 @@ notes:
 - The pinned body hash matches the published revision 2 catalog (98 rows). Projecting one standalone card keeps every previous field except display rank, at All 53 of 99 and Back 7 of 13.
 - Checks on this head: 18 Android catalog tests, android/test/run.sh, npm test (483 unit, 412 integration, one skipped) and npm run build passed. Host checks only; confirm both image sizes on a device before publication.
 - Cleanup: the commit has no disposable files. The build worktree was clean apart from ignored dependencies. Review removed generated outputs and logs and kept dependencies for retesting. No task processes remained.
+
+## factory · 2026-12-24 10:04
+
+Merged the reviewed GC17 Android catalog tooling into `android/spike` at `df9670f21d3552861545468fee9ea82f3818a4b5` and verified the remote. No tag or linked issues or PRs. Branch retained.
+
+The Android catalog and JVM checks passed. After host timeouts, the unchanged repository checks passed on each merge (483 unit, 412 integration, one skipped) and the build passed. The final Android catalog suite passed all 26 tests. Two separate dry runs for this card matched the approved entry and artwork and preserved the 98 prior entries except for display rank.
+
+This Ship covers integration only. Publication is on hold: each reviewed tool adds just one exercise to revision 2, not both together. A cumulative staging path or a reviewed successor is needed. No Android device was connected for the required display and offline checks. No public asset upload, catalog change or APK.
