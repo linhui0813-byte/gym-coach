@@ -10,35 +10,44 @@ import { legPressReplacement } from "./leg-press.mjs";
 const json = async path => JSON.parse(await readFile(path, "utf8"));
 
 const sha = bytes => createHash("sha256").update(bytes).digest("hex");
+const encode = text => Buffer.from(text, "utf8").toString("base64");
 const base = "https://raw.githubusercontent.com/linhui0813-byte/gym-coach/";
 const fullCommit = value => typeof value === "string" && /^[a-f0-9]{40}$/.test(value);
+const byName = (left, right) =>
+  left.name.toLocaleLowerCase("en").localeCompare(right.name.toLocaleLowerCase("en"), "en") ||
+  left.sourceKey.localeCompare(right.sourceKey);
 
-// Sorting by stable identity, not locale or UI order, keeps signatures reproducible.
-export function resourcePayload(entries, assets, { version, commit, omitImages = [] }) {
+export function resourceRows(entries, assets, { version, commit, omitImages = [] }) {
   if (!Number.isSafeInteger(version) || version < 1 || version > 2147483647 ||
       !fullCommit(commit)) throw new Error("Bad resource revision");
   if (!Array.isArray(omitImages) || new Set(omitImages).size !== omitImages.length ||
       omitImages.some(id => !entries.some(e => e.sourceKey === id))) throw new Error("Unknown illustration omission");
   const byPath = new Map(assets.map(a => [a.tail, a]));
-  const encode = text => Buffer.from(text, "utf8").toString("base64");
-  const ordered = [...entries].sort((a, b) =>
-    a.name.toLocaleLowerCase("en").localeCompare(b.name.toLocaleLowerCase("en"), "en") ||
-    a.sourceKey.localeCompare(b.sourceKey));
-  const rows = ordered.map(({ sourceKey, image, name, equipment, classification, muscles }, i) => {
+  return entries.map(({ sourceKey, image, name, equipment, classification, muscles }) => {
     const tail = image.src.slice("/media/illustrations/".length);
     const { bytes, commit: pin = commit } = byPath.get(tail) ?? {};
     if (!bytes || sha(bytes) !== image.sha256 || !fullCommit(pin)) throw new Error("Unverified illustration");
     const binding = omitImages.includes(sourceKey) ? ["-", "-", 0, "-"]
       : [tail, image.sha256, bytes.length, `${base}${pin}/content/illustration-assets/${tail}`];
-    return [sourceKey, ...binding,
-      i+1, classification.group, ...[name, equipment, ...muscles].map(encode)];
-  }).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+    return { sourceKey, name, binding, group: classification.group, labels: [equipment, ...muscles].map(encode) };
+  });
+}
+
+// Sorting by stable identity, not locale or UI order, keeps signatures reproducible.
+export function formatResourceRows(cards, version) {
+  const rows = [...cards].sort(byName).map(({ sourceKey, name, binding, group, labels }, index) =>
+    [sourceKey, ...binding, index + 1, group, encode(name), ...labels]
+  ).sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0);
   const catalog = sha(rows.map(([id]) => id + "\n").join(""));
   return ["gym-coach-illustrations-v1", "io.github.linhui0813byte.gymcoach", version, catalog,
     rows.length, ...rows.map(row => row.join("\t")), ""].join("\n");
 }
 
-async function readLibrary(root) {
+export function resourcePayload(entries, assets, revision) {
+  return formatResourceRows(resourceRows(entries, assets, revision), revision.version);
+}
+
+export async function readLibrary(root) {
   // The shared helper permits a missing blacklist for historical builds. This APK must not.
   const blacklist = await json(join(root, "content/exercise-blacklist.json"));
   const registry = await json(join(root, "content/exercise-illustrations.json"));
@@ -81,9 +90,7 @@ export async function exportLibrary(root, dest, { mode = "bridge" } = {}) {
   const { manifest, assets, revision } = await readLibrary(root);
   if (!manifest.entries.length) throw new Error("No approved illustrations to package");
   // The web comparator is inline in renderIllustrationLibrary. Test parity against its rendered IDs.
-  manifest.entries.sort((a, b) =>
-    a.name.toLocaleLowerCase("en").localeCompare(b.name.toLocaleLowerCase("en"), "en") ||
-    a.sourceKey.localeCompare(b.sourceKey));
+  manifest.entries.sort(byName);
   const payload = resourcePayload(manifest.entries, assets, revision);
   verifyGitAssets(root, revision.commit, assets);
 
@@ -119,6 +126,13 @@ export async function projectLegPress(root, options) {
   return { previousPayload, payload };
 }
 
+export function verifyRetainedAsset(root, commit, asset, description = "illustration") {
+  verifyGitAssets(root, commit, [asset]);
+  // A partial clone can contain the tree entry without the replacement blob.
+  const blob = git(root, "cat-file", "blob", commit + ":content/illustration-assets/" + asset.tail);
+  if (!blob.equals(asset.bytes)) throw new Error(`Pinned ${description} differs`);
+}
+
 async function stageLegPress(root, baseline, output, args) {
   const [entryFile, imageFile, pinFile, version, commit] = args;
   if (args.length !== 5 || !/^[1-9]\d*$/.test(version)) throw new Error("Bad leg press staging arguments");
@@ -127,10 +141,7 @@ async function stageLegPress(root, baseline, output, args) {
     entry: await json(entryFile), png: await readFile(imageFile),
     entrySha256: (await readFile(pinFile, "utf8")).replace(/\r?\n$/, ""), version: Number(version), commit
   });
-  verifyGitAssets(root, commit, [replacement]);
-  // A partial clone can contain the tree entry without the replacement blob.
-  const blob = git(root, "cat-file", "blob", commit + ":content/illustration-assets/" + replacement.tail);
-  if (!blob.equals(replacement.bytes)) throw new Error("Pinned leg press image differs");
+  verifyRetainedAsset(root, commit, replacement, "leg press image");
   verifyGitAssets(root, library.revision.commit, library.assets);
   await writeFile(baseline, previousPayload, { flag: "wx" });
   await writeFile(output, payload, { flag: "wx" });
