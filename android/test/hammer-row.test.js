@@ -101,7 +101,7 @@ it("rejects a structurally valid 98-card revision 2 with a different body before
 let project;
 beforeAll(async () => {
   for (const path of ["src", "scripts", "android/catalog.mjs", "android/leg-press.mjs",
-    "android/stage-hammer-row.sh", "android/src", "android/tools"])
+    "android/catalog-stage.sh", "android/stage-hammer-row.sh", "android/src", "android/tools"])
     await symlink(resolve(path), join(root, path));
   const code = await readFile("android/hammer-row.mjs", "utf8");
   expect(code).toContain(published);
@@ -287,4 +287,119 @@ it("keeps setup opt-in, restores after failure, retries one image and preserves 
     "src/SavedRows", "src/DraftStore", "src/CatalogPolicy", "src/CatalogSync", "test/ResourceTest", "test/HammerRowTest"
   ].map(file => "android/" + file + ".java")]);
   execFileSync("java", ["-cp", root, "io.github.linhui0813byte.gymcoach.HammerRowTest", root, id, uuid(1), press]);
+}, 30000);
+
+const pulldownName = "Scissor-Style Lat Pulldown";
+function pulldownInput(key = uuid(102), bytes = pixel(102)) {
+  const card = { id: key, name: pulldownName, equipment: "Machine", muscles: ["Latissimus dorsi"],
+    classification: { sourceName: pulldownName, group: "back", subgroup: "lats" }, image: image(key, bytes) };
+  return { entry: card, entrySha256: pin(card), png: bytes, commit: "d".repeat(40) };
+}
+const pulldown = pulldownInput();
+const hammer = { entry, png, entrySha256: pin(entry), commit: options.commit };
+
+async function combined(changes = {}) {
+  const file = pathToFileURL(join(root, "android/combined-back.mjs")).href;
+  const { projectCombinedBack } = await import(/* @vite-ignore */ file);
+  return projectCombinedBack(root, { previousSigned: Buffer.from(options.previousSigned), version: 3,
+    hammer, pulldown, ...changes });
+}
+
+beforeAll(async () => {
+  for (const file of ["android/combined-back.mjs", "android/scissor-pulldown.mjs"])
+    await put(file, (await readFile(file, "utf8")).replace(published, sha(previousPayload)));
+});
+
+it("projects both Back cards once, preserving all 98 rows except rank and sorting the final 100", async () => {
+  const result = await combined();
+  expect(await combined()).toEqual(result);
+  expect(result.previousPayload).toBe(previousPayload);
+  const before = rows(previousPayload), after = rows(result.payload);
+  const ids = [...before.map(r => r[0]), id, pulldown.entry.id].sort();
+  expect(result.payload.split("\n").slice(0, 5)).toEqual(["gym-coach-illustrations-v1",
+    "io.github.linhui0813byte.gymcoach", "3", sha(ids.join("\n") + "\n"), "100"]);
+  expect(after.map(r => r[0])).toEqual(ids);
+  const withoutRank = row => row.filter((_, i) => i !== 5);
+  expect(after.filter(r => r[0] !== id && r[0] !== pulldown.entry.id).map(withoutRank)).toEqual(before.map(withoutRank));
+  expect(decode(after.find(r => r[0] === press)[7])).toBe("45-degree leg press");
+  for (const { entry: card, png: bytes, commit } of [hammer, pulldown]) {
+    const added = after.find(r => r[0] === card.id);
+    const path = tail(card.image);
+    expect(added.slice(1, 5)).toEqual([path, sha(bytes), String(bytes.length),
+      `https://raw.githubusercontent.com/linhui0813-byte/gym-coach/${commit}/content/illustration-assets/${path}`]);
+    expect(added[6]).toBe("back");
+    expect(added.slice(7).map(decode)).toEqual([card.name, card.equipment, ...card.muscles]);
+  }
+  const names = after.sort((a, b) => a[5] - b[5]).map(row => decode(row[7]));
+  expect(after.map(row => +row[5])).toEqual(ids.map((_, i) => i + 1));
+  expect(names).toEqual([...names].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase(), "en")));
+  expect((await combined({ version: 4 })).payload).toBe(result.payload.replace("\n3\n", "\n4\n"));
+});
+
+it("rejects partial, stale, altered and independently pinned but conflicting Back additions", async () => {
+  for (const version of [2, 3.5, 2147483648]) await expect(combined({ version })).rejects.toThrow(/revision/i);
+  await expect(combined({ previousSigned: Buffer.from(options.previousSigned.trimEnd()) })).rejects.toThrow(/baseline/i);
+  for (const [key, input] of Object.entries({ hammer, pulldown })) {
+    await expect(combined({ [key]: undefined })).rejects.toThrow();
+    for (const change of [{ commit: "HEAD" }, { png: pixel(103) }, { entrySha256: sha("stale") }])
+      await expect(combined({ [key]: { ...input, ...change } })).rejects.toThrow(/commit|revision|image|pin/i);
+    const changed = { ...input.entry, equipment: "Cable" };
+    await expect(combined({ [key]: { ...input, entry: changed, entrySha256: pin(changed) } })).rejects.toThrow(/display/i);
+  }
+  await expect(combined({ pulldown: pulldownInput(id) })).rejects.toThrow(/duplicate|conflict/i);
+  await expect(combined({ pulldown: pulldownInput(uuid(102), png) })).rejects.toThrow(/image/i);
+  await expect(combined({ pulldown: pulldownInput(uuid(102), pixel(100)) })).rejects.toThrow(/image/i);
+});
+
+it("stages both Back additions together only with both retained blobs and an authenticated predecessor", async () => {
+  const env = { PATH: process.env.PATH, JAVA_HOME: process.env.JAVA_HOME, TMPDIR: tmpdir(), HOME: folder,
+    GC_STORE_PASS_FILE: join(folder, "pair-pass"), GC_KEYSTORE: join(folder, "pair.p12") };
+  const git = (...args) => execFileSync("git", args, { cwd: root, env, encoding: "utf8" }).trim();
+  git("init", "-q");
+  async function retain(input, bytes) {
+    const path = "content/illustration-assets/" + tail(input.entry.image);
+    await put(path, bytes);
+    git("add", "--", path);
+    git("-c", "user.name=Fixture", "-c", "user.email=test@example.invalid", "commit", "-qm", "fixture");
+    return git("rev-parse", "HEAD");
+  }
+  await retain(hammer, pixel(105));
+  const first = await retain(hammer, png);
+  await retain(hammer, pixel(104));
+  const second = await retain(pulldown, pulldown.png);
+  async function files(input, commit) {
+    const paths = ["entry", "png", "pin"].map(key => join(folder, input.entry.id + key));
+    await writeFile(paths[0], JSON.stringify(input.entry));
+    await writeFile(paths[1], input.png);
+    await writeFile(paths[2], input.entrySha256 + "\n");
+    return [...paths, commit];
+  }
+  const left = await files(hammer, first), right = await files(pulldown, second);
+  const previous = join(folder, "pair-prior"), output = join(folder, "pair-next");
+  await put("pair-body", previousPayload);
+  await writeFile(env.GC_STORE_PASS_FILE, "test-only\n");
+  const key = ["-alias", "gymcoach", "-keystore", env.GC_KEYSTORE, "-storepass:file", env.GC_STORE_PASS_FILE];
+  execFileSync("keytool", ["-genkeypair", ...key, "-storetype", "PKCS12", "-keyalg", "RSA",
+    "-keysize", "2048", "-validity", "1", "-dname", "CN=Fixture"], { env, stdio: "pipe" });
+  env.GC_SIGNER_SHA256 = sha(execFileSync("keytool", ["-exportcert", ...key], { env }));
+  execFileSync("sh", ["-ec", 'android="$PWD/android"; out="$1"; . "$android/tools/signing.sh"; compile_signer; feed_tool --resources pair-body "$2" --first',
+    "fixture", folder, previous], { env, cwd: root });
+  const stage = (prior = previous, a = left, b = right) => spawnSync("sh", ["android/catalog-stage.sh", prior,
+    output, "--combined-back", "3", ...a, ...b], { cwd: root, env, encoding: "utf8" });
+  const success = stage();
+  expect(success.status, success.stderr).toBe(0);
+  const signed = await readFile(output, "utf8");
+  expect(signed.slice(signed.indexOf("\n") + 1)).toBe((await combined({ hammer: { ...hammer, commit: first },
+    pulldown: { ...pulldown, commit: second } })).payload);
+  expect(stage().stderr).toMatch(/FileAlreadyExists/);
+  expect(await readFile(output, "utf8")).toBe(signed);
+  await rm(output);
+  expect(stage("--first").stderr).toMatch(/previous signed/i);
+  expect(stage(previous, left, []).status).not.toBe(0);
+  expect(stage(previous, left.with(3, second)).stderr).toMatch(/does not contain approved bytes/);
+  expect(stage(previous, left, right.with(3, first)).stderr).toMatch(/does not contain approved bytes/);
+  expect(stage(previous, left, right.with(2, left[2])).stderr).toMatch(/pin mismatch/i);
+  await writeFile(previous, options.previousSigned);
+  expect(stage().stderr).toMatch(/signature/i);
+  await expect(readFile(output)).rejects.toMatchObject({ code: "ENOENT" });
 }, 30000);

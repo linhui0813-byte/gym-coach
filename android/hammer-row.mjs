@@ -64,7 +64,7 @@ function addition({ blacklist, registry, routines }, { entry, entrySha256, png }
   return { tail: image.src.slice("/media/illustrations/".length), bytes: png };
 }
 
-async function project(root, options) {
+export async function prepareHammerRow(root, options) {
   const { previousSigned, version, commit, entry } = options;
   const previousPayload = baseline(previousSigned);
   if (!Number.isSafeInteger(version) || version <= 2) throw new Error("Expected a higher catalog revision");
@@ -73,7 +73,12 @@ async function project(root, options) {
   const cards = previousRows(library, previousPayload);
   if (cards.some(card => card.binding[1] === entry.image.sha256)) throw new Error("Reused baseline image");
   const [card] = resourceRows([{ ...entry, sourceKey: entry.id }], [asset], { version, commit });
-  return { previousPayload, payload: formatResourceRows([...cards, card], version), asset };
+  return { previousPayload, library, cards, card, asset };
+}
+
+async function project(root, options) {
+  const { previousPayload, cards, card, asset } = await prepareHammerRow(root, options);
+  return { previousPayload, payload: formatResourceRows([...cards, card], options.version), asset };
 }
 
 // Local and unsigned. No Git access, signer, network or output files.
