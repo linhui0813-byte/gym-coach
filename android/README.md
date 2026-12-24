@@ -225,6 +225,65 @@ after updating a populated cache. Confirm one A–Z entry in All and Legs, both
 feet on the platform and both quadriceps highlighted at both sizes, saved order
 and both drafts. First setup must still wait for opt-in.
 
+### One independent Scissor-Style Lat Pulldown addition
+
+Use the [Android-only addition](decisions/0036-scissor-pulldown.draft.md), not a
+normal export. `PREVIOUS` must be the previously published **signed** v1 file,
+revision 2 (98 rows). The tool pins SHA-256 of every byte after its first LF,
+including the final LF. It checks the current validated library and mandatory
+exclusions, allowing only the known bilateral leg press correction. A different
+baseline requires a fresh review, not a new pin supplied on the command line.
+
+Keep these inputs outside the checkout. The manager must independently verify
+the reserved standalone ID and approved drawing before supplying the pin.
+
+* `ENTRY`: one registry entry, not a registry or approval record. Exactly `id`
+  (the reserved `spike-` UUID), `name` (`Scissor-Style Lat Pulldown`), `equipment`
+  (`Machine`), `classification` (`sourceName` equal to `name`, `group` `back`,
+  `subgroup` `lats`), `muscles` (`["Latissimus dorsi"]`) and `image` (`sha256`
+  of `PNG`, `src` `/media/illustrations/<id>/v1-<first 12 hash digits>.png`).
+* `PNG`: exact approved text-free image bytes. `PIN_FILE`: independently supplied
+  lowercase SHA-256 of the **entire entry**, using compact recursively key-sorted
+  UTF-8 JSON, arrays in order, no trailing LF. The pin file may end in one newline.
+  Do not calculate the expected pin from the candidate at staging time.
+
+Offline dry run from the repository root (unsigned bodies in memory; no Git,
+signer, network or writes). The dummy commit only fills the new URL. This checks
+the body pin, not the signature. Expect 98 → 99 rows, revision 2 → 3.
+
+```sh
+node --input-type=module - "$PREVIOUS" "$ENTRY" "$PNG" "$PIN_FILE" <<'JS'
+import { readFile } from "node:fs/promises";
+import { projectScissorPulldown } from "./android/scissor-pulldown.mjs";
+const [previous, entry, png, pin] = process.argv.slice(2);
+const { previousPayload, payload } = await projectScissorPulldown(process.cwd(), {
+  previousSigned: await readFile(previous), entry: JSON.parse(await readFile(entry, "utf8")),
+  png: await readFile(png), entrySha256: (await readFile(pin, "utf8")).replace(/\r?\n$/, ""),
+  version: 3, commit: "a".repeat(40)
+});
+for (const body of [previousPayload, payload]) {
+  const [, , version, , count] = body.split("\n");
+  console.log({ version, count });
+}
+JS
+```
+
+Only after separate hosting and staging authorization, supply the full retained
+asset commit, an increasing revision and a fresh output path. No bootstrap:
+
+```sh
+sh android/catalog-stage.sh "$PREVIOUS" "$NEW" --scissor-pulldown \
+  "$ENTRY" "$PNG" "$PIN_FILE" "$VERSION" "$ASSET_COMMIT"
+```
+
+Staging checks the actual Git blob at the canonical path, then `FeedTool` verifies
+the previous signature, exact body and revision progression. It does not publish,
+change the APK seed or grant release authority. Before publication, separately
+check hosted bytes and an authorized device: one new card in All and Back A–Z,
+correct art at both sizes, unilateral machine and wide-grip cable cards intact,
+bilateral leg press intact, setup opt-in, failed update and retry, offline restart,
+saved order and both drafts. Synthetic JVM checks are not a device visual review.
+
 ### Wire and storage contract
 
 `resources.txt` is UTF-8, LF-terminated, capped at 1 MiB. Line 1 is canonical
