@@ -75,6 +75,9 @@ update check cannot perform the one-time transition.
 
 ## Independent catalog and offline artwork
 
+For future approved standalone additions, [stage a cumulative catalog batch](catalog-batches.md)
+from the latest signed public snapshot. A bundled export can lose Android-only changes.
+
 The default release is **light**. It includes local exercise metadata and a signed
 seed, not the PNGs. The Library appears without a network dependency. A worker reads
 the previously verified private catalog and checks eligibility on cold launch and
