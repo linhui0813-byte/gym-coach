@@ -54,6 +54,14 @@ final class Updater {
         dialog = panel(message).setPositiveButton("OK", null).show();
     }
 
+    long installedBuild() {
+        try {
+            return code(host.getPackageManager().getPackageInfo(host.getPackageName(), 0));
+        } catch (PackageManager.NameNotFoundException | SecurityException unavailable) {
+            return 0;
+        }
+    }
+
     void check() { start(null); }
 
     private void start(Update expected) {
@@ -135,12 +143,13 @@ final class Updater {
 
     private void offer(Update next, long current) {
         String available = "Available " + Update.display(next.name, next.code);
-        if (!next.newerThan(current)) {
-            notice(available + "\n\n" + (next.code == current ? "You’re up to date." : "This release is older than your installed version."));
-            return;
-        }
         String details = available + "\n" + NumberFormat.getIntegerInstance().format(next.size)
                 + " bytes\n\n" + next.notes;
+        if (!next.newerThan(current)) {
+            String status = next.code == current ? "You’re up to date." : "This release is older than your installed version.";
+            notice(status + "\n\n" + details);
+            return;
+        }
         dialog = panel(details).setNegativeButton("Cancel", null)
                 .setPositiveButton("Update Now", (d, w) -> authorize(next)).show();
     }

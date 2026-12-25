@@ -1,12 +1,12 @@
 <resources>
     <style name="CoachTheme" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <item name="android:windowBackground">#F2F5F4</item>
+        <item name="android:windowBackground">#FFFFFF</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
-        <item name="android:statusBarColor">#F2F5F4</item>
-        <item name="android:navigationBarColor">#F2F5F4</item>
-        <item name="android:colorAccent">#006352</item>
-        <item name="android:colorPrimary">#103C36</item>
+        <item name="android:statusBarColor">#FFFFFF</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:colorAccent">#124FBD</item>
+        <item name="android:colorPrimary">#152335</item>
     </style>
 </resources>

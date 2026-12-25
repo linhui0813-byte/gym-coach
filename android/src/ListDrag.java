@@ -7,6 +7,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.widget.ListView;
+import android.widget.PopupMenu;
 
 import java.util.function.BooleanSupplier;
 import java.util.function.IntConsumer;
@@ -15,7 +16,7 @@ import java.util.function.IntUnaryOperator;
 /** List owns the drop target and scroll loop, since the source grip may be recycled. */
 final class ListDrag implements View.OnDragListener {
     private final ListView list;
-    private final ColorDrawable marker = new ColorDrawable(Views.GREEN);
+    private final ColorDrawable marker = new ColorDrawable(Views.BLUE);
     private final GradientDrawable headerTarget = new GradientDrawable();
     private final int slop, edge, step, thickness;
     private float downY;
@@ -29,14 +30,31 @@ final class ListDrag implements View.OnDragListener {
         step = ui.dp(12);
         thickness = ui.dp(4);
         headerTarget.setColor(0x00000000);
-        headerTarget.setStroke(ui.dp(3), Views.GREEN);
-        headerTarget.setCornerRadius(ui.dp(18));
+        headerTarget.setStroke(ui.dp(3), Views.BLUE);
+        headerTarget.setCornerRadius(ui.dp(8));
         list.setOnDragListener(this);
     }
 
     boolean active() { return session != null; }
 
-    void bind(View grip, int position, BooleanSupplier current, IntUnaryOperator destination, IntConsumer move) {
+    void bind(View grip, String label, int index, int total, int position, BooleanSupplier current,
+              IntUnaryOperator destination, IntConsumer move) {
+        grip.setEnabled(total > 1);
+        grip.setAlpha(total > 1 ? 1f : .4f);
+        grip.setContentDescription("Reorder " + label + ", position " + (index + 1) + " of " + total);
+        grip.setOnClickListener(v -> {
+            if (!current.getAsBoolean() || total < 2) return;
+            PopupMenu menu = new PopupMenu(v.getContext(), v);
+            menu.getMenu().add("Move up").setEnabled(index > 0).setOnMenuItemClickListener(item -> {
+                if (current.getAsBoolean()) move.accept(index - 1);
+                return true;
+            });
+            menu.getMenu().add("Move down").setEnabled(index + 1 < total).setOnMenuItemClickListener(item -> {
+                if (current.getAsBoolean()) move.accept(index + 1);
+                return true;
+            });
+            menu.show();
+        });
         grip.setOnTouchListener((v, event) -> {
             if (!v.isEnabled() || active()) return false;
             switch (event.getActionMasked()) {
@@ -59,9 +77,15 @@ final class ListDrag implements View.OnDragListener {
                     // Local only. Never put exercise or workout data on the clipboard.
                     if (!v.startDragAndDrop(null, new View.DragShadowBuilder(v), session, 0)) finish();
                     break;
+                case MotionEvent.ACTION_UP:
+                    boolean tap = pending != null && pending.from == position && current.getAsBoolean()
+                            && list.getPositionForView(v) == position && Math.abs(event.getRawY() - downY) <= slop
+                            && event.getX() >= 0 && event.getX() < v.getWidth();
+                    finish();
+                    if (tap) v.performClick();
+                    break;
                 case MotionEvent.ACTION_POINTER_DOWN:
                 case MotionEvent.ACTION_CANCEL:
-                case MotionEvent.ACTION_UP:
                     finish();
                     break;
             }

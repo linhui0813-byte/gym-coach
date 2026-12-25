@@ -8,17 +8,29 @@ import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import static android.view.ViewGroup.LayoutParams.*;
 
 final class Views {
-    static final int INK = 0xff102d2b, MUTED = 0xff506664, GREEN = 0xff006352;
-    static final int PAPER = 0xffffffff, MINT = 0xffe1f4ed, LINE = 0xffd8e4e0;
+    static final int INK = 0xff152335, MUTED = 0xff58687d, BLUE = 0xff124fbd, RED = 0xffb4232d;
+    static final int PAPER = 0xffffffff, LIGHT = 0xffeaf2ff, LINE = 0xffe4e9ef;
+    final boolean narrow, compact, shortScreen, landscape;
+    final int edge;
     private final Context context;
 
-    Views(Context context) { this.context = context; }
+    Views(Context context) {
+        this.context = context;
+        android.content.res.Configuration config = context.getResources().getConfiguration();
+        narrow = config.screenWidthDp < 356;
+        compact = config.screenWidthDp < 396;
+        shortScreen = config.screenHeightDp < 500 || (config.screenHeightDp < 640 && config.fontScale >= 1.5f);
+        landscape = shortScreen && config.screenWidthDp >= 500;
+        edge = narrow ? 15 : compact ? 17 : 20;
+    }
 
     int dp(int value) {
         return Math.round(value * context.getResources().getDisplayMetrics().density);
@@ -30,6 +42,16 @@ final class Views {
         layout.setGravity(Gravity.CENTER_VERTICAL);
         layout.setPadding(dp(horizontal), dp(vertical), dp(horizontal), dp(vertical));
         return layout;
+    }
+
+    LinearLayout actionGroup(int horizontal, int vertical) {
+        LinearLayout group = new LinearLayout(context) {
+            @Override public CharSequence getAccessibilityClassName() { return Button.class.getName(); }
+        };
+        group.setGravity(Gravity.CENTER_VERTICAL);
+        group.setPadding(dp(horizontal), dp(vertical), dp(horizontal), dp(vertical));
+        group.setFocusable(true);
+        return group;
     }
 
     LinearLayout.LayoutParams fill() {
@@ -46,59 +68,58 @@ final class Views {
         return view;
     }
 
-    TextView grip() {
-        TextView grip = text("≡", 32, GREEN, true);
-        grip.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 32);
-        grip.setGravity(Gravity.CENTER);
-        grip.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        surface(grip, MINT, 12, 0);
-        return grip;
-    }
-
-    static void bindMoves(TextView grip, Button up, Button down, String label, int index, int total) {
-        grip.setEnabled(total > 1);
-        grip.setAlpha(total > 1 ? 1f : 0.4f);
-        grip.setTooltipText("Drag to reorder " + label);
-        up.setContentDescription("Move " + label + " up");
-        down.setContentDescription("Move " + label + " down");
-        up.setEnabled(index > 0);
-        down.setEnabled(index < total - 1);
-        up.setAlpha(up.isEnabled() ? 1f : 0.45f);
-        down.setAlpha(down.isEnabled() ? 1f : 0.45f);
-    }
-
     private void style(TextView view, String label, int size, int color, boolean bold) {
         view.setText(label);
         view.setTextSize(size);
         view.setTextColor(color);
         view.setTypeface(Typeface.create(bold ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
-        view.setGravity(Gravity.CENTER_VERTICAL);
+        view.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        view.setIncludeFontPadding(false);
     }
 
     Button button(String label, View.OnClickListener action) {
         Button button = new Button(context);
         button.setAllCaps(false);
         button.setStateListAnimator(null);
-        style(button, label, 15, GREEN, true);
+        button.setSingleLine(false);
+        button.setEllipsize(null);
+        button.setLetterSpacing(0);
+        style(button, label, 15, BLUE, true);
         button.setGravity(Gravity.CENTER);
         button.setMinHeight(dp(48));
-        button.setMinWidth(0);
-        button.setPadding(dp(8), dp(9), dp(8), dp(9));
+        button.setMinWidth(dp(48));
+        button.setPadding(dp(10), dp(7), dp(10), dp(7));
         button.setOnClickListener(action);
-        paint(button, false);
+        surface(button, LIGHT, 12);
         return button;
     }
 
-    void paint(Button button, boolean active) {
-        button.setTextColor(active ? PAPER : INK);
-        surface(button, active ? GREEN : LINE, 14, 0);
+    ClassicIcon icon(ClassicIcon.Mark mark, int color, int size) {
+        return new ClassicIcon(mark, color, dp(size));
     }
 
-    void surface(View view, int color, int radius, int stroke) {
+    ImageButton iconButton(ClassicIcon.Mark mark, int color, int size, String description) {
+        ImageButton button = new ImageButton(context);
+        button.setImageDrawable(icon(mark, color, size));
+        button.setPadding(0, 0, 0, 0);
+        button.setScaleType(ImageView.ScaleType.CENTER);
+        button.setContentDescription(description);
+        button.setMinimumWidth(dp(48));
+        button.setMinimumHeight(dp(48));
+        surface(button, PAPER, 24);
+        return button;
+    }
+
+    void rule(LinearLayout parent) {
+        View rule = new View(context);
+        rule.setBackgroundColor(LINE);
+        parent.addView(rule, MATCH_PARENT, dp(1));
+    }
+
+    void surface(View view, int color, int radius) {
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(color);
         shape.setCornerRadius(dp(radius));
-        if (stroke != 0) shape.setStroke(dp(2), stroke);
-        view.setBackground(new RippleDrawable(ColorStateList.valueOf(0x24008170), shape, null));
+        view.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22124fbd), shape, null));
     }
 }

@@ -44,12 +44,16 @@ final class Illustrations {
         view.setImageDrawable(null);
     }
 
-    void load(ImageView view, TextView status, String id, int width, int height) {
+    private static void showStatus(View indicator, String message) {
+        indicator.setVisibility(View.VISIBLE);
+        if (indicator instanceof TextView) ((TextView) indicator).setText(message);
+    }
+
+    void load(ImageView view, View status, String id, int width, int height) {
         clear(view);
         ResourceManifest.Asset asset = entries.get(id);
         if (asset == null) {
-            status.setVisibility(View.VISIBLE);
-            status.setText("No image");
+            showStatus(status, "No image");
             return;
         }
         String path = asset.hash + ".png";
@@ -60,8 +64,7 @@ final class Illustrations {
             view.setImageBitmap(hit);
             return;
         }
-        status.setVisibility(View.VISIBLE);
-        status.setText("Loading illustration…");
+        showStatus(status, "Loading illustration…");
         Runnable task = new Runnable() {
             @Override public void run() {
                 Bitmap bitmap = decode(path, width, height);
@@ -70,7 +73,7 @@ final class Illustrations {
                     if (workers.isShutdown() || view.getTag() != this || entries.get(id) != asset) return;
                     view.setTag(null);
                     if (bitmap == null) {
-                        status.setText("Illustration unavailable");
+                        showStatus(status, "Illustration unavailable");
                     } else {
                         cache.put(key, bitmap);
                         view.setImageBitmap(bitmap);

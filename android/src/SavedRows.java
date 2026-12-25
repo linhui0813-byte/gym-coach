@@ -8,9 +8,13 @@ import static io.github.linhui0813byte.gymcoach.Coach.Tab.WORKOUTS;
 final class SavedRows {
     private final List<Workout> workouts;
     private final Workout opened;
+    private final long view;
+    private final boolean editing;
     private final int expanded, children;
 
     SavedRows(Coach coach) {
+        view = coach.savedView();
+        editing = coach.editing();
         workouts = coach.workouts;
         opened = coach.opened;
         expanded = workouts.indexOf(opened);
@@ -18,7 +22,12 @@ final class SavedRows {
     }
 
     boolean current(Coach coach) {
-        return coach.tab == WORKOUTS && !coach.unreadable && coach.workouts == workouts && coach.opened == opened;
+        return coach.tab == WORKOUTS && !coach.unreadable && coach.savedView() == view
+                && coach.workouts == workouts && coach.opened == opened;
+    }
+
+    Row pinned() {
+        return editing || expanded < 0 ? null : at(expanded);
     }
 
     int size() { return workouts.size() + children; }
