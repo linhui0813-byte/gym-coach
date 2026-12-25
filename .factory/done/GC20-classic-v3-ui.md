@@ -49,3 +49,9 @@ notes:
 - No handset or emulator run. Narrow layout, large text, a seven-exercise scroll, gesture edges, physical drag, TalkBack, rotation and live update dialogs remain unchecked. The pin and Save sit outside the scrolling list, with 48 dp targets, but that was not verified on a device.
 - No APK was built, signed or installed. The pinned Android SDK was not configured for this review, so the disposable signing and toolchain preflight were not repeated. The build report already recorded those checks on this head.
 - Cleanup: the build workspace still has only its ignored dependencies, matching its report. Review removed the generated site, catalog, media and test outputs, and kept the review dependencies for retesting. The branch has no disposable files.
+
+## factory · 2026-12-25 22:48
+
+Merged GC20 into `android/spike` at `00b79e924e0fbccc5d029424f39e0f73900171c4` with the exact tree reviewed at `a48f76993bc34b87bdfa1fd32a4cb3290c3a8800`. Verified the merge on the remote. No tag, no linked issue or PR to close; retained the item branch.
+
+The merge passed `sh android/test/run.sh` (including five Classic cases, independent update details and 612 updater checks), Android Vitest (38), and `npm test && npm run build` (483 unit and 412 integration passed, 1 skipped; build passed). No lasting installs. Disposable APK checks were recorded on the identical Build tree, not repeated during Ship. No phone or emulator UI checks. No APK, catalog or website release.
