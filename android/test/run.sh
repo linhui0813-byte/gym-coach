@@ -4,14 +4,16 @@ cd "$(dirname "$0")/.."
 out=$(mktemp -d "${TMPDIR:?}/test.XXXXXXXX")
 trap 'rm -rf "$out"' EXIT
 javac --release 8 -encoding UTF-8 -d "$out" src/Coach.java src/WorkoutStore.java src/SavedRows.java src/RowDrag.java \
-    test/CoachTest.java test/SavedWorkoutsTest.java
+    test/CoachTest.java test/SavedWorkoutsTest.java test/ClassicTest.java
 java -cp "$out" io.github.linhui0813byte.gymcoach.CoachTest "$out"
 java -cp "$out" io.github.linhui0813byte.gymcoach.SavedWorkoutsTest "$out"
+java -cp "$out" io.github.linhui0813byte.gymcoach.ClassicTest "$out"
 javac --release 8 -encoding UTF-8 -d "$out" src/Update.java test/UpdateTest.java test/FlexibleTest.java
 java -cp "$out" io.github.linhui0813byte.gymcoach.FlexibleTest
 java -cp "$out" io.github.linhui0813byte.gymcoach.UpdateTest
-javac --release 8 -encoding UTF-8 -cp "$out" -d "$out" src/Resource*.java
-javac -encoding UTF-8 -cp "$out" -d "$out" test/ResourceTest.java
+javac --release 8 -encoding UTF-8 -cp "$out" -d "$out" src/Resource*.java src/UpdateInfo.java
+javac -encoding UTF-8 -cp "$out" -d "$out" test/ResourceTest.java test/UpdateInfoTest.java
+java -cp "$out" io.github.linhui0813byte.gymcoach.UpdateInfoTest
 java -cp "$out" io.github.linhui0813byte.gymcoach.ResourceTest "$out"
 javac --release 8 -encoding UTF-8 -cp "$out" -d "$out" src/DraftStore.java test/DraftTest.java
 java -cp "$out" io.github.linhui0813byte.gymcoach.DraftTest "$out"

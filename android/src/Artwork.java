@@ -152,6 +152,11 @@ final class Artwork {
         ResourceManifest local=current==null ? store.offered(seed) : current;
         if (local.version<seed.version) local=seed;
         seed.checkVersion(local);
+        // Report the verified local seed/remembered catalog even while first setup is pending.
+        if (current == null) {
+            ResourceManifest verified = local;
+            post(job, () -> redraw.accept(verified));
+        }
         ResourceHttp http=new ResourceHttp(job);
         CatalogSync sync=new CatalogSync(directory,store,System::currentTimeMillis);
         if (mode==Mode.REFRESH) {

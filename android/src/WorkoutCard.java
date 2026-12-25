@@ -1,95 +1,71 @@
 package io.github.linhui0813byte.gymcoach;
 
 import android.content.Context;
-import android.view.View;
-import android.widget.Button;
+import android.view.Gravity;
+import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import static io.github.linhui0813byte.gymcoach.ClassicIcon.Mark.*;
 import static io.github.linhui0813byte.gymcoach.Views.*;
 
-/** ListView keeps separate recycling pools for workout headers and movements. */
+/** Separate recycling pools for workout headers and their expanded movements. */
 abstract class WorkoutCard extends LinearLayout {
-    final TextView grip;
-    final Button up, down;
+    final ImageButton grip;
+    final Views ui;
 
     private WorkoutCard(Context context, Views ui) {
         super(context);
-        setOrientation(VERTICAL);
-        setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(10));
-        ui.surface(this, PAPER, 18, 0);
-        grip = ui.grip();
-        up = action(ui, "Move up");
-        down = action(ui, "Move down");
+        this.ui = ui;
+        setGravity(Gravity.CENTER_VERTICAL);
+        grip = ui.iconButton(GRIP, MUTED, 22, "");
+        addView(grip, ui.dp(48), ui.dp(54));
     }
 
-    static Button action(Views ui, String label) {
-        Button button = ui.button(label, null);
-        button.setSingleLine(false);
-        button.setEllipsize(null);
-        button.setTextSize(14);
-        return button;
-    }
-
-    void addMoves(Views ui, boolean includeGrip) {
-        LinearLayout actions = ui.box(HORIZONTAL, 0, 0);
-        if (includeGrip) {
-            actions.addView(grip, ui.dp(48), ui.dp(52));
-            actions.addView(new View(getContext()), ui.dp(6), 1);
-        }
-        actions.addView(up, ui.share());
-        actions.addView(new View(getContext()), ui.dp(6), 1);
-        actions.addView(down, ui.share());
-        addView(actions, ui.fill());
+    void editing(boolean edit) {
+        grip.setVisibility(edit ? VISIBLE : GONE);
+        setPaddingRelative(ui.dp(edit ? 4 : ui.edge), 0, ui.dp(edit ? 6 : ui.edge + 4), 0);
     }
 
     static final class Header extends WorkoutCard {
-        static final int RED = 0xffb42318;
-        final Button preview, delete;
+        final ImageButton rename, delete;
         final LinearLayout summary;
-        private final TextView title, count, arrow;
+        private final TextView title, count;
+        private final ImageView arrow;
 
         Header(Context context, Views ui) {
             super(context, ui);
-            LinearLayout info = ui.box(HORIZONTAL, 0, 0);
-            info.addView(grip, ui.dp(48), ui.dp(64));
-            summary = ui.box(HORIZONTAL, 8, 0);
-            summary.setFocusable(true);
-            summary.setMinimumHeight(ui.dp(64));
-            ui.surface(summary, PAPER, 12, 0);
+            summary = ui.actionGroup(0, 10);
+            summary.setMinimumHeight(ui.dp(ui.compact ? 68 : 74));
+            ui.surface(summary, PAPER, 8);
             LinearLayout labels = ui.box(VERTICAL, 0, 0);
-            title = ui.text("", 19, INK, true);
-            count = ui.text("", 14, MUTED, false);
+            labels.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            title = ui.text("", ui.narrow ? 17 : 18, INK, true);
+            count = ui.text("", 13, MUTED, false);
+            count.setPadding(0, ui.dp(4), 0, 0);
             labels.addView(title, ui.fill());
             labels.addView(count, ui.fill());
             summary.addView(labels, ui.share());
-            arrow = ui.text("", 23, GREEN, true);
-            summary.addView(arrow);
-            info.addView(summary, ui.share());
-            addView(info, ui.fill());
-            addView(new View(context), 1, ui.dp(8));
-            addMoves(ui, false);
-            addView(new View(context), 1, ui.dp(6));
-            LinearLayout actions = ui.box(HORIZONTAL, 0, 0);
-            preview = action(ui, "Back to preview");
-            ui.paint(preview, true);
-            LayoutParams wide = ui.share();
-            wide.weight = 1.7f;
-            actions.addView(preview, wide);
-            actions.addView(new View(context), ui.dp(6), 1);
-            delete = action(ui, "Delete");
-            delete.setTextColor(RED);
-            ui.surface(delete, 0xffffece9, 14, 0);
-            actions.addView(delete, ui.share());
-            addView(actions, ui.fill());
+            arrow = new ImageView(context);
+            arrow.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            summary.addView(arrow, ui.dp(24), ui.dp(20));
+            addView(summary, ui.share());
+            rename = ui.iconButton(EDIT, BLUE, 20, "");
+            delete = ui.iconButton(TRASH, RED, 20, "");
+            addView(rename, ui.dp(48), ui.dp(54));
+            addView(delete, ui.dp(48), ui.dp(54));
         }
 
-        void bind(String name, String size, boolean expanded, String label) {
+        void bind(String name, String size, boolean expanded, String label, boolean edit) {
+            editing(edit);
             title.setText(name);
             count.setText(size);
-            arrow.setText(expanded ? "▴" : "▾");
+            arrow.setImageDrawable(ui.icon(expanded ? UP : DOWN, expanded ? BLUE : MUTED, 19));
             summary.setContentDescription((expanded ? "Collapse " : "Expand ") + label + ", " + size);
-            preview.setContentDescription("Back to preview for " + label);
+            rename.setVisibility(edit ? VISIBLE : GONE);
+            delete.setVisibility(edit ? VISIBLE : GONE);
+            rename.setContentDescription("Rename " + label);
             delete.setContentDescription("Delete " + label);
         }
     }
@@ -99,9 +75,8 @@ abstract class WorkoutCard extends LinearLayout {
 
         Movement(Context context, Views ui, Illustrations illustrations) {
             super(context, ui);
-            detail = new ExerciseCard(context, ui, illustrations);
-            addView(detail, ui.fill());
-            addMoves(ui, true);
+            detail = new ExerciseCard(context, ui, illustrations, ExerciseCard.Mode.SAVED);
+            addView(detail, ui.share());
         }
     }
 }

@@ -16,7 +16,7 @@ import java.util.function.Function;
 final class Coach {
     enum Tab { LIBRARY_TAB, WORKOUTS }
     enum Result { EMPTY, NAME_REQUIRED, STORAGE_ERROR, SAVED }
-    enum Change { APPLIED, NEEDS_CHOICE, IGNORED, STALE, UNAVAILABLE, STORAGE_ERROR }
+    enum Change { APPLIED, NAME_REQUIRED, NEEDS_CHOICE, IGNORED, STALE, UNAVAILABLE, STORAGE_ERROR }
     enum PreviewChoice { COPY, COMBINE }
     enum Region {
         ALL, BACK, CHEST, SHOULDERS, ARMS, LEGS, CORE, GLUTES;
@@ -59,6 +59,8 @@ final class Coach {
     Region region = Region.ALL;
     List<Workout> workouts = Collections.emptyList();
     Workout opened;
+    private boolean editing;
+    private long savedView;
     private SavedRows.Row pendingDelete;
     private PreviewRequest pendingPreview;
     private SaveFeedback feedback;
@@ -112,6 +114,8 @@ final class Coach {
         pendingPreview = null;
         feedback = null;
         draftUndo = null;
+        editing = false;
+        savedView++;
         tab = destination;
         opened = null;
         preview = false;
@@ -171,7 +175,9 @@ final class Coach {
             cancelDelete();
             return true;
         }
+        if (editing) return toggleEdit();
         if (!preview && opened == null) return false;
+        savedView++;
         draftUndo = null;
         preview = false;
         opened = null;
@@ -184,6 +190,27 @@ final class Coach {
         if (tab != Tab.WORKOUTS || unreadable || deciding() || index < 0 || index >= workouts.size()) return;
         Workout target = workouts.get(index);
         opened = opened == target ? null : target;
+        savedView++;
+    }
+
+    long savedView() { return savedView; }
+    boolean editing() { return editing; }
+
+    boolean toggleEdit() {
+        if (tab != Tab.WORKOUTS || unreadable || deciding() || workouts.isEmpty()) return false;
+        editing = !editing;
+        savedView++;
+        return true;
+    }
+
+    Change rename(SavedRows.Row row, String value) {
+        if (!editing || !row.current(this) || !row.isHeader() || deciding() || naming) return Change.IGNORED;
+        String title = value == null ? "" : Workout.cleanName(value);
+        if (title.isEmpty() || title.length() > Workout.MAX_NAME) return Change.NAME_REQUIRED;
+        if (title.equals(row.workout.name)) return Change.IGNORED;
+        List<Workout> next = new ArrayList<>(workouts);
+        next.set(row.workoutIndex, new Workout(title, row.workout.ids));
+        return saveEdit(next, false);
     }
 
     Change moveSaved(SavedRows.Row row, int to) {
@@ -199,12 +226,12 @@ final class Coach {
             ids.add(to, ids.remove(row.exerciseIndex));
             next.set(row.workoutIndex, new Workout(row.workout.name, ids));
         }
-        return saveOrder(next, false);
+        return saveEdit(next, false);
     }
 
     // Each attempt owns a distinct action, even when the same order occurs again.
     static final class SaveFeedback {
-        private enum Kind { UNDO, RETRY_MOVE, RETRY_UNDO }
+        private enum Kind { UNDO, RETRY_EDIT, RETRY_UNDO }
         private final Kind kind;
         private final List<Workout> expected, target;
 
@@ -228,20 +255,20 @@ final class Coach {
         if (action == null || action != feedback || action.expected != workouts || tab != Tab.WORKOUTS
                 || unreadable || deciding() || naming || preview) return Change.IGNORED;
         // Publish a fresh list so Undo cannot make a previously bound row current again.
-        return saveOrder(new ArrayList<>(action.target), action.kind != SaveFeedback.Kind.RETRY_MOVE);
+        return saveEdit(new ArrayList<>(action.target), action.kind != SaveFeedback.Kind.RETRY_EDIT);
     }
 
-    private Change saveOrder(List<Workout> next, boolean undo) {
+    private Change saveEdit(List<Workout> next, boolean undo) {
         feedback = null;
         List<Workout> before = workouts;
-        // Header moves retain every object. An exercise move replaces just its parent in place.
+        // Header moves retain every object. Rename and movement edits replace just one workout in place.
         Workout expanded = opened;
         if (opened != null && !next.contains(opened)) expanded = next.get(before.indexOf(opened));
         Change result = commit(next, expanded);
         if (result == Change.APPLIED && !undo) {
             feedback = new SaveFeedback(SaveFeedback.Kind.UNDO, workouts, before);
         } else if (result == Change.STORAGE_ERROR && !unreadable) {
-            feedback = new SaveFeedback(undo ? SaveFeedback.Kind.RETRY_UNDO : SaveFeedback.Kind.RETRY_MOVE,
+            feedback = new SaveFeedback(undo ? SaveFeedback.Kind.RETRY_UNDO : SaveFeedback.Kind.RETRY_EDIT,
                     before, Collections.unmodifiableList(next));
         }
         return result;
@@ -265,7 +292,7 @@ final class Coach {
     }
 
     private Change checkPreview(SavedRows.Row row) {
-        if (!row.current(this) || !row.isHeader() || deciding() || naming) return Change.IGNORED;
+        if (editing || !row.current(this) || !row.isHeader() || deciding() || naming) return Change.IGNORED;
         Change check = checkSnapshot();
         if (check != Change.APPLIED) return check;
         return library.get(Region.ALL).containsAll(row.workout.ids) ? Change.APPLIED : Change.UNAVAILABLE;
@@ -336,10 +363,13 @@ final class Coach {
             if (WorkoutStore.sameContents(stored, workouts)) return Change.APPLIED;
             feedback = null;
             workouts = Collections.unmodifiableList(stored);
+            editing = false;
             opened = null;
             return Change.STALE;
         } catch (IOException | SecurityException error) {
             feedback = null;
+            opened = null;
+            editing = false;
             unreadable = true;
             return Change.STORAGE_ERROR;
         }
@@ -355,6 +385,7 @@ final class Coach {
         }
         workouts = Collections.unmodifiableList(next);
         opened = expanded;
+        if (next.isEmpty()) editing = false;
         return Change.APPLIED;
     }
 
@@ -387,6 +418,10 @@ final class Coach {
         draft.addAll(action.before);
         preview = action.fromPreview;
         return true;
+    }
+
+    void inspect(String id, java.util.function.Consumer<String> showDetails) {
+        if (browsing() && !naming && rows().contains(id)) showDetails.accept(id);
     }
 
     boolean toggle(String id) {

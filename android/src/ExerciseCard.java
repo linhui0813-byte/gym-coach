@@ -3,77 +3,90 @@ package io.github.linhui0813byte.gymcoach;
 import android.content.Context;
 import android.view.Gravity;
 import android.widget.FrameLayout;
-import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import static android.view.ViewGroup.LayoutParams.*;
 import static io.github.linhui0813byte.gymcoach.Views.*;
+import static io.github.linhui0813byte.gymcoach.ClassicIcon.Mark.*;
 
+/** One focusable detail target. Selection, removal and ordering are always siblings. */
 final class ExerciseCard extends LinearLayout {
-    private final Illustrations illustrations;
-    private final ImageView picture;
-    private final ImageButton expand;
-    private final TextView status, title, equipment, number;
-    private final FrameLayout visual;
+    enum Mode { LIBRARY, PREVIEW, SAVED }
 
-    ExerciseCard(Context context, Views ui, Illustrations illustrations) {
+    private final Illustrations illustrations;
+    private final ImageView picture, fallback, arrow;
+    private final TextView title, equipment;
+    private final int size;
+    private final Mode mode;
+
+    ExerciseCard(Context context, Views ui, Illustrations illustrations, Mode mode) {
         super(context);
         this.illustrations = illustrations;
-        setOrientation(VERTICAL);
-        ui.surface(this, PAPER, 20, 0);
-        setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4));
-        visual = new FrameLayout(context);
+        this.mode = mode;
+        boolean mini = mode == Mode.SAVED;
+        boolean library = mode == Mode.LIBRARY;
+        int thumb = library ? (ui.narrow ? 47 : ui.compact ? 55 : 64)
+                : mini ? (ui.compact ? 43 : 49) : (ui.narrow ? 37 : ui.compact ? 43 : 51);
+        int gap = ui.compact ? (ui.narrow ? 9 : 10) : 13;
+        size = ui.dp(thumb);
+        setOrientation(HORIZONTAL);
+        setGravity(Gravity.CENTER_VERTICAL);
+        setMinimumHeight(ui.dp(mini ? (ui.compact ? 55 : 60) : library ? (ui.narrow ? 73 : ui.compact ? 77 : 83) : 80));
+        int vertical = ui.dp(mini ? 5 : 9);
+        setPaddingRelative(0, vertical, ui.dp(4), vertical);
+        ui.surface(this, PAPER, 10);
+        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+
+        FrameLayout visual = new FrameLayout(context);
+        visual.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         picture = new ImageView(context);
         picture.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        picture.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         visual.addView(picture, MATCH_PARENT, MATCH_PARENT);
-        status = ui.text("", 15, MUTED, false);
-        status.setGravity(Gravity.CENTER);
-        visual.addView(status, MATCH_PARENT, MATCH_PARENT);
-        expand = new ImageButton(context);
-        expand.setImageResource(R.drawable.expand);
-        ui.surface(expand, 0xedf2f5f4, 24, 0);
-        visual.addView(expand, new FrameLayout.LayoutParams(ui.dp(48), ui.dp(48), Gravity.END | Gravity.TOP));
-        addView(visual, MATCH_PARENT, ui.dp(200));
+        fallback = new ImageView(context);
+        fallback.setImageDrawable(ui.icon(IMAGE, MUTED, 22));
+        fallback.setScaleType(ImageView.ScaleType.CENTER);
+        visual.addView(fallback, MATCH_PARENT, MATCH_PARENT);
+        addView(visual, size, size);
 
-        LinearLayout info = ui.box(HORIZONTAL, 12, 12);
-        info.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         LinearLayout labels = ui.box(VERTICAL, 0, 0);
-        title = ui.text("", 19, INK, true);
-        equipment = ui.text("", 14, MUTED, false);
-        equipment.setPadding(0, ui.dp(4), ui.dp(10), 0);
+        labels.setPaddingRelative(ui.dp(gap), 0, 0, 0);
+        labels.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        title = ui.text("", (library ? 16 : 15) - (ui.narrow ? 1 : 0), INK, true);
+        equipment = ui.text("", 13, MUTED, false);
+        equipment.setPadding(0, ui.dp(4), 0, 0);
         labels.addView(title, ui.fill());
         labels.addView(equipment, ui.fill());
-        info.addView(labels, ui.share());
-        number = ui.text("", 17, GREEN, true);
-        number.setGravity(Gravity.CENTER);
-        number.setMinWidth(ui.dp(44));
-        number.setMinHeight(ui.dp(44));
-        ui.surface(number, MINT, 22, 0);
-        info.addView(number, WRAP_CONTENT, WRAP_CONTENT);
-        addView(info, ui.fill());
-        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+        addView(labels, ui.share());
+        if (mini) {
+            arrow = new ImageView(context);
+            arrow.setImageDrawable(ui.icon(RIGHT, MUTED, 16));
+            arrow.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            addView(arrow);
+        } else arrow = null;
+    }
+
+    @Override public CharSequence getAccessibilityClassName() {
+        return isClickable() ? android.widget.Button.class.getName() : super.getAccessibilityClassName();
     }
 
     void bind(Exercise entry, int position, OnClickListener zoom) {
-        number.setText(String.valueOf(position));
-        expand.setOnClickListener(entry == null ? null : zoom);
-        visual.setVisibility(entry == null ? GONE : VISIBLE);
+        String order = position > 0 ? "Exercise " + position + ". " : "";
+        if (arrow != null) arrow.setVisibility(entry == null ? GONE : VISIBLE);
+        setOnClickListener(entry == null ? null : zoom);
+        setClickable(entry != null);
+        setFocusable(entry != null);
+        title.setText(entry == null ? "Exercise unavailable" : entry.name);
+        equipment.setVisibility(entry != null && mode == Mode.SAVED ? GONE : VISIBLE);
+        equipment.setText(entry == null ? "No longer in this library" : entry.shortEquipment);
         if (entry == null) {
             illustrations.clear(picture);
-            title.setText("Exercise unavailable");
-            equipment.setText("No longer in this library");
-            setContentDescription("Exercise " + position + " unavailable");
+            fallback.setVisibility(VISIBLE);
+            setContentDescription(order + "Unavailable. No longer in this library.");
             return;
         }
-        title.setText(entry.name);
-        equipment.setText(entry.equipment);
-        String order = position > 0 ? "Exercise " + position + ". " : "";
-        setContentDescription(order + entry.name + ". " + entry.equipment + ". Highlights: " + entry.muscles);
-        expand.setContentDescription("Enlarge " + entry.name + " illustration");
-        int width = Math.min(getResources().getDisplayMetrics().widthPixels, 1100);
-        illustrations.load(picture, status, entry.image, width, visual.getLayoutParams().height);
+        setContentDescription(order + "View details for " + entry.name + ". " + entry.equipment);
+        illustrations.load(picture, fallback, entry.image, size, size);
     }
 }
