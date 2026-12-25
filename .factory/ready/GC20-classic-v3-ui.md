@@ -39,3 +39,13 @@ Tests first: reproduced a stale action becoming valid again after switching back
 No handset or emulator rendering or interaction check: verify narrow and large-text layout, seven-exercise scroll, gesture edges, physically dragging, TalkBack, rotation, changing expansion and actual update dialogs. No production signature, installation, publishing or deployment. Independent review pending.
 
 Build cleanup: removed generated site, media, local deployment and test outputs. Only ignored worktree dependencies remain for retesting; private reference retained outside Git. Manager scratch including logs and temporary toolchain removed at run end.
+
+## factory · review · 2026-12-25 22:23
+head: a48f76993bc34b87bdfa1fd32a4cb3290c3a8800
+verdict: pass
+notes:
+- JVM android/test/run.sh passed, including the five Classic cases, independent update information, 612 updater checks, saved workouts, drafts and catalog sync. Android catalog checks: 38 passed. npm test && npm run build: 483 unit and 412 integration passed, 1 skipped, build passed.
+- No P0 or P1. Details and add stay separate. Changing region keeps the selection, and the muscle row fades only when it can scroll. There is no search or equipment bar. Preview and Save appear only for a nonempty Library selection. Open in preview is pinned above the tabs for the expanded workout, hidden in Edit, and a delayed tap cannot open another day. Rename rejects empty and oversized names, writes one workout atomically, and Undo restores the previous file. The updates sheet keeps the installed build separate from the verified local revision and count.
+- No handset or emulator run. Narrow layout, large text, a seven-exercise scroll, gesture edges, physical drag, TalkBack, rotation and live update dialogs remain unchecked. The pin and Save sit outside the scrolling list, with 48 dp targets, but that was not verified on a device.
+- No APK was built, signed or installed. The pinned Android SDK was not configured for this review, so the disposable signing and toolchain preflight were not repeated. The build report already recorded those checks on this head.
+- Cleanup: the build workspace still has only its ignored dependencies, matching its report. Review removed the generated site, catalog, media and test outputs, and kept the review dependencies for retesting. The branch has no disposable files.
