@@ -1,7 +1,7 @@
 gym-coach - factory board
 =========================
-1 at your gates | 0 with the agent | 19 done | 1 sent back
-Drawn Dec 25, 22:24 | https://github.com/linhui0813-byte/gym-coach
+Nothing at your gates | 0 with the agent | 20 done | 1 sent back
+Drawn Dec 25, 22:48 | https://github.com/linhui0813-byte/gym-coach
 
 BACKLOG (0)                                 never built
     Nothing here
@@ -12,16 +12,15 @@ NEW (0)                                     avg stay 1h
 REVIEW (0)                                  avg stay 3h
     Nothing here
 
-READY (1) [!]                               avg stay 4h
-  * GC20    1m  Classic V3: redesign Library, My Workouts and Preview on Android
-                > Check, then ship
+READY (0)                                   avg stay 4h
+    Nothing here
 
-DONE (19)
+DONE (20)
+    GC20    1m  Classic V3: redesign Library, My Workouts and Preview on Android
     GC19   14h  Stage reusable batches of approved exercise additions
     GC18    1d  Stage both approved Back exercises in one catalog update
     GC16    1d  Chest-Supported Machine Row (Wide Grip)
-    GC17    1d  Scissor-Style Lat Pulldown (大剪刀高位下拉)
-    ... 15 more in .factory/done/
+    ... 16 more in .factory/done/
 
 * waits for you. [!] a stage that holds one.
 Each item's thread is its file in .factory/<folder>/.
