@@ -1,7 +1,7 @@
 gym-coach - factory board
 =========================
-1 at your gates | 0 with the agent | 18 done | 1 sent back
-Drawn Dec 24, 23:49 | https://github.com/linhui0813-byte/gym-coach
+Nothing at your gates | 0 with the agent | 19 done | 1 sent back
+Drawn Dec 25, 08:03 | https://github.com/linhui0813-byte/gym-coach
 
 BACKLOG (0)                                 never built
     Nothing here
@@ -12,16 +12,15 @@ NEW (0)                                     avg stay 1h
 REVIEW (0)                                  avg stay 3h
     Nothing here
 
-READY (1) [!]                               avg stay 4h
-  * GC19    1m  Stage reusable batches of approved exercise additions
-                > Check, then ship
+READY (0)                                   avg stay 4h
+    Nothing here
 
-DONE (18)
-    GC18    9h  Stage both approved Back exercises in one catalog update
-    GC16   13h  Chest-Supported Machine Row (Wide Grip)
-    GC17   13h  Scissor-Style Lat Pulldown (大剪刀高位下拉)
-    GC15    1d  Refresh Exercise Library on demand
-    ... 14 more in .factory/done/
+DONE (19)
+    GC19    1m  Stage reusable batches of approved exercise additions
+    GC18   18h  Stage both approved Back exercises in one catalog update
+    GC16   21h  Chest-Supported Machine Row (Wide Grip)
+    GC17   21h  Scissor-Style Lat Pulldown (大剪刀高位下拉)
+    ... 15 more in .factory/done/
 
 * waits for you. [!] a stage that holds one.
 Each item's thread is its file in .factory/<folder>/.
