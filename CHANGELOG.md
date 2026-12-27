@@ -2,6 +2,9 @@
 
 ## Unreleased — source tooling 3.0.0
 
+- Lift and drag the full card in Preview and My Workouts Edit. Neighbors
+  slide aside to show the new order. Only a changed drop creates an edit,
+  and expanded workouts keep their exercises together.
 - Add Android screenshots of the Library, saved workouts and exercise details to the README.
 - Use `main` for both public Android source and Factory integration.
 - License the software under MIT and [specified exercise drawings](content/ILLUSTRATIONS.md)

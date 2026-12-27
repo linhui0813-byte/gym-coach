@@ -278,6 +278,115 @@ public final class SavedWorkoutsTest {
                 to -> check(c.moveSaved(row, to) == APPLIED, "drop commits once"));
     }
 
+    private static void dragInEdit(Path file) throws Exception {
+        Workout day = workout("Day", "a", "b", "c", "d");
+        for (boolean header : new boolean[]{true, false}) {
+            Coach c = start(file, FIRST, day, SECOND, THIRD);
+            c.open(1);
+            c.toggleEdit();
+            byte[] original = Files.readAllBytes(file);
+            for (String end : Arrays.asList("cancel", "return", "invalid", "drop", "stale")) {
+                SavedRows rows = new SavedRows(c);
+                int b = header ? 1 : 3, next = header ? 6 : 4;
+                SavedRows.Row source = rows.at(b);
+                RowDrag drag = new RowDrag(b, source::destination, to -> c.moveSaved(source, to));
+                int target = -1;
+                for (int slot : new int[]{next, next + 1, next}) {
+                    target = drag.hit(slot, 1, 25, i -> -10, i -> 60);
+                    check(target == slot && rows.current(c) && c.feedback() == null
+                            && Arrays.equals(original, Files.readAllBytes(file)), "no autosave during edge scrolling");
+                }
+                if (end.equals("cancel")) drag.cancel();
+                if (end.equals("return")) {
+                    target = drag.hit(b, 1, 30, i -> 0, i -> 60);
+                    check(target == b, "restore the original slot inside the correct group");
+                }
+                if (end.equals("invalid")) {
+                    target = drag.hit(header ? 3 : 6, 1, 30, i -> 0, i -> 60);
+                    check(target == -1, "crossing levels invalidates the last good drop");
+                }
+                if (end.equals("stale")) {
+                    c.toggleEdit();
+                    c.toggleEdit();
+                }
+                drag.drop(target);
+                drag.drop(0);
+                if (end.equals("drop")) {
+                    if (header) saved(file, FIRST, SECOND, day, THIRD);
+                    else saved(file, FIRST, workout("Day", "a", "c", "b", "d"), SECOND, THIRD);
+                    check(c.opened == c.workouts.get(header ? 2 : 1), "expanded day follows its header");
+                    Coach.SaveFeedback undo = feedback(c, false);
+                    check(c.applyFeedback(undo) == APPLIED && c.applyFeedback(undo) == IGNORED, "single Undo");
+                }
+                check(Arrays.equals(original, Files.readAllBytes(file)) && c.feedback() == null
+                        && c.opened == c.workouts.get(1), "exact original order and expansion after " + end);
+            }
+        }
+    }
+
+    private static void liveGroups(Path file) throws Exception {
+        for (int expanded = 0; expanded < 4; expanded++) {
+            Coach c = start(file, FIRST, SECOND, THIRD, workout("Four", "x", "y"));
+            c.open(expanded);
+            c.toggleEdit();
+            SavedRows rows = new SavedRows(c);
+            for (int from = 0; from < 4; from++) {
+                SavedRows.Row source = rows.at(rows.header(from));
+                RowDrag drag = drag(c, source);
+                drag.lift(from, source::positionAt);
+                for (int to : new int[]{3, 1, 0, 2, from}) {
+                    int flat = 0;
+                    for (int n = 0; n < rows.size(); n++) {
+                        SavedRows.Row peer = rows.at(drag.originalAt(n));
+                        if (peer.isHeader() && flat++ == to) {
+                            int y = n * 80 + 40;
+                            check(drag.hover(0, rows.size(), y, y - 40, 80, i -> i * 80, i -> i * 80 + 80)
+                                    == rows.header(to), "destination uses the original header snapshot");
+                            check(drag.hover(0, rows.size(), y, y - 40, 80, i -> i * 80, i -> i * 80 + 80)
+                                    == rows.header(to), "stationary release survives children sliding under the finger");
+                            break;
+                        }
+                    }
+                    List<Integer> headers = new ArrayList<>(Arrays.asList(0, 1, 2, 3));
+                    headers.add(to, headers.remove(from));
+                    int cursor = 0;
+                    for (int i : headers) {
+                        if (i == from) check(drag.gap() == cursor, "only the moving header leaves a gap");
+                        for (int p = rows.header(i); p < rows.header(i + 1); p++)
+                            check(drag.originalAt(cursor++) == p, "all children stay with their own header");
+                    }
+                    check(cursor == rows.size() && rows.current(c) && c.feedback() == null, "conserve every row");
+                }
+                drag.cancel();
+            }
+        }
+    }
+
+    private static void liveRetry(Path file) throws Exception {
+        for (boolean header : new boolean[]{true, false}) {
+            Coach c = start(file, FIRST, SECOND, THIRD);
+            c.open(0);
+            c.toggleEdit();
+            SavedRows rows = new SavedRows(c);
+            SavedRows.Row source = rows.at(header ? 0 : 1);
+            RowDrag drag = new RowDrag(source.position, source::destination,
+                    to -> check(c.moveSaved(source, to) == STORAGE_ERROR, "only the drop attempts to save"));
+            drag.lift(0, source::positionAt);
+            int slot = header ? 5 : 3;
+            int target = drag.hover(slot, 1, 30, 0, 60, i -> 0, i -> 60);
+            check(target == slot && c.feedback() == null, "valid offscreen peer before release");
+            Path blocked = Files.createDirectory(file.resolveSibling(file.getFileName() + ".new"));
+            drag.drop(target);
+            drag.drop(target);
+            check(rows.current(c) && drag.gap() == source.position, "failed drop clears the tentative order");
+            saved(file, FIRST, SECOND, THIRD);
+            Files.delete(blocked);
+            check(c.applyFeedback(feedback(c, true)) == APPLIED, "retry the final slot");
+            if (header) saved(file, SECOND, THIRD, FIRST);
+            else saved(file, workout("Legs", "b", "c", "a"), SECOND, THIRD);
+        }
+    }
+
     private static void longList(Path file) throws Exception {
         List<String> ids = new ArrayList<>();
         for (int i = 0; i < 1000; i++) ids.add("movement-" + i);
@@ -305,17 +414,34 @@ public final class SavedWorkoutsTest {
         check(Arrays.equals(before, Files.readAllBytes(file)), "cancelled and mixed-level drops are inert");
         check(c.feedback() == null, "no message for cancelled or mixed-level drops");
 
+        RowDrag grouped = drag(c, rows.at(0));
+        grouped.lift(0, rows.at(0)::positionAt);
+        check(grouped.hover(0, 3, 120, 80, 80, i -> i * 80, i -> i * 80 + 80) == 1
+                && grouped.gap() == 1001, "place a header only after the expanded workout");
+        grouped.scrolled();
+        check(grouped.hover(1, 3, 120, 80, 80, i -> i * 80, i -> i * 80 + 80) == -1,
+                "scrolling away from the crossed header invalidates the old landing area");
+        grouped.cancel();
+
         RowDrag header = drag(c, rows.at(0));
         check(header.hit(1000, 3, 160, i -> i * 90 - 30, i -> i * 90 + 50) == 1002
                 && header.hit(1000, 3, 149, i -> i * 90 - 30, i -> i * 90 + 50) == -1,
                 "scrolled header is a valid target, gap above it is not");
         header.cancel();
-        check(header.hit(1002, 1, 45, i -> 0, i -> 80) == -1, "cancel clears marker");
+        check(header.hit(1002, 1, 45, i -> 0, i -> 80) == -1, "cancel clears the target");
         RowDrag move = drag(c, rows.at(2));
+        RowDrag floating = drag(c, rows.at(2));
+        floating.lift(0, rows.at(2)::positionAt);
+        check(floating.hover(999, 3, 184, 145, 80, i -> i * 80 - 25, i -> i * 80 + 55) == 1001
+                && floating.originalAt(1001) == 2 && floating.originalAt(1000) == 1001,
+                "offscreen source leaves the gap at the final sibling");
+        check(floating.hover(1001, 2, 120, 80, 80, i -> i * 80, i -> i * 80 + 80) == -1,
+                "next header is invalid even after the last sibling was valid");
+        floating.cancel();
         int hit = move.hit(999, 3, 166, i -> new int[]{-50, 30, 155}[i], i -> new int[]{18, 143, 370}[i]);
         check(hit == 1001 && move.hit(1001, 2, 10, i -> i == 0 ? -72 : 130, i -> i == 0 ? 118 : 300) == hit,
                 "recycled and clipped viewports hit the same last exercise");
-        check(move.hit(1001, 2, 145, i -> i * 130, i -> i * 130 + 118) == -1, "no marker over next header");
+        check(move.hit(1001, 2, 145, i -> i * 130, i -> i * 130 + 118) == -1, "no drop over next header");
         check(move.hit(1001, 2, 121, i -> i * 130, i -> i * 130 + 118) == -1, "divider isn't a target");
         move.drop(hit);
         move.drop(3);
@@ -599,6 +725,10 @@ public final class SavedWorkoutsTest {
         identicalOrder(dir.resolve("identical"));
         orders(dir.resolve("orders"));
         longList(dir.resolve("long"));
+        dragInEdit(dir.resolve("drag-edit"));
+        liveGroups(dir.resolve("drag-groups"));
+        liveRetry(dir.resolve("drag-retry"));
+        System.out.println("Live workout and exercise drops passed");
         copy(dir.resolve("copy"));
         cancelPreview(dir.resolve("cancel-preview"));
         swapDrafts(dir.resolve("swap"));

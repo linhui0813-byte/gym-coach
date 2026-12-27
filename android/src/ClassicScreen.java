@@ -12,7 +12,6 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
-import android.widget.ListView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -25,7 +24,7 @@ import static io.github.linhui0813byte.gymcoach.Views.*;
 
 /** Measured controls surround one weighted list. Nothing floats over the last row. */
 final class ClassicScreen extends LinearLayout {
-    final ListView list;
+    final ListDrag list;
     final TextView empty;
     final LinearLayout feedback;
     final MuscleFilters filters;
@@ -88,7 +87,7 @@ final class ClassicScreen extends LinearLayout {
         artStatus.setVisibility(GONE);
         addView(artStatus, ui.fill());
         FrameLayout body = new FrameLayout(host);
-        list = new ListView(host);
+        list = new ListDrag(host, ui);
         list.setItemsCanFocus(true);
         list.setSelector(new ColorDrawable(0));
         list.setPadding(0, 0, 0, ui.dp(12));

@@ -17,7 +17,6 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ListView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -49,8 +48,7 @@ public final class CoachActivity extends Activity {
     private boolean protectDrafts;
     private LinearLayout feedbackBar;
     private Runnable feedbackTimeout;
-    private ListView list;
-    private ListDrag drag;
+    private ListDrag list;
     private EditText input;
     private AlertDialog dialog;
     private int libraryPosition, libraryOffset;
@@ -107,8 +105,8 @@ public final class CoachActivity extends Activity {
 
     private ResourceManifest displayedCatalog;
     private void useCatalog(ResourceManifest manifest) {
-        if (drag.active()) {
-            drag.afterDrag = () -> useCatalog(manifest);
+        if (list.active()) {
+            list.afterDrag = () -> useCatalog(manifest);
             return;
         }
         if (updates != null) updates.display(manifest);
@@ -135,7 +133,6 @@ public final class CoachActivity extends Activity {
         screen = new ClassicScreen(this, ui, this::chooseRegion);
         list = screen.list;
         feedbackBar = screen.feedback;
-        drag = new ListDrag(list, ui);
         screen.more.setOnClickListener(v -> {
             if (!coach.browsing()) return;
             if (updates == null) {
@@ -147,12 +144,12 @@ public final class CoachActivity extends Activity {
         screen.library.setOnClickListener(v -> navigate(LIBRARY_TAB));
         screen.workouts.setOnClickListener(v -> navigate(WORKOUTS));
         screen.edit.setOnClickListener(v -> {
-            if (!drag.active() && coach.toggleEdit()) renderAtCurrentPosition();
+            if (!list.active() && coach.toggleEdit()) renderAtCurrentPosition();
         });
         screen.back.setOnClickListener(v -> closeSubview());
         screen.save.setOnClickListener(v -> nameWorkout());
         OnClickListener swap = v -> {
-            if (drag.active()) return;
+            if (list.active()) return;
             rememberPosition();
             if (!coach.returnToDraft()) return;
             keepDrafts();
@@ -190,15 +187,15 @@ public final class CoachActivity extends Activity {
     }
 
     private void navigate(Coach.Tab tab) {
-        if (tab == coach.tab || drag.active()) return;
+        if (tab == coach.tab || list.active()) return;
         rememberPosition();
         coach.show(tab);
         render();
     }
 
     private void closeSubview() {
-        if (drag.active()) {
-            drag.cancel();
+        if (list.active()) {
+            list.cancel();
             return;
         }
         boolean editing = coach.editing();
@@ -221,7 +218,7 @@ public final class CoachActivity extends Activity {
     }
 
     private void render() {
-        drag.cancel();
+        list.cancel();
         if (coach.feedback() == null && coach.draftUndo() == null) hideFeedback();
         screen.bind(coach);
         if (coach.preview) {
@@ -314,7 +311,7 @@ public final class CoachActivity extends Activity {
 
         // The final action scrolls with the movements and is never a drag destination.
         @Override public int getCount() { return ids.size() + 1; }
-        @Override public String getItem(int index) { return index == ids.size() ? null : ids.get(index); }
+        @Override public String getItem(int index) { return index == ids.size() ? null : ids.get(list.originalAt(index)); }
         @Override public int getViewTypeCount() { return 2; }
         @Override public int getItemViewType(int index) { return index == ids.size() ? 1 : 0; }
         @Override public boolean hasStableIds() { return true; }
@@ -325,7 +322,7 @@ public final class CoachActivity extends Activity {
             if (index == ids.size()) {
                 if (recycled != null) return recycled;
                 Button add = ui.button("Add exercises", v -> {
-                    if (list.getAdapter() == this && coach.preview && !coach.naming && !drag.active()) closeSubview();
+                    if (list.getAdapter() == this && coach.preview && !coach.naming && !list.active()) closeSubview();
                 });
                 ui.surface(add, PAPER, 0);
                 add.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
@@ -344,7 +341,7 @@ public final class CoachActivity extends Activity {
             row.details.bind(exercise, index + 1, v -> {
                 if (current(bound) && exercise != null) enlarge(exercise);
             });
-            drag.bind(row.grip, label, index, ids.size(), index, () -> current(bound),
+            list.bindGrip(row.grip, label, index, ids.size(), i -> i, () -> valid(bound),
                     hit -> hit < bound.size() ? hit : -1, to -> move(id, to));
             row.remove.setContentDescription("Remove " + label + ", exercise " + (index + 1));
             row.remove.setOnClickListener(v -> {
@@ -352,11 +349,16 @@ public final class CoachActivity extends Activity {
                 refreshDraft();
                 showDraftFeedback(null);
             });
-            return row;
+            return list.bindRow(row, index);
+        }
+
+        private boolean valid(List<String> bound) {
+            return list.getAdapter() == this && ids == bound && coach.preview && !coach.naming
+                    && bound.equals(coach.selected);
         }
 
         private boolean current(List<String> bound) {
-            return list.getAdapter() == this && ids == bound && !coach.naming && !drag.active();
+            return valid(bound) && !list.active();
         }
     }
 
@@ -365,14 +367,14 @@ public final class CoachActivity extends Activity {
         private final int count = coach.unreadable ? 0 : rows.size();
 
         @Override public int getCount() { return count; }
-        @Override public SavedRows.Row getItem(int index) { return rows.at(index); }
+        @Override public SavedRows.Row getItem(int index) { return rows.at(list.originalAt(index)); }
         @Override public long getItemId(int index) { return index; }
         @Override public int getViewTypeCount() { return 2; }
         @Override public int getItemViewType(int index) { return getItem(index).isHeader() ? 0 : 1; }
 
-        private boolean current() {
-            return list.getAdapter() == this && rows.current(coach) && !drag.active();
-        }
+        private boolean valid() { return list.getAdapter() == this && rows.current(coach); }
+
+        private boolean current() { return valid() && !list.active(); }
 
         @Override public View getView(int index, View recycled, ViewGroup parent) {
             SavedRows.Row row = getItem(index);
@@ -392,7 +394,7 @@ public final class CoachActivity extends Activity {
                     card.delete.setOnClickListener(v -> { if (current()) askDelete(row); });
                     bindReorder(card, row, label);
                 }
-                return card;
+                return list.bindRow(card, index);
             }
             WorkoutCard.Movement card = recycled == null
                     ? new WorkoutCard.Movement(CoachActivity.this, ui, illustrations) : (WorkoutCard.Movement) recycled;
@@ -403,11 +405,11 @@ public final class CoachActivity extends Activity {
             String name = exercise == null ? "unavailable exercise" : exercise.name;
             card.editing(coach.editing());
             if (coach.editing()) bindReorder(card, row, name + " in " + label);
-            return card;
+            return list.bindRow(card, index);
         }
 
         private void bindReorder(WorkoutCard card, SavedRows.Row row, String label) {
-            drag.bind(card.grip, label, row.index(), row.count(), row.position, this::current,
+            list.bindGrip(card.grip, label, row.index(), row.count(), row::positionAt, this::valid,
                     row::destination, to -> moveRow(row, to));
         }
 
@@ -415,9 +417,12 @@ public final class CoachActivity extends Activity {
             if (!current()) return;
             Coach.Change result = coach.moveSaved(row, to);
             if (result == Coach.Change.APPLIED) {
+                int first = list.getFirstVisiblePosition(), last = list.getLastVisiblePosition();
+                int offset = list.getChildCount() == 0 ? 0 : list.getChildAt(0).getTop() - list.getPaddingTop();
                 Workouts next = showWorkouts();
                 int position = row.isHeader() ? next.rows.header(to) : next.rows.header(row.workoutIndex) + 1 + to;
-                list.setSelectionFromTop(position, 0);
+                if (position >= first && position <= last) list.setSelectionFromTop(first, offset);
+                else list.setSelection(position);
             }
             String what = row.isHeader() ? row.workout.name : "Exercise";
             finishEdit(result, what + " moved to position " + (to + 1) + " of " + row.count());
@@ -425,7 +430,7 @@ public final class CoachActivity extends Activity {
     }
 
     private void applyFeedback(Coach.SaveFeedback feedback, String move) {
-        if (drag.active()) return;
+        if (list.active()) return;
         Coach.Change result = coach.applyFeedback(feedback);
         if (result == Coach.Change.APPLIED) renderAtCurrentPosition();
         finishEdit(result, move);
@@ -451,7 +456,7 @@ public final class CoachActivity extends Activity {
         if (undo == null) return;
         showFeedback(undo.message(), "Undo", move == null ? "Undo exercise removal" : "Undo last move",
                 move, v -> {
-                    if (drag.active() || !coach.undoDraft(undo)) return;
+                    if (list.active() || !coach.undoDraft(undo)) return;
                     hideFeedback();
                     refreshDraft();
                     list.announceForAccessibility("Change undone.");
@@ -645,7 +650,7 @@ public final class CoachActivity extends Activity {
     }
 
     private void nameWorkout() {
-        if (!coach.preview || !coach.canUseSelection() || coach.naming || drag.active()) return;
+        if (!coach.preview || !coach.canUseSelection() || coach.naming || list.active()) return;
         coach.beginNaming();
         hideFeedback();
         LinearLayout fields = ui.box(VERTICAL, 24, 8);
@@ -752,7 +757,7 @@ public final class CoachActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
-        if (drag.active()) drag.cancel();
+        if (list.active()) list.cancel();
         else if (coach.preview || coach.opened != null || coach.editing()) closeSubview();
         else super.onBackPressed();
     }
@@ -770,7 +775,7 @@ public final class CoachActivity extends Activity {
 
     @Override protected void onPause() {
         keepDrafts();
-        drag.cancel();
+        list.cancel();
         coach.expireFeedback(coach.feedback());
         coach.expireDraftUndo(coach.draftUndo());
         hideFeedback();

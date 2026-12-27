@@ -1,11 +1,19 @@
 package io.github.linhui0813byte.gymcoach;
 
-import android.graphics.drawable.ColorDrawable;
+import android.animation.ValueAnimator;
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
-import android.view.DragEvent;
+import android.util.SparseArray;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
+import android.view.animation.DecelerateInterpolator;
+import android.widget.BaseAdapter;
+import android.widget.ImageView;
+import android.widget.ListAdapter;
 import android.widget.ListView;
 import android.widget.PopupMenu;
 
@@ -13,176 +21,296 @@ import java.util.function.BooleanSupplier;
 import java.util.function.IntConsumer;
 import java.util.function.IntUnaryOperator;
 
-/** List owns the drop target and scroll loop, since the source grip may be recycled. */
-final class ListDrag implements View.OnDragListener {
-    private final ListView list;
-    private final ColorDrawable marker = new ColorDrawable(Views.BLUE);
-    private final GradientDrawable headerTarget = new GradientDrawable();
-    private final int slop, edge, step, thickness;
-    private float downY;
-    private int x, y;
-    private RowDrag pending, session;
+/** The list owns the touch stream. Only the initial tap depends on the grip remaining attached. */
+final class ListDrag extends ListView {
+    private final int slop, edge, step, elevation, radius;
+    private final Rect gripBounds = new Rect();
+    private final SparseArray<Float> shifts = new SparseArray<>();
+    private final ValueAnimator slide = ValueAnimator.ofFloat(1, 0);
+    private float downX, downY, fingerY, grabY;
+    private View grip;
+    private ImageView card;
+    private RowDrag session;
+    private BooleanSupplier current;
+    private boolean ownsTouch, scrollPosted;
+    private int settlingTo = -1;
+    Runnable afterDrag;
 
-    ListDrag(ListView list, Views ui) {
-        this.list = list;
-        slop = ViewConfiguration.get(list.getContext()).getScaledTouchSlop();
+    ListDrag(Context context, Views ui) {
+        super(context);
+        slop = ViewConfiguration.get(context).getScaledTouchSlop();
         edge = ui.dp(56);
         step = ui.dp(12);
-        thickness = ui.dp(4);
-        headerTarget.setColor(0x00000000);
-        headerTarget.setStroke(ui.dp(3), Views.BLUE);
-        headerTarget.setCornerRadius(ui.dp(8));
-        list.setOnDragListener(this);
+        elevation = ui.dp(6);
+        radius = ui.dp(10);
+        // No per-view animators to follow a recycled row off screen.
+        slide.setDuration(135);
+        slide.setInterpolator(new DecelerateInterpolator());
+        slide.addUpdateListener(animation -> {
+            float remaining = (float) animation.getAnimatedValue();
+            for (int i = 0; i < getChildCount(); i++) {
+                Float offset = shifts.get(originalAt(getFirstVisiblePosition() + i));
+                if (offset != null) getChildAt(i).setTranslationY(offset * remaining);
+            }
+        });
+        setRecyclerListener(row -> { if (active()) resetRow(row); });
     }
 
     boolean active() { return session != null; }
 
-    void bind(View grip, String label, int index, int total, int position, BooleanSupplier current,
-              IntUnaryOperator destination, IntConsumer move) {
-        grip.setEnabled(total > 1);
-        grip.setAlpha(total > 1 ? 1f : .4f);
-        grip.setContentDescription("Reorder " + label + ", position " + (index + 1) + " of " + total);
-        grip.setOnClickListener(v -> {
-            if (!current.getAsBoolean() || total < 2) return;
+    int originalAt(int displayed) { return active() ? session.originalAt(displayed) : displayed; }
+
+    private void resetRow(View row) {
+        row.setTranslationY(0);
+        row.setAlpha(1);
+    }
+
+    View bindRow(View row, int displayed) {
+        resetRow(row);
+        if (card != null && displayed == session.gap()) row.setAlpha(0);
+        return row;
+    }
+
+    void bindGrip(View handle, String label, int index, int total, IntUnaryOperator position,
+                  BooleanSupplier valid, IntUnaryOperator destination, IntConsumer move) {
+        handle.setEnabled(total > 1);
+        handle.setAlpha(total > 1 ? 1f : .4f);
+        handle.setContentDescription("Reorder " + label + ", position " + (index + 1) + " of " + total);
+        handle.setOnClickListener(v -> {
+            if (active() || !valid.getAsBoolean() || total < 2) return;
             PopupMenu menu = new PopupMenu(v.getContext(), v);
             menu.getMenu().add("Move up").setEnabled(index > 0).setOnMenuItemClickListener(item -> {
-                if (current.getAsBoolean()) move.accept(index - 1);
+                if (!active() && valid.getAsBoolean()) move.accept(index - 1);
                 return true;
             });
             menu.getMenu().add("Move down").setEnabled(index + 1 < total).setOnMenuItemClickListener(item -> {
-                if (current.getAsBoolean()) move.accept(index + 1);
+                if (!active() && valid.getAsBoolean()) move.accept(index + 1);
                 return true;
             });
             menu.show();
         });
-        grip.setOnTouchListener((v, event) -> {
-            if (!v.isEnabled() || active()) return false;
-            switch (event.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    if (!current.getAsBoolean() || list.getPositionForView(v) != position) return false;
-                    pending = new RowDrag(position, destination, to -> {
-                        if (current.getAsBoolean()) move.accept(to);
-                    });
-                    downY = event.getRawY();
-                    list.requestDisallowInterceptTouchEvent(true);
-                    break;
-                case MotionEvent.ACTION_MOVE:
-                    if (pending == null || Math.abs(event.getRawY() - downY) <= slop) break;
-                    if (pending.from != position || list.getPositionForView(v) != position || !current.getAsBoolean()) {
-                        finish();
-                        break;
-                    }
-                    session = pending;
-                    pending = null;
-                    // Local only. Never put exercise or workout data on the clipboard.
-                    if (!v.startDragAndDrop(null, new View.DragShadowBuilder(v), session, 0)) finish();
-                    break;
-                case MotionEvent.ACTION_UP:
-                    boolean tap = pending != null && pending.from == position && current.getAsBoolean()
-                            && list.getPositionForView(v) == position && Math.abs(event.getRawY() - downY) <= slop
-                            && event.getX() >= 0 && event.getX() < v.getWidth();
-                    finish();
-                    if (tap) v.performClick();
-                    break;
-                case MotionEvent.ACTION_POINTER_DOWN:
-                case MotionEvent.ACTION_CANCEL:
-                    finish();
-                    break;
-            }
+        handle.setOnTouchListener((v, event) -> {
+            if (!ownsTouch || event.getActionMasked() != MotionEvent.ACTION_DOWN || active() || !v.isEnabled()
+                    || !valid.getAsBoolean() || getPositionForView(v) != position.applyAsInt(index)) return false;
+            grip = v;
+            current = valid;
+            session = new RowDrag(position.applyAsInt(index), destination, move);
+            session.lift(index, position);
             return true;
         });
     }
 
-    @Override public boolean onDrag(View view, DragEvent event) {
-        if (!active() || event.getLocalState() != session) return false;
-        switch (event.getAction()) {
-            case DragEvent.ACTION_DRAG_LOCATION:
-                x = (int) event.getX();
-                y = (int) event.getY();
-                updateTarget();
-                break;
-            case DragEvent.ACTION_DRAG_EXITED:
-                clearTarget();
-                break;
-            case DragEvent.ACTION_DROP:
-                int to = target((int) event.getX(), (int) event.getY());
-                RowDrag source = session;
-                session = null;
-                finish();
-                source.drop(to);
-                return to >= 0;
-            case DragEvent.ACTION_DRAG_ENDED:
-                finish();
-                break;
+    @Override public boolean dispatchTouchEvent(MotionEvent event) {
+        int action = event.getActionMasked();
+        float x = event.getX(), y = event.getY();
+        if (action == MotionEvent.ACTION_DOWN) {
+            if (settlingTo >= 0) finish(settlingTo);
+            else cancel();
+            // Only the initial down can arm a grip, never a second pointer during a swipe.
+            ownsTouch = true;
+            boolean handled = super.dispatchTouchEvent(event);
+            ownsTouch = active();
+            if (!ownsTouch) return handled;
+            // The grip armed a reorder. Close its child stream before ListView can recycle it.
+            MotionEvent cancel = MotionEvent.obtain(event);
+            cancel.setAction(MotionEvent.ACTION_CANCEL);
+            super.dispatchTouchEvent(cancel);
+            cancel.recycle();
+            downX = x;
+            downY = y;
+            grip.getDrawingRect(gripBounds);
+            offsetDescendantRectToMyCoords(grip, gripBounds);
+            requestDisallowInterceptTouchEvent(true);
+            return true;
         }
+        if (!ownsTouch) return super.dispatchTouchEvent(event);
+        if (action == MotionEvent.ACTION_CANCEL) cancel();
+        if (!active() || settlingTo >= 0) return true;
+        if ((action != MotionEvent.ACTION_MOVE && action != MotionEvent.ACTION_UP)
+                || event.getPointerCount() != 1 || !current.getAsBoolean()
+                || x < getPaddingLeft() || x >= getWidth() - getPaddingRight() || y < 0 || y >= getHeight()) {
+            cancel();
+            return true;
+        }
+        if (card == null) {
+            if (getPositionForView(grip) != session.from) {
+                cancel();
+                return true;
+            }
+            if (action == MotionEvent.ACTION_UP) {
+                View tapped = grip;
+                cancel();
+                if (Math.abs(y - downY) <= slop && gripBounds.contains((int) x, (int) y)) tapped.performClick();
+                return true;
+            }
+            if (Math.abs(y - downY) <= slop) return true;
+            lift();
+        }
+        fingerY = y;
+        card.setTranslationX(x - downX);
+        card.setY(y - grabY);
+        int target = updateGap();
+        if (action == MotionEvent.ACTION_UP) settle(target);
+        else scheduleScroll();
         return true;
     }
 
-    private int target(int x, int y) {
-        if (x < list.getPaddingLeft() || x >= list.getWidth() - list.getPaddingRight()
-                || y < 0 || y >= list.getHeight()) return -1;
-        int first = list.getFirstVisiblePosition(), count = list.getChildCount();
-        if (count == 0) return -1;
-        // Keep Preview's edge and half-divider targets. Saved rows require a hit on a peer.
-        int gap = list.getItemAtPosition(first) instanceof String ? list.getDividerHeight() / 2 : 0;
-        return session.hit(first, count, y,
-                i -> gap > 0 && i == 0 ? 0 : list.getChildAt(i).getTop() - gap,
-                i -> gap > 0 && i == count - 1 ? list.getHeight() : list.getChildAt(i).getBottom() + gap);
+    private void lift() {
+        View row = getChildAt(session.from - getFirstVisiblePosition());
+        grip = null;
+        grabY = downY - row.getTop();
+        // Snapshot only the grabbed card. An expanded workout's children stay in the list.
+        Bitmap image = Bitmap.createBitmap(row.getWidth(), row.getHeight(), Bitmap.Config.ARGB_8888);
+        row.draw(new Canvas(image));
+        card = new ImageView(getContext());
+        card.setImageBitmap(image);
+        GradientDrawable paper = new GradientDrawable();
+        paper.setColor(Views.PAPER);
+        paper.setCornerRadius(radius);
+        card.setBackground(paper);
+        card.setClipToOutline(true);
+        card.measure(MeasureSpec.makeMeasureSpec(row.getWidth(), MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(row.getHeight(), MeasureSpec.EXACTLY));
+        card.layout(row.getLeft(), row.getTop(), row.getRight(), row.getBottom());
+        card.setPivotX(downX - row.getLeft());
+        card.setPivotY(grabY);
+        getOverlay().add(card);
+        row.setAlpha(0);
+        if (ValueAnimator.areAnimatorsEnabled()) {
+            card.animate().scaleX(1.012f).scaleY(1.012f).translationZ(elevation).setDuration(100).start();
+        } else card.setTranslationZ(elevation);
+    }
+
+    private int updateGap() {
+        int first = getFirstVisiblePosition(), old = session.gap();
+        int target = session.hover(first, getChildCount(), (int) fingerY, Math.round(fingerY - grabY), card.getHeight(),
+                i -> getChildAt(i).getTop(), i -> getChildAt(i).getBottom());
+        int gap = session.gap();
+        if (old == gap) return target;
+
+        // Retarget a reversal from the current visual position, never from an animation's end.
+        slide.cancel();
+        shifts.clear();
+        SparseArray<Float> previous = new SparseArray<>(getChildCount());
+        for (int i = 0; i < getChildCount(); i++) {
+            View child = getChildAt(i);
+            previous.put(session.originalAt(first + i, old), child.getY());
+            resetRow(child);
+        }
+        // Keep the new gap at the crossed edge, even when a header spans many screens.
+        View crossed = getChildAt(session.crossed() - first);
+        int top = gap < old ? crossed.getTop() : crossed.getBottom() - card.getHeight();
+        ((BaseAdapter) getAdapter()).notifyDataSetChanged();
+        setSelectionFromTop(gap, top - getPaddingTop());
+        layoutChildren();
+        if (ValueAnimator.areAnimatorsEnabled()) {
+            for (int i = 0; i < getChildCount(); i++) {
+                View row = getChildAt(i);
+                int original = originalAt(getFirstVisiblePosition() + i);
+                Float before = previous.get(original);
+                if (before == null || row.getAlpha() == 0 || before == row.getTop()) continue;
+                row.setTranslationY(before - row.getTop());
+                shifts.put(original, row.getTranslationY());
+            }
+            if (shifts.size() > 0) slide.start();
+        }
+        return target;
+    }
+
+    private int direction() {
+        int zone = Math.min(edge, getHeight() / 3);
+        return fingerY < zone ? -1 : fingerY > getHeight() - zone ? 1 : 0;
+    }
+
+    private void scheduleScroll() {
+        if (scrollPosted || direction() == 0 || !canScrollList(direction())) return;
+        scrollPosted = true;
+        postOnAnimation(scroll);
+    }
+
+    private void stopEdgeScroll() {
+        scrollPosted = false;
+        removeCallbacks(scroll);
     }
 
     private final Runnable scroll = new Runnable() {
         @Override public void run() {
-            int zone = Math.min(edge, list.getHeight() / 3);
-            int direction = y < zone ? -1 : y > list.getHeight() - zone ? 1 : 0;
-            if (active() && direction != 0 && list.canScrollList(direction)) {
-                list.scrollListBy(direction * step);
-                updateTarget();
+            scrollPosted = false;
+            if (card == null || settlingTo >= 0 || direction() == 0 || !canScrollList(direction())) return;
+            if (!current.getAsBoolean()) {
+                cancel();
+                return;
             }
+            session.scrolled();
+            scrollListBy(direction() * step);
+            updateGap();
+            scheduleScroll();
         }
     };
 
-    private void updateTarget() {
-        clearTarget();
-        int to = target(x, y);
-        if (to >= 0) {
-            View row = list.getChildAt(to - list.getFirstVisiblePosition());
-            Object item = list.getItemAtPosition(to);
-            // A line below a header could imply insertion between it and its movements.
-            if (item instanceof SavedRows.Row && ((SavedRows.Row) item).isHeader()) {
-                headerTarget.setBounds(row.getLeft(), row.getTop(), row.getRight(), row.getBottom());
-                list.getOverlay().add(headerTarget);
-            } else {
-                int line = to < session.from ? row.getTop() : row.getBottom();
-                line = Math.max(0, Math.min(line, list.getHeight() - thickness));
-                marker.setBounds(row.getLeft(), line, row.getRight(), line + thickness);
-                list.getOverlay().add(marker);
+    private void settle(int target) {
+        stopEdgeScroll();
+        View gap = getChildAt(session.gap() - getFirstVisiblePosition());
+        if (target < 0 || gap == null) {
+            cancel();
+            return;
+        }
+        settlingTo = target;
+        RowDrag source = session;
+        card.animate().cancel();
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            finish(target);
+            return;
+        }
+        card.animate().translationX(0).y(gap.getTop()).translationZ(0).scaleX(1).scaleY(1)
+                .setDuration(145).withEndAction(() -> {
+                    if (session == source) finish(target);
+                }).start();
+    }
+
+    void cancel() { if (active()) finish(-1); }
+
+    private void finish(int target) {
+        RowDrag source = session;
+        boolean commit = target >= 0 && target != source.from && current.getAsBoolean();
+        session = null;
+        current = null;
+        grip = null;
+        settlingTo = -1;
+        stopEdgeScroll();
+        requestDisallowInterceptTouchEvent(false);
+        if (card != null) {
+            card.animate().cancel();
+            getOverlay().remove(card);
+            card = null;
+            slide.cancel();
+            shifts.clear();
+            for (int i = 0; i < getChildCount(); i++) resetRow(getChildAt(i));
+            if (source.gap() != source.from) {
+                // Also restore the real bindings if autosave fails or the drop is cancelled.
+                ((BaseAdapter) getAdapter()).notifyDataSetChanged();
             }
         }
-        list.postOnAnimation(scroll);
-    }
-
-    private void clearTarget() {
-        list.removeCallbacks(scroll);
-        list.getOverlay().remove(marker);
-        list.getOverlay().remove(headerTarget);
-    }
-
-    Runnable afterDrag;
-
-    private void finish() {
-        if (session != null) session.cancel();
-        session = pending = null;
+        if (commit) source.drop(target);
+        else source.cancel();
         if (afterDrag != null) {
-            list.post(afterDrag);
+            post(afterDrag);
             afterDrag = null;
         }
-        list.requestDisallowInterceptTouchEvent(false);
-        clearTarget();
     }
 
-    void cancel() {
-        boolean dragging = active();
-        finish();
-        if (dragging) list.cancelDragAndDrop();
+    @Override public void setAdapter(ListAdapter adapter) {
+        cancel();
+        super.setAdapter(adapter);
+    }
+
+    @Override public void onWindowFocusChanged(boolean focused) {
+        if (!focused) cancel();
+        super.onWindowFocusChanged(focused);
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        cancel();
+        super.onDetachedFromWindow();
     }
 }

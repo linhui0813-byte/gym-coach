@@ -59,6 +59,9 @@ final class SavedRows {
         int index() { return isHeader() ? workoutIndex : exerciseIndex; }
         int count() { return isHeader() ? workouts.size() : children; }
 
+        // The end boundary (index == count) also describes the last group's span.
+        int positionAt(int index) { return isHeader() ? header(index) : expanded + 1 + index; }
+
         // A drop must hit a peer. Never interpret a child as its parent or vice versa.
         int destination(int hit) {
             if (hit < 0 || hit >= size() || hit == position) return -1;

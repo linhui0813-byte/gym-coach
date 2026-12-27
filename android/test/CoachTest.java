@@ -293,6 +293,70 @@ public final class CoachTest {
         }
     }
 
+    private static void reverseDrag(Path file) {
+        List<String> before = Arrays.asList("a", "b", "c", "d");
+        Coach c = new Coach(before, id -> "back", new WorkoutStore(file));
+        for (String id : before) c.toggle(id);
+        c.openPreview();
+        List<Integer> moves = new ArrayList<>();
+        for (String finish : Arrays.asList("drop", "cancel", "return", "footer")) {
+            RowDrag drag = new RowDrag(1, hit -> hit < before.size() ? hit : -1, to -> {
+                moves.add(to);
+                check(c.move("b", to), "only a changed drop reaches Preview");
+            });
+            drag.lift(1, i -> i);
+            check(drag.hit(0, 5, 120, i -> i * 80, i -> i * 80 + 80) == 1, "B starts in a valid slot");
+            int target = -1;
+            for (int slot : new int[]{2, 3, 2}) {
+                target = drag.hover(0, 5, slot * 80 + 40, slot * 80, 80, i -> i * 80, i -> i * 80 + 80);
+                check(drag.originalAt(slot) == 1, "B follows the live gap");
+                check(target == slot && c.rows().equals(before) && c.draftUndo() == null && moves.isEmpty(),
+                        "cross C, D and reverse without editing the draft");
+            }
+            if (finish.equals("cancel")) drag.cancel();
+            if (finish.equals("return")) {
+                target = drag.hover(0, 5, 120, 80, 80, i -> i * 80, i -> i * 80 + 80);
+                check(target == 1, "returning restores the gap to B's original slot");
+            }
+            if (finish.equals("footer")) {
+                target = drag.hover(0, 5, 355, 315, 80, i -> i * 80, i -> i * 80 + 80);
+                check(target == -1, "Add exercises is never a slot");
+            }
+            drag.drop(target);
+            drag.drop(0);
+            if (finish.equals("drop")) {
+                check(moves.equals(Collections.singletonList(2)) && c.rows().equals(Arrays.asList("a", "c", "b", "d")),
+                        "reverse commits the final position once");
+                Coach.DraftUndo undo = offered(c, "Order changed");
+                check(c.undoDraft(undo) && !c.undoDraft(undo), "one Undo for the whole drag");
+                moves.clear();
+            }
+            check(moves.isEmpty() && c.rows().equals(before) && c.draftUndo() == null && !Files.exists(file),
+                    "quiet finish and no implicit save: " + finish);
+        }
+    }
+
+    private static void liveSlots(Path file) {
+        RowDrag drag = new RowDrag(1, hit -> hit < 4 ? hit : -1, to -> { throw new AssertionError("hover saved"); });
+        drag.lift(1, i -> i);
+        // B is 60 high and grabbed 12 from its top. C and D are 120 and 80 high.
+        int[] heights = {70, 60, 120, 80};
+        int[] fingers = {140, 143, 243, 242, 241, 238, 141, 30, 310};
+        String[] expected = {"abcd", "acbd", "acdb", "acdb", "acbd", "acbd", "abcd", "bacd", "acdb"};
+        for (int step = 0; step < fingers.length; step++) {
+            int[] edges = new int[5];
+            for (int i = 0; i < 4; i++) edges[i + 1] = edges[i] + heights[drag.originalAt(i)];
+            int y = fingers[step];
+            int hit = drag.hover(0, 4, y, y - 12, 60, i -> edges[i], i -> edges[i + 1]);
+            StringBuilder order = new StringBuilder();
+            for (int i = 0; i < 4; i++) order.append("abcd".charAt(drag.originalAt(i)));
+            check(order.toString().equals(expected[step]) && hit == order.indexOf("b") && drag.gap() == hit,
+                    "unequal heights and grab offset at step " + step + ": " + order);
+        }
+        drag.cancel();
+        for (int i = 0; i < 4; i++) check(drag.originalAt(i) == i, "cancel clears projection");
+    }
+
     private static void undoMoves(Path file) {
         Coach c = launch(file);
         check(c.draftUndo() == null && !c.undoDraft(null), "quiet first run");
@@ -599,7 +663,7 @@ public final class CoachTest {
                 CoachTest::emptySnapshot, CoachTest::expandInline, CoachTest::previewRequired,
                 CoachTest::restoredRegions, CoachTest::equipmentLabels, CoachTest::regionPreview,
                 CoachTest::protectFilteredDraft, CoachTest::undoRemovals, CoachTest::undoLast,
-                CoachTest::undoMoves, CoachTest::draftUndoLifetime};
+                CoachTest::undoMoves, CoachTest::draftUndoLifetime, CoachTest::reverseDrag, CoachTest::liveSlots};
         int failed = 0;
         for (int i = 0; i < cases.length; i++) {
             try {
