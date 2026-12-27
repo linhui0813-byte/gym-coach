@@ -71,8 +71,17 @@ correct exercises without rebuilding the APK. Never reset it to the seed.
 See [artwork requirements](docs/exercise-illustrations.md), [catalog batches](android/catalog-batches.md)
 and [architecture decisions](docs/decisions/README.md).
 
-### Reuse
+## License
 
-No project-wide open-source license has been declared. Public access alone does
-not grant redistribution rights to the code, illustrations or source material.
-Third-party tools retain their own licenses.
+- **Software:** the project's original Android code, build tools, tests and
+  associated documentation are under the [MIT License](LICENSE). Keep the
+  copyright and license notice when redistributing them.
+- **Exercise illustrations:** [CC BY 4.0](LICENSES/CC-BY-4.0.txt) for the
+  [listed drawings](content/ILLUSTRATIONS.md). That page includes a sample credit.
+- **Brand:** rights in the Gym Coach name, logo and [app icon](android/res/drawable/coach.xml)
+  are reserved. Neither license grants trademark rights or permission to present
+  a fork as an official Gym Coach release. You may identify the project for attribution.
+
+These grants do not cover source videos, reference material or routine and
+catalog records. Third-party components retain their own terms, including
+[TDD Guardian (ISC)](.codex/plugins/tdd-guardian-for-codex/LICENSE).

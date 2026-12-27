@@ -2,6 +2,8 @@
 
 ## Unreleased — source tooling 3.0.0
 
+- License the software under MIT and [specified exercise drawings](content/ILLUSTRATIONS.md)
+  under CC BY 4.0. Reserve the Gym Coach name and logo.
 - Use the Android catalog as the only build target. Remove the browser client,
   website deployment and sync tooling, and video stills from this checkout.
 - Verify the approved seed, region order, source approvals and illustration

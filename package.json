@@ -2,6 +2,7 @@
   "name": "gym-coach-android",
   "version": "3.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Native Android workout builder — local catalog validation, tests and APK tooling",
   "engines": { "node": "22.20.0", "npm": "10.9.3" },
   "scripts": {

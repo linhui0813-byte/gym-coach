@@ -1,5 +1,9 @@
 # Android exercise illustrations
 
+For reuse terms and a credit example, see [Illustration licensing](../content/ILLUSTRATIONS.md).
+Before adding a new drawing to that notice, check rights in the output and any
+third-party material. Visual approval alone does not establish those rights.
+
 ## What belongs in a build
 
 The [registry](../content/exercise-illustrations.json) binds the approved entry set

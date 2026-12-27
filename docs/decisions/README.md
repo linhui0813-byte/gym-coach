@@ -48,6 +48,7 @@ once there is room. Only Hui may change a decision's status.
 - [0036 — Add one Android-only pulldown to the pinned published snapshot](../../android/decisions/0036-scissor-pulldown.draft.md)
 - [0037 — Extend the pinned Android snapshot with one standalone Hammer Strength Row](../../android/decisions/0037-hammer-row.draft.md)
 - [0038 — Build and verify the native app independently of the retired browser client](../../android/decisions/0038-android-only-source.draft.md)
+- [0039 — Separate software, illustration and brand rights](../../android/decisions/0039-license-code-and-drawings.draft.md)
 
 ## Decision index
 
