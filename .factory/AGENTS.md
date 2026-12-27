@@ -1,5 +1,14 @@
 # Gym Coach Factory: task cleanup
 
+## Android integration
+
+Build item branches from `origin/main`. Review independently against that
+base. Only an authorized Ship may merge reviewed items into `main`; this does
+not authorize an APK release or catalog publication. While the retired hosting
+hook exists, use `[CF-Pages-Skip] Merge <ID>: <title>` for each Ship merge and
+check the prefix on the actual tip before every push to `main`, including
+retries. If missing, stop. Keep the board and catalog branches independent.
+
 ## Before Ready
 
 Apply this check to every move from `review/` to `ready/`, including re-reviews.
@@ -20,7 +29,7 @@ Apply this check to every move from `review/` to `ready/`, including re-reviews.
 ## After a successful Ship
 
 1. **Verify each item separately.** The ship manager checks that the tested
-   merge is in `origin/android/spike` and the item is in `done/` on the
+   merge is in `origin/main` and the item is in `done/` on the
    refreshed `origin/factory_board`. Skip final cleanup for dry runs, failed
    or unconfirmed pushes, and items that did not ship. Save diagnostics
    needed for a retry before normal end-of-run temporary files are removed.
@@ -113,7 +122,7 @@ art when selecting work; never stall unrelated items. No processing backlog.
 5. **Integration.** After acceptance, return to `new/` as `artwork-accepted`
    for the normal integration build, not a fix or another drawing. Use normal
    branch, tests, rounds, Ron's independent head review and both cleanup checks
-   on `android/spike` only. Never treat a visual assessment as code review.
+   on `main` only. Never treat a visual assessment as code review.
    Artwork acceptance does not authorize public upload, catalog publication,
    APK release or deployment. Hold before any unauthorized disclosure. Only
    an accepted, verified integration with the required permissions may enter
