@@ -2,6 +2,7 @@
 
 ## Unreleased — source tooling 3.0.0
 
+- Add Android screenshots of the Library, saved workouts and exercise details to the README.
 - Use `main` for both public Android source and Factory integration.
 - License the software under MIT and [specified exercise drawings](content/ILLUSTRATIONS.md)
   under CC BY 4.0. Reserve the Gym Coach name and logo.

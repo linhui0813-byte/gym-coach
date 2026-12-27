@@ -6,6 +6,21 @@ illustration download. No account is required.
 
 **[Download the signed APK](https://github.com/linhui0813-byte/gym-coach/releases/latest)** · Android 8.0 (API 26) or newer
 
+## Screenshots
+
+<p align="center">
+  <a href="docs/screenshots/exercise-library.jpg"><img src="docs/screenshots/exercise-library.jpg" width="30%" alt="Exercise Library filtered to Back, with eight exercises selected"></a>
+  <a href="docs/screenshots/my-workouts.jpg"><img src="docs/screenshots/my-workouts.jpg" width="30%" alt="My Workouts showing four saved routines and their exercise counts"></a>
+  <a href="docs/screenshots/workout-exercises.jpg"><img src="docs/screenshots/workout-exercises.jpg" width="30%" alt="A saved workout expanded to show eight exercises and Open in preview"></a>
+</p>
+
+Tap an illustration in the app to see the equipment and highlighted muscles.
+
+<p align="center">
+  <a href="docs/screenshots/shoulder-press.jpg"><img src="docs/screenshots/shoulder-press.jpg" width="30%" alt="Plate-loaded shoulder press with the deltoids and triceps highlighted"></a>
+  <a href="docs/screenshots/lat-pulldown.jpg"><img src="docs/screenshots/lat-pulldown.jpg" width="30%" alt="Plate-loaded unilateral lat pulldown with the lats and biceps highlighted"></a>
+</p>
+
 ## Using Gym Coach
 
 1. In **Library**, browse by muscle group. Tap an illustration for details or **+** to select an exercise.
