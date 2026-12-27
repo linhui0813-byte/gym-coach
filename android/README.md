@@ -160,7 +160,7 @@ keys, or evidence to the application branch. See the [ADR draft](decisions/0033-
    does not publish. Regenerate into a second new path and compare before promotion.
 4. After separate publication approval, verify every new URL and byte hash from
    public hosting first. Publish only the signed `resources.txt` at the root of
-   `android-catalog` in `linhui0813-byte/gym-coach`, **not** on `main`, `android/spike`
+   `android-catalog` in `linhui0813-byte/gym-coach`, **not** on `main`
    or `factory_board`. Use a separate static branch, not a new Latest GitHub Release.
    Use the required Mac mini GitHub proxy helper on every GitHub operation. Verify
    `https://raw.githubusercontent.com/linhui0813-byte/gym-coach/android-catalog/resources.txt`

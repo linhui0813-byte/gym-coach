@@ -2,6 +2,7 @@
 
 ## Unreleased — source tooling 3.0.0
 
+- Use `main` for both public Android source and Factory integration.
 - License the software under MIT and [specified exercise drawings](content/ILLUSTRATIONS.md)
   under CC BY 4.0. Reserve the Gym Coach name and logo.
 - Use the Android catalog as the only build target. Remove the browser client,

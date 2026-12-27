@@ -2,7 +2,7 @@
 
 Historical measurements only, not current release instructions.
 
-Local candidate based on `android/spike` at `c2fbc08`. No production signing,
+Local candidate based on Android commit `c2fbc08`. No production signing,
 publication, phone installation or website deployment. See [operations](README.md)
 and the [architecture decision draft](decisions/0033-independent-catalog.draft.md).
 

@@ -7,9 +7,10 @@ saved order, names, drafts, offline use and the in-place update path.
 
 ## Working agreements
 
-- `main` is the public Android source. Factory integrates on `android/spike`
-  only. Promote to `main` separately with owner approval. While the retired
-  hosting hook exists, prefix the promotion commit with `[CF-Pages-Skip]`.
+- `main` is the only Android integration branch. Build on item branches and
+  review against `origin/main`. Only an authorized Ship may merge reviewed
+  items into `main`. While the retired hosting hook exists, prefix the head
+  commit of every push to `main` with `[CF-Pages-Skip]`.
   Do not modify the board, feed or asset branches as a side effect of building.
   Follow the Factory rules on `factory_board` for managed tasks. Use the
   configured proxy on the maintainer host from the first GitHub request;
