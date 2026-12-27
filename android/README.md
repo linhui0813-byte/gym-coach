@@ -16,7 +16,7 @@ The rebuild runs the JVM and Android catalog tests, then verifies one APK and on
 
 ### One-time setup
 
-Select these installed tools before running the command. Use the configured local download proxy for any separately authorized setup downloads. The rebuild never installs host tools or fetches missing packages.
+Select these installed tools before running the command. Respect the configured download proxy where required. Use a complete Git clone with `--no-lazy-fetch` support so the seed commit in `resources.json` is available. The rebuild never installs host tools or fetches missing packages.
 
 | Input | Required setting |
 | --- | --- |
@@ -28,7 +28,7 @@ Select these installed tools before running the command. Use the configured loca
 
 Keep the JDK, SDK, cache and scratch directories outside the checkout. Export the variables in the shell that runs the build. If a version or tool check fails, point the relevant variable at the complete pinned installation. If the cache is missing or damaged, check the cache path first.
 
-**Only for authorized online cache preparation**, run the following from the repository root with the same Node architecture and lockfile. This uses the public registry URLs in the lockfile and the configured proxy. It gives `npm ci` only temporary copies of the manifests so it cannot erase an existing install.
+**Only for authorized online cache preparation**, run the following from the repository root with the same Node architecture and lockfile. This uses the public registry URLs in the lockfile. The example is for the maintainer host. Elsewhere, use `npm ci` with your own approved network settings instead of the local proxy wrapper. It gives `npm ci` only temporary copies of the manifests so it cannot erase an existing install.
 
 ```sh
 (
@@ -59,7 +59,7 @@ sh android/test/pair.sh
 
 The JVM checks use temporary workout files. They cover Library navigation, region browsing, compact equipment labels, ordered selections across empty regions, Preview restoration, Preview-only saving, both saved orders, deletion, stale actions and failed writes. They also check copy and combine decisions, draft swaps across recreation, source preservation, and the drop calculation with clipped rows and a 1,000-movement workout. Actual touch dispatch, scrolling and accessibility need the phone checks below.
 
-The catalog check compares the count and ordered IDs for All and every region with the bundled export and web library, then checks the same results after restoring a draft. Entries without a recognized primary group belong only to All. Equipment descriptions appear in rows and details and never narrow the list.
+The catalog check compares the count and ordered IDs for All and every region with the approved seed, the Build 11 catalog digest and independent English sorting, then checks the same results after restoring a draft. Entries without a recognized primary group belong only to All. Equipment descriptions appear in rows and details and never narrow the list.
 
 The pair test recreates a signed build 7 seed and a complete v2 build 8 using disposable keys. It stages builds 9 and 10, then initializes a separate history from build 10’s signed v2 feed and stages 11. It checks repeated and decreasing display names, direct and skipped upgrades, signed codes, signer continuity, damaged histories, lock contention and retry. It also tests artwork import from a bridge APK. Redirect tests use simulated HTTPS responses. The transfer tests need permission to listen on the loopback interface. Never distribute these builds or keys.
 
@@ -130,6 +130,11 @@ checks local integrity and offers missing files, not a forced remote catalog che
    The bridge needs room for both copies. It is not the default distribution.
 
 ### Catalog-only staging (no APK or Android SDK)
+
+For routine additions use [cumulative batches](catalog-batches.md). The seed and
+one-off examples below describe earlier migrations, not a way to replace a newer
+live catalog. Phone and emulator checks in those examples are optional for
+catalog-only releases. Keep automated, approval, signing and public byte checks.
 
 Use the same external signer variables described below. No APK build number is needed.
 Use a full Git checkout (Git with `--no-lazy-fetch`), JDK 21, Node 22 with the
@@ -345,7 +350,7 @@ repair media. Do not delete the active snapshot to force an update.
 Use the disposable bridge fixture for build and review. The optional
 `LEGACY_APK` input to the pair test is only for a separately authorized artwork
 import check with a retained archive. It has no effect on the update format.
-Run both `tests/integration/android-*.test.js` with the integration config.
+Run `npm run test:integration` for all catalog and repository integrity checks.
 For a disposable API 35 emulator at 720×1600, 320 dpi, default text, set airplane
 mode, open All at the top with artwork ready and no selection. Run
 `sh android/test/offline-upgrade.sh emulator-N USER_ID NEXT_TEST_APK` with the next
@@ -363,8 +368,8 @@ Use a dedicated, backed-up, long-lived RSA signer. Keep the PKCS12 file and pass
 
 Set `NAME_FILE` to a UTF-8 file containing the exact display name and `NOTES` to a UTF-8 changes file. Both must be nonblank and contain no NUL. Spaces, punctuation, Unicode and line breaks are preserved, including any final newline. Omit the final newline if you don’t want it displayed. The entire signed v2 feed must fit the existing 16 KiB limit. Keep labels out of command text and filenames.
 
-Use one protected, backed-up `HISTORY` outside the checkout. **Continue the existing
-build 8 history in place** with the ordinary command. It stages build 9.
+Use one protected, backed-up `HISTORY` outside the checkout. **Continue the current
+verified history in place**. The ordinary command stages the next build.
 
 ```sh
 sh android/stage.sh "$NAME_FILE" "$NOTES" "$HISTORY"
@@ -440,9 +445,9 @@ and Android confirmation is required. See the [Android decision draft](decisions
 
 Use a narrow phone (320–360 dp) offline with a disposable workout. Start with no draft set aside. Repeat with enlarged text and TalkBack.
 
-1. Launch into Exercises Library on All. Check that Body region uses the full header width above the chips, with no gap, search bar, equipment button or clear action. At normal text size, look for about four to six compact rows. Check long names and equipment labels for wrapping. With no selection, the list should extend to the bottom. Open ⋮ and dismiss it without checking. Reopen it and choose Check for Updates to verify the user-initiated offline response.
-2. Scroll partway down. Tap a thumbnail and then the name on separate visits. Check the large illustration, original equipment description and highlighted muscles. Back should return to the same row and offset without selecting anything. Check that TalkBack distinguishes details from the named checkbox. Tap + and verify a green check and checked state. Scroll away and back and check for recycled marks or thumbnails.
-3. Scroll the region strip both ways. Check the edge cues, full labels and counts through Glutes, one dark green selection and A–Z order. Compare each region and All with the catalog check. In Back, find both cable and dumbbell exercises. Select one of each and another exercise in Chest. Return to Back and rotate. Check the full list, counts, checkmarks and selection total. TalkBack should announce the region and count without offering an equipment filter.
+1. Launch into Exercises Library on All. Check the swipeable muscle groups and edge fade, without a search bar, equipment filter or clear action. At normal text size, look for about four to six compact rows. Check long names and equipment labels for wrapping. With no selection, the list should extend to the bottom. Open ⋮ and dismiss it without checking. Reopen it and choose Check for Updates to verify the user-initiated offline response.
+2. Scroll partway down. Tap a thumbnail and then the name on separate visits. Check the large illustration, original equipment description and highlighted muscles. Back should return to the same row and offset without selecting anything. Check that TalkBack distinguishes details from the named checkbox. Tap + and verify a blue check and checked state. Scroll away and back and check for recycled marks or thumbnails.
+3. Scroll the region strip both ways. Check the edge cues, full labels and counts through Glutes, one blue selection and A–Z order. Compare each region and All with the catalog check. In Back, find both cable and dumbbell exercises. Select one of each and another exercise in Chest. Return to Back and rotate. Check the full list, counts, checkmarks and selection total. TalkBack should announce the region and count without offering an equipment filter.
 4. With the bar showing, scroll the final row fully into view. Check that only the total and Preview workout → appear. Open Preview and check hidden choices in selection order. Enlarge an image and dismiss it with Back. Confirm Save workout appears only in Preview.
 5. With enough rows to scroll, drag a grip to each end and hold it near the edge. Drop, then try canceling another drag. Check that a swipe away from the grip scrolls normally. With TalkBack, check the named move and deselect controls, disabled first and last moves, and the new position after each move.
 6. Deselect a hidden choice. Try Close and Android Back on separate visits. Check the previous region, scroll position, checkmarks, edited order on reopening Preview and unchanged My Workouts. Rotate while browsing, in Preview and while entering a name. Cancel naming and reopen Preview.
@@ -461,7 +466,7 @@ Use a narrow phone (320–360 dp) offline with a disposable workout. Start with 
 
 Use disposable workouts offline. Start with an empty list, then save three workouts. Give two the same name with different first exercises. Make the middle workout long enough to scroll several screens.
 
-1. At a narrow width (about 320–360 dp), try large text and a long name. Check the grip, count, expand arrow, move controls, Back to preview and red Delete for wrapping, clipping and overlap. Expand one workout and then another. Only the second stays open. Enlarge a movement’s illustration and check the equipment and muscle details.
+1. At a narrow width (about 320–360 dp), try large text and a long name. Check counts and expand arrows, then enter Edit to check the grips, move controls, Rename and Delete for wrapping, clipping and overlap. Exit Edit to see Open in preview. Expand one workout and then another. Only the second stays open. Enlarge a movement’s illustration and check the equipment and muscle details.
 2. Drag a header onto another header in both directions, including across the long expanded workout. The destination header should be outlined. Check that the expanded workout stays together and open. Drag its first movement to the last and back, holding near the edge to scroll. Check the insertion line, numbering, sibling order and other workouts. Relaunch and check both saved orders.
 3. Swipe outside a grip to scroll. At both levels try a short tap, a drop on the wrong type of row, a release outside the list and an interrupted drag. Rotate or background the app while scrolling at the edge. Check for unchanged order and no lingering marker or scrolling. Start a fresh drag.
 4. With TalkBack, check that names and positions distinguish the two workouts. Use Move up and Move down at both levels. Check the disabled end controls, spoken results and new positions. Rotate with one workout open, then use Android Back to collapse it.
@@ -474,12 +479,12 @@ Use disposable workouts offline. Start with an empty list, then save three worko
 3. At 320–360 dp with enlarged text, check wrapping and tap targets. With TalkBack, listen for the new position, save result and action together. Check the extended time to act on Android 10 or later. On Android 8–9, touch exploration allows ten seconds.
 4. The JVM cases in `SavedWorkoutsTest` block the temporary staging path to test **Couldn't save changes** and **Retry** for both moves and Undo. They also exercise repeated taps, expired actions, changed files and unreadable storage without touching phone data.
 
-### Back to preview
+### Open in preview
 
 Use a disposable saved workout with four distinct exercises in order A, C, B, D. Repeat with a long name, large text and TalkBack at 320–360 dp. Both drafts are stored privately across restarts. Only Save workout in Preview creates a saved record.
 
-1. With no selection, tap Back to preview after reordering the saved exercises. Check that Preview opens directly in saved order. Check the prefilled name, cancel naming, edit the copy and press Android Back. Verify the saved workout is unchanged. Clear the selection.
-2. Select B then A in the Library. Switch to a region that hides both and go straight to My Workouts without visiting Preview. Try Back to preview on collapsed and expanded headers. Check the incoming name, counts of two and four, and all three explanations. Scroll through the dialog and check wrapping, spoken order and tap targets.
+1. With no selection, tap Open in preview after reordering the saved exercises. Check that Preview opens directly in saved order. Check the prefilled name, cancel naming, edit the copy and press Android Back. Verify the saved workout is unchanged. Clear the selection.
+2. Select B then A in the Library. Switch to a region that hides both and go straight to My Workouts without visiting Preview. Verify that Open in preview is pinned only for the expanded workout, and hidden in Edit. Check the incoming name, counts of two and four, and all three explanations. Scroll through the dialog and check wrapping, spoken order and tap targets.
 3. Try Cancel, outside tap, Android Back and rotation on separate prompts. Check the expanded row, selection order, region and saved list after each. No choice should be applied. In Preview, enter a draft name and cancel naming.
 4. Choose Open a copy. Reorder and deselect exercises, edit the copy’s name and cancel naming. Try Close and Back on separate visits. Rotate, then tap Return to draft. Verify B, A and the draft name. Tap again to recover the edited copy in order. Check that neither action added or edited a saved workout.
 5. With both drafts present, try another open. Check that Open a copy is disabled and explains how to make room. Try Cancel, then Combine. Check that the other draft still returns intact. Switch back and save the copy explicitly. Check for one new workout and a visible Return to draft in My Workouts. Repeat by deselecting the last exercise instead of saving and check for Return to draft in the Library.

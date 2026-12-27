@@ -10,16 +10,6 @@ const ajv = new Ajv2020({ allErrors: true, strict: true, allowUnionTypes: true }
 addFormats(ajv);
 const validateSchema = ajv.compile(schema);
 
-const ENVELOPE_KEYS = ["candidate", "status", "warnings"];
-const RESPONSE_STATUSES = new Set([
-  "READY_FOR_REVIEW",
-  "NEEDS_TRANSCRIPT",
-  "NEEDS_OBSERVATION",
-  "INSUFFICIENT_EVIDENCE",
-  "INVALID_SOURCE",
-  "SCHEMA_FAILED"
-]);
-
 function pathFromPointer(pointer) {
   if (!pointer) return "routine";
   return pointer
@@ -117,49 +107,4 @@ export function validateRoutine(routine, { publication = false } = {}) {
 
 
   return routine;
-}
-
-export function parseExtractionEnvelope(inputText) {
-  const trimmed = String(inputText).trim();
-  if (!trimmed.startsWith("{") || !trimmed.endsWith("}")) {
-    throw new Error("INVALID_ENVELOPE: expected exactly one JSON document");
-  }
-
-  let envelope;
-  try {
-    envelope = JSON.parse(trimmed);
-  } catch {
-    throw new Error("INVALID_ENVELOPE: expected exactly one JSON document");
-  }
-
-  if (!envelope || Array.isArray(envelope) || typeof envelope !== "object") {
-    throw new Error("INVALID_ENVELOPE: root must be an object");
-  }
-  const keys = Object.keys(envelope).sort();
-  if (JSON.stringify(keys) !== JSON.stringify(ENVELOPE_KEYS)) {
-    throw new Error("INVALID_ENVELOPE: expected only status, candidate, and warnings");
-  }
-  if (!RESPONSE_STATUSES.has(envelope.status)) {
-    throw new Error("INVALID_ENVELOPE: unknown status");
-  }
-  if (
-    !Array.isArray(envelope.warnings) ||
-    envelope.warnings.some((warning) => typeof warning !== "string" || warning.length === 0)
-  ) {
-    throw new Error("INVALID_ENVELOPE: warnings must be non-empty strings");
-  }
-
-  if (envelope.status === "READY_FOR_REVIEW") {
-    if (!envelope.candidate || envelope.candidate.status !== "draft") {
-      throw new Error("INVALID_ENVELOPE: READY_FOR_REVIEW requires one draft candidate");
-    }
-    validateRoutine(envelope.candidate);
-    if (envelope.candidate.contentAuthority.mode !== "source_evidenced") {
-      throw new Error("INVALID_ENVELOPE: extraction candidate must be source_evidenced");
-    }
-  } else if (envelope.candidate !== null) {
-    throw new Error("INVALID_ENVELOPE: non-ready status requires candidate null");
-  }
-
-  return envelope;
 }

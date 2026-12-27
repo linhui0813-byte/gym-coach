@@ -46,6 +46,9 @@ async function fixture({ exclude, duplicate, renameSource, omitImages, missingLi
   const routine = JSON.parse(await readFile(path));
   if (renameSource) routine.blocks[0].exercises[5].name = displayName;
   await put(path, routine);
+  for (const file of ["content/sources.json", "content/vocabularies.json"]) {
+    await put(file, JSON.parse(await readFile(file)));
+  }
   const entries = [];
   const others = back ? ["One-arm machine pulldown", "Wide-grip cable pulldown"] : [duplicate ?? "alpha", "Zulu"];
   for (const [i, name] of [originalSourceName, ...others].entries()) {

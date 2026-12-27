@@ -12,7 +12,7 @@ Only Hui may accept it. Confirm the number when a review slot opens.
 
 ## Context and Problem Statement
 
-The reviewed routine and [illustration registry](../../docs/decisions/0032-add-approved-exercise-illustrations.md)
+The reviewed routine and [illustration registry](https://github.com/linhui0813-byte/gym-coach/blob/c2fbc08d951313cea7b2f3dd340ef0e317bccc88/docs/decisions/0032-add-approved-exercise-illustrations.md)
 describe a single-leg demonstration. Android needs a bilateral display at the
 same ID without changing that historical claim or installing another APK.
 

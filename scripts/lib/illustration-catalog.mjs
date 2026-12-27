@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { readFile, mkdir, lstat, realpath, rm, rename, mkdtemp, writeFile } from 'node:fs/promises';
-import { join, dirname, sep, resolve } from 'node:path';
+import { readFile, lstat, realpath } from 'node:fs/promises';
+import { join, sep, resolve } from 'node:path';
 import { validateIllustrationEntries, exactKeys } from '../../src/illustration-data.mjs';
 import { SOURCE_EXERCISE_ID, isExerciseId } from '../../src/exercise-id.mjs';
 import { stableJsonStringify } from './routine-data.mjs';
@@ -46,19 +46,11 @@ export function illustrationDisplayManifest(registry, options = {}) {
   const entries = visibleIllustrations(registry.entries, options.blacklist === undefined ? emptyBlacklist() : options.blacklist);
   return { libraryVersion: 1, entries: entries.map(e => ({ sourceKey: e.id, name: e.name, equipment: e.equipment, classification: e.classification, muscles: e.muscles, image: e.image, origin: SOURCE_EXERCISE_ID.test(e.id) ? 'source' : 'standalone' })) };
 }
-export async function readIllustrationRegistry(rootDir) {
-  try { return JSON.parse(await readFile(join(rootDir, 'content/exercise-illustrations.json'), 'utf8')); }
-  catch (e) { if (e.code === 'ENOENT') return { registryVersion: 1, approval: null, entries: [] }; throw e; }
-}
-export async function prepareIllustrationCatalog({ rootDir, routines, registry = null, assetRoot = null, allowUnapproved = false, blacklist }) {
-  registry ??= await readIllustrationRegistry(rootDir);
-  if (blacklist === undefined) {
-    try { blacklist = JSON.parse(await readFile(join(rootDir, 'content/exercise-blacklist.json'), 'utf8')); }
-    catch (e) { if (e.code !== 'ENOENT') throw e; blacklist = emptyBlacklist(); }
-  }
-  const manifest = illustrationDisplayManifest(registry, { sourceEntries: routineExerciseEntries(routines), allowUnapproved, blacklist });
+export async function prepareIllustrationCatalog({ rootDir, routines, registry, blacklist }) {
+  if (!blacklist) fail('EXERCISE_BLACKLIST_INVALID');
+  const manifest = illustrationDisplayManifest(registry, { sourceEntries: routineExerciseEntries(routines), blacklist });
   const visibleIds = new Set(manifest.entries.map(e => e.sourceKey));
-  const expectedRoot = resolve(await realpath(rootDir), assetRoot ?? 'content/illustration-assets');
+  const expectedRoot = resolve(await realpath(rootDir), 'content/illustration-assets');
   const root = await realpath(expectedRoot).catch(e => { if (!manifest.entries.length && e.code === 'ENOENT') return null; throw e; });
   if (root && root !== expectedRoot) fail('ILLUSTRATION_ASSET_PATH_INVALID');
   const assets = [];
@@ -73,31 +65,4 @@ export async function prepareIllustrationCatalog({ rootDir, routines, registry =
     assets.push({ tail, bytes });
   }
   return { manifest, assets, registry };
-}
-async function safeOutputDirectory(rootDir, relativePath) {
-  const root = await realpath(rootDir);
-  let current = root;
-  for (const part of relativePath.split('/')) {
-    current = join(current, part);
-    try { if (!(await lstat(current)).isDirectory() || (await lstat(current)).isSymbolicLink()) fail('ILLUSTRATION_OUTPUT_PATH_INVALID'); }
-    catch (e) { if (e.code !== 'ENOENT') throw e; await mkdir(current); }
-  }
-  return current;
-}
-export async function writeIllustrationCatalog(rootDir, prepared) {
-  // Check every output parent before replacing either generated product.
-  const media = await safeOutputDirectory(rootDir, 'public/media');
-  const data = await safeOutputDirectory(rootDir, 'public/data');
-  const target = join(media, 'illustrations'), out = join(data, 'exercise-illustrations.json');
-  for (const path of [target, out]) {
-    try { if ((await lstat(path)).isSymbolicLink()) fail('ILLUSTRATION_OUTPUT_PATH_INVALID'); }
-    catch (e) { if (e.code !== 'ENOENT') throw e; }
-  }
-  const stage = await mkdtemp(join(media, '.illustrations-'));
-  try {
-    for (const a of prepared.assets) { const dest = join(stage, a.tail); await mkdir(dirname(dest), { recursive: true }); await writeFile(dest, a.bytes); }
-    await rm(target, { recursive: true, force: true }); await rename(stage, target);
-    const bytes = stableJsonStringify(prepared.manifest); await writeFile(out, bytes);
-    return { count: prepared.manifest.entries.length, sha256: hash(bytes) };
-  } finally { await rm(stage, { recursive: true, force: true }); }
 }

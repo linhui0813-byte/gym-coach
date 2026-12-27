@@ -11,7 +11,7 @@
   "lanes": [
     {
       "name": "unit",
-      "description": "Pure parsing, validation, search, rendering, and state logic with no external services.",
+      "description": "Android source contracts, identity, artwork approval and exclusions.",
       "command": "npm exec vitest -- run --coverage",
       "gateOn": ["stop", "commit"],
       "coverage": "include",
@@ -21,7 +21,7 @@
     },
     {
       "name": "integration",
-      "description": "Real filesystem tests for import, promotion, validation, build, and artifact boundaries.",
+      "description": "Catalog files, approved artwork bytes and generated Android seed.",
       "command": "npm exec vitest -- run --config vitest.integration.config.mjs --coverage",
       "gateOn": ["commit"],
       "coverage": "include",
@@ -30,23 +30,13 @@
       "timeoutMs": 600000
     },
     {
-      "name": "firebase",
-      "description": "Real Google-provider Auth and Firestore emulator tests for private workout sync.",
-      "command": "npm run test:firebase:coverage",
+      "name": "android",
+      "description": "Native JVM checks and signed catalog tests with temporary keys.",
+      "command": "npm run test:android",
       "gateOn": ["commit"],
-      "coverage": "include",
-      "coverageSummaryPath": "coverage-firebase/coverage-summary.json",
-      "probeCommand": "npm exec vitest -- list --config vitest.firebase.config.mjs",
-      "timeoutMs": 600000
-    },
-    {
-      "name": "e2e",
-      "description": "Browser flows against the local Vite application using installed Google Chrome.",
-      "command": "npm exec playwright -- test --project=chromium",
-      "gateOn": ["push"],
       "coverage": "none",
-      "probeCommand": "npm exec playwright -- test --list",
-      "timeoutMs": 1800000
+      "probeCommand": "npm exec vitest -- list --config android/vitest.config.mjs",
+      "timeoutMs": 600000
     }
   ],
   "coverageThresholds": {

@@ -83,7 +83,7 @@ The script checks the new PNG at its canonical Git tree path and reads the
 actual blob without lazy fetching. FeedTool verifies the prior signature and
 compares the same body before signing. It creates one local file. Check the
 signed body against the dry run and verify hosted bytes separately before
-any authorized publication. Keep the APK seed, routines and web registry unchanged.
+any authorized publication. Keep the APK seed, routines and approved registry unchanged.
 
 ## Verification
 

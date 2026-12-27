@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 import { crc32, deflateSync } from "node:zlib";
 import { illustrationEntrySetHash } from "../../scripts/lib/illustration-catalog.mjs";
 import { illustrationImagePath } from "../../src/illustration-data.mjs";
-import { routineFixture } from "../../tests/helpers/routine-fixtures.js";
+import { routineFixture, sourceRegistry } from "../../tests/helpers/routine-fixtures.js";
 import { projectLegPress } from "../catalog.mjs";
 
 const published = "02edbcccf2351a7f9ccd0f8b21f37b7bafd3b4231fcdee34554f54dd617deb2d";
@@ -51,7 +51,7 @@ async function put(path, value) {
 }
 const registryPath = "content/exercise-illustrations.json";
 const listPath = "content/exercise-blacklist.json";
-const routinePath = "data/routines/fixture.json";
+const routinePath = `data/routines/${press.split(":")[0]}.json`;
 const blacklist = { blacklistVersion: 1, entries: [] };
 const registry = entries => ({ registryVersion: 1, entries, approval: {
   mode: "direct_hui", approvedBy: "Hui", approvedAt: "2000-01-01", previewDigest: sha("fixture"),
@@ -70,6 +70,8 @@ beforeAll(async () => {
   const block = routine.blocks[0];
   block.exercises = Array.from({ length: 6 }, (_, i) => ({ ...block.exercises[0], order: i + 1,
     name: i === 5 ? originalSourceName : "Fixture " + i }));
+  await put("content/sources.json", sourceRegistry());
+  await put("content/vocabularies.json", JSON.parse(await readFile("content/vocabularies.json")));
   await put(routinePath, routine);
   await put(registryPath, registry(entries));
   await put(listPath, blacklist);

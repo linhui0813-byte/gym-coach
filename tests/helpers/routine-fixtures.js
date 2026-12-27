@@ -1,5 +1,4 @@
 export const VIDEO_ID = "a1B2c3D4e5F";
-export const INPUT_TEXT = "Authorized reviewer notes at 00:10 and 00:40.";
 
 const formatConfigs = {
   straight_sets: { kind: "straight_sets", sets: 3 },
@@ -160,13 +159,5 @@ export function sourceRegistry(overrides = {}) {
         ...overrides
       }
     ]
-  };
-}
-
-export function extractionEnvelope(candidate = routineFixture()) {
-  return {
-    status: "READY_FOR_REVIEW",
-    candidate,
-    warnings: []
   };
 }

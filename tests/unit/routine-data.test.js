@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  parseExtractionEnvelope,
   stableJsonStringify,
   validateRoutine
 } from "../../scripts/lib/routine-data.mjs";
 import {
   curatorRoutineFixture,
-  extractionEnvelope,
   routineFixture
 } from "../helpers/routine-fixtures.js";
 
@@ -111,28 +109,6 @@ describe("routine data contract", () => {
     expect(() => validateRoutine(routine)).toThrow(expected);
   });
 
-  it("rejects fenced model output instead of repairing it", () => {
-    const fenced = `\`\`\`json\n${JSON.stringify(extractionEnvelope())}\n\`\`\``;
-
-    expect(() => parseExtractionEnvelope(fenced)).toThrow(
-      "INVALID_ENVELOPE: expected exactly one JSON document"
-    );
-  });
-
-  it("accepts one strict READY_FOR_REVIEW envelope", () => {
-    const envelope = extractionEnvelope();
-
-    expect(parseExtractionEnvelope(JSON.stringify(envelope))).toEqual(envelope);
-  });
-
-  it("keeps curator-authored candidates out of the exact-source extractor envelope", () => {
-    const envelope = extractionEnvelope(curatorRoutineFixture({ status: "draft", review: null }));
-
-    expect(() => parseExtractionEnvelope(JSON.stringify(envelope))).toThrow(
-      "INVALID_ENVELOPE: extraction candidate must be source_evidenced"
-    );
-  });
-
   it("blocks unavailable or unacknowledged sources from publication", () => {
     const unavailable = routineFixture({ status: "published", availability: "unavailable" });
     const embedDisabled = routineFixture({ status: "published", availability: "embedding_disabled" });
@@ -191,40 +167,6 @@ describe("routine data contract", () => {
     sourceUnknownDuration.durationMinutes = null;
 
     expect(validateRoutine(sourceUnknownDuration)).toEqual(sourceUnknownDuration);
-  });
-
-  it("fails each strict envelope guard with a stable error", () => {
-    const valid = extractionEnvelope();
-    const cases = [
-      ["{bad}", "INVALID_ENVELOPE: expected exactly one JSON document"],
-      [JSON.stringify({ ...valid, extra: true }), "INVALID_ENVELOPE: expected only status, candidate, and warnings"],
-      [JSON.stringify({ ...valid, status: "PUBLISHED" }), "INVALID_ENVELOPE: unknown status"],
-      [JSON.stringify({ ...valid, warnings: [""] }), "INVALID_ENVELOPE: warnings must be non-empty strings"],
-      [JSON.stringify({ ...valid, candidate: null }), "INVALID_ENVELOPE: READY_FOR_REVIEW requires one draft candidate"],
-      [
-        JSON.stringify({ status: "NEEDS_TRANSCRIPT", candidate: valid.candidate, warnings: [] }),
-        "INVALID_ENVELOPE: non-ready status requires candidate null"
-      ]
-    ];
-
-    for (const [input, message] of cases) {
-      expect(() => parseExtractionEnvelope(input)).toThrow(message);
-    }
-    expect(
-      parseExtractionEnvelope(
-        JSON.stringify({ status: "NEEDS_TRANSCRIPT", candidate: null, warnings: ["Input missing"] })
-      )
-    ).toEqual({ status: "NEEDS_TRANSCRIPT", candidate: null, warnings: ["Input missing"] });
-    expect(
-      parseExtractionEnvelope(
-        JSON.stringify({ status: "NEEDS_OBSERVATION", candidate: null, warnings: ["Visual facts missing"] })
-      )
-    ).toEqual({ status: "NEEDS_OBSERVATION", candidate: null, warnings: ["Visual facts missing"] });
-    expect(
-      parseExtractionEnvelope(
-        JSON.stringify({ status: "INSUFFICIENT_EVIDENCE", candidate: null, warnings: ["Final evidence insufficient"] })
-      )
-    ).toEqual({ status: "INSUFFICIENT_EVIDENCE", candidate: null, warnings: ["Final evidence insufficient"] });
   });
 
   it("serializes object keys and routine arrays deterministically", () => {

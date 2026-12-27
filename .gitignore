@@ -1,20 +1,35 @@
 # Dependencies and build output
-node_modules/
+node_modules
 dist/
 coverage/
 coverage-integration/
-coverage-firebase/
-playwright-report/
-test-results/
+/build/
+*.apk
+*.aab
+*.idsig
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+local.properties
+*.class
+*.hprof
+*.log
+/Screenshot_*.jpg
+/clipboard-image*.png
 
 # Private, draft, and generated content
 private-inputs/
 data/drafts/
 data/reviews/
-public/data/catalog.json
-public/data/exercise-illustrations.json
-public/media/illustrations/
-public/media/exercises/
+# Keep generated/private leftovers ignored when switching branches.
+/public/
+.firebase/
+coverage-firebase/
+playwright-report/
+test-results/
 
 # Local configuration and state
 .env
@@ -36,7 +51,3 @@ public/media/exercises/
 *.bak
 *.backup
 *~
-
-# Firebase emulator output; personal data and local configuration stay private.
-.firebase/
-*-debug.log

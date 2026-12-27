@@ -1,10 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { prepareIllustrationCatalog } from "../scripts/lib/illustration-catalog.mjs";
-import { validateRoutine } from "../scripts/lib/routine-data.mjs";
+import { validateRepository } from "../scripts/lib/content-pipeline.mjs";
 import { legPressReplacement } from "./leg-press.mjs";
 
 const json = async path => JSON.parse(await readFile(path, "utf8"));
@@ -48,20 +47,9 @@ export function resourcePayload(entries, assets, revision) {
 }
 
 export async function readLibrary(root) {
-  // The shared helper permits a missing blacklist for historical builds. This APK must not.
-  const blacklist = await json(join(root, "content/exercise-blacklist.json"));
-  const registry = await json(join(root, "content/exercise-illustrations.json"));
-  const directory = join(root, "data/routines");
-  const routines = [];
-  for (const file of await readdir(directory)) {
-    if (!file.endsWith(".json")) continue;
-    const routine = await json(join(directory, file));
-    validateRoutine(routine, { publication: true });
-    routines.push(routine);
-  }
-  const library = await prepareIllustrationCatalog({ rootDir: root, routines, registry, blacklist });
+  const { illustrations, routines, blacklist } = await validateRepository({ rootDir: root });
   const revision = await json(join(root, "android/resources.json"));
-  return { ...library, revision, blacklist, routines };
+  return { ...illustrations, revision, blacklist, routines };
 }
 
 function git(root, ...args) {
@@ -89,7 +77,7 @@ export async function exportLibrary(root, dest, { mode = "bridge" } = {}) {
   if (!["light", "bridge"].includes(mode)) throw new Error("Unknown packaging mode");
   const { manifest, assets, revision } = await readLibrary(root);
   if (!manifest.entries.length) throw new Error("No approved illustrations to package");
-  // The web comparator is inline in renderIllustrationLibrary. Test parity against its rendered IDs.
+  // Keep the APK seed ordered identically to Build 11; the independent feed may be newer.
   manifest.entries.sort(byName);
   const payload = resourcePayload(manifest.entries, assets, revision);
   verifyGitAssets(root, revision.commit, assets);

@@ -5,7 +5,7 @@ withdrawals or first publication. It extends the last published signed v1
 `resources.txt`, **not** the bundled registry export. For example, stage 20
 against 100; after that 120-row release is public and verified, stage the
 next addition against those 120. Each batch increments the catalog revision
-once. Neither the website nor the APK seed changes.
+once. The APK seed does not change.
 
 ## Before staging
 

@@ -13,3 +13,14 @@ it('preserves source-tuple identities and rejects missing or renamed source bind
 it('rejects duplicate identities, existing aliases and malformed standalone IDs',()=>{let r=candidate();r.entries.push(structuredClone(r.entries[0]));expect(()=>validateIllustrationRegistry(r,{sourceEntries,allowUnapproved:true})).toThrow('ILLUSTRATION_DUPLICATE');r=candidate();r.entries[0].name='Wide-grip pulldown';r.entries[0].classification.sourceName=r.entries[0].name;expect(()=>validateIllustrationRegistry(r,{sourceEntries,allowUnapproved:true})).toThrow('ILLUSTRATION_DUPLICATE_SOURCE');r=candidate();r.entries[0].id='spike-not-a-uuid';expect(()=>validateIllustrationRegistry(r,{sourceEntries,allowUnapproved:true})).toThrow('ILLUSTRATION_ID_INVALID');});
 it('rejects remote, traversal and hash-mismatched media identities',()=>{for(const src of['https://example.test/image.png','/media/illustrations/../private.png',`/media/illustrations/${id}/v1-${'c'.repeat(12)}.png`]){const r=candidate();r.entries[0].image.src=src;expect(()=>validateIllustrationRegistry(r,{sourceEntries,allowUnapproved:true})).toThrow('ILLUSTRATION_IMAGE_INVALID');}});
 it('projects only approved display fields, excluding approval and review metadata',()=>{const r=approved();const m=illustrationDisplayManifest(r,{sourceEntries});expect(m.entries[0]).toMatchObject({sourceKey:id,name:'Push-up',origin:'standalone'});expect(m.libraryVersion).toBe(1);expect(JSON.stringify(m)).not.toMatch(/approvedBy|previewDigest|score|references|private-inputs/);});
+
+it('validates the public projection and rejects wrong origins or private fields', async () => {
+  const { validateIllustrationDisplay } = await import('../../src/illustration-data.mjs');
+  const display = illustrationDisplayManifest(approved());
+  expect(validateIllustrationDisplay(display)).toEqual(display.entries);
+  for (const patch of [{ origin: 'source' }, { review: 'not public' }]) {
+    const entries = [{ ...display.entries[0], ...patch }];
+    expect(() => validateIllustrationDisplay({ ...display, entries })).toThrow('ILLUSTRATION_DISPLAY_INVALID');
+  }
+  expect(() => validateIllustrationDisplay({ ...display, libraryVersion: 2 })).toThrow('ILLUSTRATION_DISPLAY_INVALID');
+});

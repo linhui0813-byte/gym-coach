@@ -8,7 +8,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$(git rev-parse --show-toplevel 2>/dev/null || printf %s /Users/linhui/github/linhui0813-byte/myprojects/gym-coach)/.codex/plugins/tdd-guardian-for-codex/scripts/tdd-guardian/pretool_guard.js\"",
+            "command": "node \"$(git rev-parse --show-toplevel)/.codex/plugins/tdd-guardian-for-codex/scripts/tdd-guardian/pretool_guard.js\"",
             "timeout": 30,
             "statusMessage": "Checking TDD gate freshness"
           }
@@ -21,7 +21,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$(git rev-parse --show-toplevel 2>/dev/null || printf %s /Users/linhui/github/linhui0813-byte/myprojects/gym-coach)/.codex/plugins/tdd-guardian-for-codex/scripts/tdd-guardian/stop_gate.js\"",
+            "command": "node \"$(git rev-parse --show-toplevel)/.codex/plugins/tdd-guardian-for-codex/scripts/tdd-guardian/stop_gate.js\"",
             "timeout": 3600,
             "statusMessage": "Running TDD quality gates"
           }

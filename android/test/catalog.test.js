@@ -1,5 +1,4 @@
-import { it, expect, vi } from "vitest";
-import { JSDOM } from "jsdom";
+import { it, expect } from "vitest";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
@@ -7,22 +6,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { validateRepository } from "../../scripts/lib/content-pipeline.mjs";
 import { routineExerciseEntries } from "../../scripts/lib/illustration-catalog.mjs";
-import { renderIllustrationLibrary } from "../../src/illustration-library.js";
+import { validateIllustrationDisplay } from "../../src/illustration-data.mjs";
 import { exportLibrary } from "../catalog.mjs";
 
 it("shows and restores every region with the full bundled count and A–Z order", async () => {
   const dir = await mkdtemp(join(tmpdir(), "regions-"));
   try {
-    const { routines, illustrations } = await validateRepository();
-    vi.stubGlobal("document", new JSDOM().window.document);
-    const section = document.createElement("section");
-    renderIllustrationLibrary(section, illustrations.manifest, routineExerciseEntries(routines));
-    const web = [...section.querySelectorAll("button[data-group]")].map(chip => {
-      chip.click();
-      const ids = [...section.querySelectorAll("[data-exercise-id]")].map(card => card.dataset.exerciseId);
-      return [chip.textContent, ...ids];
-    });
-    expect(web).toHaveLength(8);
+    // Expected counts are anchored to the released APK seed, not the online catalog.
+    const counts = [98, 12, 14, 16, 23, 16, 11, 6];
     const dest = join(dir, "assets");
     await exportLibrary(process.cwd(), dest);
     const { entries } = JSON.parse(await readFile(join(dest, "library.json"), "utf8"));
@@ -34,7 +25,7 @@ it("shows and restores every region with the full bundled count and A–Z order"
       input: entries.map(e => `${e.sourceKey}\t${e.classification.group}`).join("\n"), encoding: "utf8"
     });
     const android = output.trimEnd().split(/\r?\n/).map(line => line.split("\t").filter(Boolean));
-    expect(android).toEqual(web);
+    expect(android.map(row => row.length - 1)).toEqual(counts);
     const regions = ["All", "Back", "Chest", "Shoulders", "Arms", "Legs", "Core", "Glutes"];
     expect(android).toEqual(regions.map(label => {
       const rows = entries.filter(e => label === "All" || e.classification.group === label.toLowerCase());
@@ -46,7 +37,6 @@ it("shows and restores every region with the full bundled count and A–Z order"
     expect(back.some(e => /dumbbell/i.test(e.equipment))).toBe(true);
     console.log(android.map(([chip]) => chip).join(", "));
   } finally {
-    vi.unstubAllGlobals();
     await rm(dir, { recursive: true, force: true });
   }
 }, 30000);
@@ -56,15 +46,19 @@ it("ships exactly the visible cards in production A–Z order with their origina
   try {
     const { routines, illustrations } = await validateRepository();
     const { manifest, registry } = illustrations;
-    vi.stubGlobal("document", new JSDOM().window.document);
-    const section = document.createElement("section");
-    renderIllustrationLibrary(section, manifest, routineExerciseEntries(routines));
-    const ids = [...section.querySelectorAll("[data-exercise-id]")].map(card => card.dataset.exerciseId);
+    const collator = new Intl.Collator("en", { sensitivity: "accent" });
+    const ids = validateIllustrationDisplay(manifest, routineExerciseEntries(routines))
+      .toSorted((a, b) => collator.compare(a.name, b.name) || a.sourceKey.localeCompare(b.sourceKey))
+      .map(entry => entry.sourceKey);
     expect(ids.length).toBeGreaterThan(0);
     expect(ids.length).toBeLessThan(registry.entries.length);
     const dest = join(dir, "assets");
     await exportLibrary(process.cwd(), dest);
-    const catalog = JSON.parse(await readFile(join(dest, "library.json"), "utf8"));
+    const bytes = await readFile(join(dest, "library.json"));
+    // SHA-256 of the actual assets/library.json in Build 11. Only update with a reviewed seed change.
+    expect(createHash("sha256").update(bytes).digest("hex"))
+      .toBe("9a9fb7fd82255311d284b55a57f9f6f795bf806229b625551f641fb3ea4e014f");
+    const catalog = JSON.parse(bytes);
     expect(catalog).toEqual({
       libraryVersion: 1,
       entries: ids.map(id => manifest.entries.find(entry => entry.sourceKey === id))
@@ -82,7 +76,6 @@ it("ships exactly the visible cards in production A–Z order with their origina
     await writeFile(join(dest, "extra.txt"), "stale");
     await expect(exportLibrary(process.cwd(), dest)).rejects.toThrow();
   } finally {
-    vi.unstubAllGlobals();
     await rm(dir, { recursive: true, force: true });
   }
 }, 30000);

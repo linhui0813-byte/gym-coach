@@ -6,7 +6,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdir
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { illustrationEntrySetHash } from "../../scripts/lib/illustration-catalog.mjs";
-import { routineFixture } from "../../tests/helpers/routine-fixtures.js";
+import { routineFixture, sourceRegistry } from "../../tests/helpers/routine-fixtures.js";
 import { image, pixel, sha } from "./catalog-fixtures.mjs";
 
 const dir = mkdtempSync(join(tmpdir(), "batch test-"));
@@ -69,7 +69,9 @@ beforeAll(() => {
     mode: "direct_hui", approvedBy: "Hui", approvedAt: "2000-01-01", previewDigest: sha("fixture"),
     entrySetSha256: illustrationEntrySetHash(entries) } });
   put(join(repo, "android/resources.json"), { version: 1, commit: "a".repeat(40) });
-  put(join(repo, "data/routines/fixture.json"), routineFixture({ status: "published" }));
+  put(join(repo, "content/sources.json"), sourceRegistry());
+  put(join(repo, "content/vocabularies.json"), JSON.parse(readFileSync("content/vocabularies.json")));
+  put(join(repo, "data/routines/circuit-routine.json"), routineFixture({ status: "published" }));
   put(list, blacklist);
   git("init", "-q");
   for (const records of [[...old.slice(0, -1), archived], batch.slice(0, 10), [...batch.slice(10), last]]) {

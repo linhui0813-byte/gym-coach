@@ -1,70 +1,35 @@
-# Gym Coach Repository Instructions
+# Gym Coach — Android contributors
 
-## Communication
+Use plain English. This tree is for the native Java app, its signed exercise
+catalog and the tools to test and release them. Keep Library and My Workouts as
+the only tabs. Preview is a draft; saving a workout is explicit. Preserve IDs,
+saved order, names, drafts, offline use and the in-place update path.
 
-* Use plain English and explain uncommon technical terms.
-* Address the user as Hui. Your name is cto.
+## Working agreements
 
-## Versioning
-
-* Give every upgrade a new `MAJOR.MINOR.PATCH` version before merging it into `main`. Use Hui's specified version; otherwise increment major for breaking changes, minor for new features, and patch for fixes.
-* Keep `package.json` and both root version fields in `package-lock.json` synchronized. Record each version and its changes in `CHANGELOG.md`.
-
-## Current reviewer selection (2026-09-08)
-
-Hui selected Grok for new exact-source evidence reviews because Qwen quota is exhausted. For new review calls in this workflow, use `npm run --silent review:grok -- --input <authorized-input> --draft <imported-draft>` and `docs/grok-routine-review-prompt.md`. This replaces only the provider and transport in the Qwen-named instructions below: Grok receives exactly the same two documents inline with paths and hashes, has zero tools, and requires a verified local job record before `npm run review:accept` can accept its result.
-
-Preserve completed Qwen approvals and their real reviewer identity. Keep the existing extraction, observation, review, correction, repair, capture, exact-preview, promotion, Git, and deployment limits unchanged. Legacy counters such as `totalQwenCompletions` count both providers. No fallback or extra completion is authorized by provider failure. Historical routes without a verified Grok boundary still fail closed. Curator-authored review remains a separate Qwen workflow. See proposed ADR 0027 for the implementation and its limits.
-
-## Architecture and content boundaries
-
-* Keep the public frontend static: Vite, semantic HTML, CSS, and modular vanilla JavaScript. ADR 0029 permits Firebase Authentication with Google and Cloud Firestore only for private personal workouts. Keep the reviewed public catalog separate, use per-user ownership rules, and add no runtime AI or custom application backend.
-* Treat published files under `data/routines/` as the public-content source of truth. Regenerate `public/data/catalog.json`; never edit or commit it as source data.
-* Include every newly published routine's exercises on the Exercises page in the same release as Video notes. Follow `docs/content-workflow.md` section 8 to complete source-name-bound editorial browsing classifications before preparing the preview, then verify all exercise IDs, intended filters, approved images, and source links on both pages. An authorized deployment includes both pages; confirm both on the live site before reporting completion.
-* Keep `private-inputs/`, `data/drafts/`, and `data/reviews/` outside Git and production builds.
-* Keep fitness extraction draft-only. The read-only extractor returns one candidate envelope; deterministic import, Qwen evidence review, and promotion control publication.
-* Keep exact-source evidence recovery bounded and automatic. One run permits one transcript or caption extraction. Its exact `NEEDS_OBSERVATION` result may open the already-authorized observation and one observation-based extraction; this is not a general retry. If exact manual-observation evidence already exists, resume directly with that final extraction without recollecting the transcript or replaying the video. `INSUFFICIENT_EVIDENCE` after the final evidence blocks publication. Do not ask Hui for another permission during these transitions.
-* When Hui requests extraction for an exact source, import a valid candidate and then send exactly the authorized input and imported draft to Qwen through `cc-suite` for one initial read-only Qwen review. Invoke every evidence review whose contract requires JSON with `--result-format json-object`. A completed, exact-target rejection may open one goal-only corrective review only when every non-metadata check and every exercise check is `supported` and the blocked reason identifies only unsupported goal values. Remove only those values, preserve the same authorized input and draft identity, re-import the exact pair, and send the same two targets for one final read-only review. Pass the verified first wrapper to final acceptance with `--goal-correction`; the accepted review must persist and count that earlier job. This permits at most two evidence-review calls and authorizes no other files, evidence changes, or correction fields.
-* A semantically approved evidence result may open at most two contract-repair completions only when deterministic validation classifies every defect as mechanical. Each repair is prompt-only with zero tools and receives only the existing result, the version-2 review schema, and machine-readable failure signatures. The importer must preserve the evidence job, prove semantic equality, allow only rejected structural changes, and stop on an identical failure signature or any semantic delta. One run has an absolute maximum of four Qwen completions; its budgets never reset inside that run. The four-completion limit applies only to the exact-source evidence review and contract-repair run described here; it does not govern a separately invoked repository audit such as `$qwen-audit-fix`, whose independently confirmed call budget applies.
-* Accept a Qwen approval only through `npm run review:accept`. The command must verify the completed evidence job, exact read targets, goal-only first wrapper when present, repair envelope when present, strict review output, source evidence, and content hashes. Target or hash mismatch, unexpected access, malformed output, unavailable Qwen, a broader semantic rejection, or exhausted budgets keeps the routine as `draft`; none qualifies for contract repair. Do not use a human reviewer as a fallback.
-* A goal-only correction or eligible contract repair is part of the current authorized run, not a new requirement. Continue the workflow without asking Hui for another requirement.
-* A Qwen-approved source-evidenced draft derived from `manual_observation` may enter one `captured_frame_semantic_correction` only when an exact candidate already bound in its reviewed capture manifest proves that one exercise identity, posture cue, or `perSide` value conflicts with the observation. `npm run semantic-correction:prepare` must bind that target, frame hash, and reported timestamp; archive the original input, draft, and review; replace exactly one observation statement; and change only that exercise's `name`, `notes`, and `prescription.perSide` plus the required lifecycle and provenance hash. Send exactly the corrected input and draft for the second evidence review and normally treat it as final. If that completed exact-target review rejects only because the correction left its own heading and corrected statement internally inconsistent, Hui's explicit factual direction may authorize `npm run semantic-correction:repair` to preserve the initial correction and rejected cc-suite wrapper, repair only that same heading-plus-statement pair, and open one third and final evidence-review call. Accept only with `npm run review:accept -- --semantic-correction`, retain the absolute maximum of four Qwen completions, and permit no second repair. Another target, broader rejection, earlier goal-only evidence review, wider change, or later rejection blocks publication.
-* A handed-off preview that Hui rejects after that completed correction-and-repair chain may enter one `rejected_preview_evidence_amendment` only under accepted ADR 0023. The route requires Hui's explicit second bounded observation authorization for the same source from the named timestamp to the exact end, transient screenshots only, and no third observation. `npm run preview-amendment:prepare` archives the complete prior chain and may revise only target 1-4 to seated, append the one observed target 1-5, and make required aggregate/lifecycle changes. Send exactly the amended pair for one fourth and final evidence review and accept only with `npm run review:accept -- --preview-amendment`; no repair remains. `npm run preview-amendment:rebind` preserves targets 1-1 through 1-3, lets the exact Hui-supplied PNG fill 1-4 without capture use, and permits one target-only fifth capture for 1-5. The fifth capture closes the route on success or failure and is not a general retry.
-* The exact `lfXhMCOfMqw` preview rejected for its missing 00:47 exercise may enter one `rejected_preview_leading_exercise_amendment` only under accepted ADR 0025. `npm run leading-exercise-amendment:prepare` must verify and archive the original manual observation, six-exercise reviewed draft and approval, version-3 direct-Hui media manifest plus its version-2 rollback, rejected preview digest, both supplied image identities, and the completed second observation. It may insert only Standing machine calf raise at 1-1, move Standing single-leg curl to 1-2 with its evidence start changed from 58 to 63 seconds, shift the other five exercises unchanged, and make required aggregate/lifecycle changes. Send exactly the amended pair for the second and final ordinary evidence review and accept only with `npm run review:accept -- --leading-exercise-amendment`. `npm run leading-exercise-amendment:rebind` must use Hui's exact calf PNG at 1-1, preserve the curl PNG at 1-2, shift every other candidate byte unchanged, and add no capture invocation. Another observation, extraction, semantic edit, exercise, image, or review retry blocks the route.
-* Publish only source-approved, schema-valid routines bound to a completed Qwen approval record. Unknown target sets or repetitions remain `null`; unstated or stated but unrepresentable source goals remain `[]`. An unrepresentable goal requires explicit provenance. Any absence may pass only when the exact evidence and Qwen support it; never invent or select a contradictory value. Missing authorized input remains `NEEDS_TRANSCRIPT`.
-* Hui's explicit instruction to publish an exact source is sufficient for the source-registry decision. Record the exact canonical identity, `status: approved`, Hui, the date, and an opaque evidence reference; do not require an `approvalBasis` field. Extraction or Qwen review alone never implies publication approval.
-* When Hui explicitly asks to add, onboard, or publish one exact YouTube workout, route the request through `$publish-routine`. That exact-source request authorizes one complete local publication run with one designated production-faithful preview checkpoint for Hui. This is the only planned Hui checkpoint; every other safe in-scope recovery continues automatically. It does not authorize another source, Git shipping, or deployment.
-* The publication authority includes one bounded Ego Browser observation run for the canonical video ID when visual facts are needed; play the exact video from start to finish and write timestamped factual notes to `private-inputs/<video-id>--manual-observation.md`, including `cto through Ego Browser`, an opaque authorization reference, and start-to-finish coverage. Transient rendered frames may be inspected only inside the authorized task space and must not be exported into repository or private evidence. The run does not authorize another source, a second observation session, video or audio download, or retained observation screenshots. Qwen evidence review remains required.
-* The same publication authority permits frame reuse through one initial media-capture run and at most two named recapture passes. Capture from the reviewed draft and keep candidates under ignored `private-inputs/`. After an accepted `captured_frame_semantic_correction`, `npm run semantic-correction:rebind` must preserve every unaffected candidate and invalidate only the corrected target; that exact target may consume one conditional target-only fourth invocation, which closes the route even on failure. This does not authorize five general recaptures. Build a private preview with the production Vite renderer, components, CSS, exact exercise order, and actual candidate bytes. Verify desktop and 390-pixel rendering, hand the exact Ego Browser task space to Hui, and pause in `AWAITING_HUI_PREVIEW_APPROVAL`. If Hui directly supplies finished PNGs and exact target mappings at that checkpoint, a deterministic `direct_hui_supplied` batch may copy only those bytes, preserve a rollback, and rebuild the preview without consuming another browser-capture invocation; it authorizes no image search, download, extraction, or unlisted replacement. Only Hui's explicit approval of the exact composite preview digest may use `approvalMode: "direct_hui"` and permit joint routine/media promotion. Any changed routine, review, image byte, crop, order, or renderer input invalidates that approval. Run all other deterministic media and verification gates without another permission question. This is operational authorization, not a copyright or licensing claim. The static public application never captures video frames.
-* Keep feature readiness separate from content-launch readiness. Neither state authorizes deployment.
-* Before visual-observation playback, use the same-session capture preflight in `docs/browser-capture.md`. Restore only the agent-owned window and verify a transient frame before long playback. A screenshot transport error becomes an observation failure only after that bounded check is exhausted; source identity, paused position, control, access, evidence and review gates still apply.
-
-## Exercise illustrations
-
-* Respect `content/exercise-blacklist.json` before proposing, reserving, researching or drawing an illustration. Skip listed IDs, names, aliases and equivalent movements, including old pending candidates. Only Hui may remove an exclusion. Builds omit blacklisted cards and generated images while preserving the approved registry, historical evidence and existing saved-workout data.
-* When Hui asks to add generated exercise illustrations or resume an illustration batch, use [$add-exercise-illustrations](.agents/skills/add-exercise-illustrations/SKILL.md). Its default is two waves of three worker jobs, five exercises each; main cto alone owns shared duplicate reservations, audits and the combined demo. Workflow-only editing starts no exercise batch. Keep the existing review, approval, publication and deployment boundaries below.
-* Illustration workers use the latest suitable full-capability model available at the start of each new batch, with explicit `xhigh` reasoning effort. The verified baseline on 2026-11-04 is `gpt-6.1-sol`. Resolve and record the concrete model before dispatch, then pin that model and effort across both waves, resumes and replacement workers. Follow the skill's explicit launch and runtime-record requirements; hold affected work if the required settings cannot be applied rather than silently downgrading. This policy applies to illustration workers; image generation and Grok review keep their separate settings.
-* Before sending any new reference to GPT, compare its names, aliases, equipment and equivalent movement against both published Exercises library entries and private pending records. Record the checked IDs and decision under the permanent exercise ID; reuse an existing ID for a duplicate or ask Hui to resolve an uncertain match.
-* For new illustration references, let Grok propose a shortlist and complete reference verification without a separate Hui shortlist-approval checkpoint. Use influential fitness creators on YouTube, record observed creator influence, at least 1,000 video likes, the check date and the exact observed movement timestamps. Keep the existing eleven historical references unchanged during production integration.
-* For an authorized illustration batch, draw first, complete Grok review and the permitted redraw, then show Hui a drawing-only demo of the new or corrected illustrations in the current request. Show no existing library cards or unrelated exercises. A single correction shows only that drawing; a batch shows only that batch's drawings. Verify the complete production library privately and bind the displayed PNGs and target IDs to the exact preview digest. Ask Hui to approve that exact drawing preview. Keep candidates private until approval; ask earlier only when an unresolved duplicate or missing source evidence prevents drawing. Keep the separate publication and deployment gates unchanged.
-* Assign one broad primary group per exercise and at most one child from `src/illustration-taxonomy.mjs`. Keep Upper/middle back combined. Keep other highlighted muscles separate from the browsing category; push-up belongs to Chest while pectorals and triceps both remain highlighted.
-* Keep Exercises library cards in case-insensitive English A–Z order by exercise name in All, every body region and every muscle subgroup. Apply sorting only to browsing; preserve approved registry data, exercise IDs, selection order and saved-workout order. Verify with `tests/unit/production-illustration-library.test.js` and desktop/390 CSS-pixel QA.
-* Apply Hui's overall-movement review policy: only scores strictly above 80 with correct overall movement and highlights pass; incorrect highlights require a score below 78. Grok must provide specific redraw advice after a failed initial image. Allow one redraw, then route a remaining failure to Hui. Store scores, references, prompts and review history privately by ID; show approved display data on the cards.
-* For the bounded 2.6.0 integration, follow `docs/exercise-illustrations.md`. Keep the candidate eleven private until Hui approves the exact production preview. Use the same workout storage, Google sync and existing IDs; keep routine publication and deployment gates separate.
-
-## Public deployment
-
-* The production website is deployed through Cloudflare Pages at `https://hui-gym-coach-routine.pages.dev/`.
-* Cloudflare Pages automatically deploys every push to the production branch, `main`. After a commit succeeds and before pushing it to `main`, ask Hui whether to deploy that commit to the public website. After an authorized push succeeds, verify that Cloudflare deployed the exact pushed commit and that the public URL is available.
-
-## Repository map
-
-* `src/`: catalog, search, filters, URL state, and detail rendering.
-* `schema/` and `content/`: routine contract, vocabularies, source approvals, and catalog policy.
-* `scripts/`: deterministic import, promotion, validation, and catalog generation.
-* `docs/content-workflow.md`: content-review operating procedure.
-* `docs/decisions/`: accepted and proposed architecture decision records.
-* `plans/`: delivery scope, ordering, and readiness criteria.
+- Base Android work on `android/spike`. Never merge or push Android work to
+  `main`; it has a separate deployment hook. Do not modify the board, feed or
+  asset branches as a side effect of building. Follow the applicable Factory
+  rules on `factory_board` for managed tasks. Use the configured proxy on the
+  maintainer host from the first GitHub request; no direct fallback.
+- Use the project-local TDD Guardian for behavior changes. Write a failing
+  regression test first. Keep its enforcement switches unchanged. Run
+  `npm test && npm run build`, `npm run test:unit:coverage` and
+  `npm run test:integration:coverage`. For packaging changes also verify the
+  [offline rebuild](android/README.md) with disposable keys in a clean checkout.
+- Keep package and lockfile tooling versions synchronized. Record changes in
+  `CHANGELOG.md`. APK build codes and catalog revisions are independent of npm.
+- Published `data/routines/` records, `content/sources.json`, vocabularies and
+  schema provide reviewed source IDs and aliases. Preserve them and their
+  approval bindings. No extraction, publication of source routines, or changes
+  to the reviewed source contract are authorized by an Android task.
+- Follow [artwork approval](docs/exercise-illustrations.md) and the
+  [signed batch procedure](android/catalog-batches.md). Never replace the
+  live catalog with the APK seed, drop exclusions or rewrite pinned Git history.
+- Never commit private inputs, drafts, reviews, generated feeds, signing keys,
+  passwords, local state or build outputs. Development, independent review,
+  merge and distribution are separate. Do not sign production files, publish
+  content, install, deploy, change visibility or release an APK without authority.
 
 ## Architecture decision records
 
@@ -75,27 +40,3 @@ Preserve completed Qwen approvals and their real reviewer identity. Keep the exi
 * Treat accepted ADR bodies as immutable history. Create a new ADR that supersedes the old record; update only lifecycle metadata and supersession links on the old record.
 * Use confirmation only for machine-checkable invariants. Link to stable commands or test names instead of line numbers.
 * Keep routine implementation choices, styling changes, ordinary bug fixes, and minor schema-field edits in code, tests, commits, or operational documentation unless they cross an ADR trigger above.
-
-## Browser verification
-
-* Use Ego Browser for interactive and visual QA. Run browser operations through `ego-browser nodejs` and use one isolated Ego Browser task space named for the current QA task.
-* Follow `docs/browser-capture.md` for explicit filter resets, lazy-image readiness, fresh mobile viewport settings, pointer interception and first-error diagnostics. These in-page checks preserve the existing preview/final-site capture-only replacement limit.
-* At desktop and 390 CSS pixels, verify the rendered catalog and detail pages, test the requested interactions, capture desktop and mobile screenshots, and inspect console errors. Never print cookies, login state, or browser credentials.
-* Treat a screenshot timeout or missing screencast frame as a `capture-only failure` only when that task space has already proved the exact page URL, a nonzero viewport, the semantic snapshot, requested interactions, preview assets, and console state. Close that agent-owned failed task space in a dedicated operation, create one fresh replacement task space in the same Ego Browser for the same preview URL, and repeat the complete desktop and 390 CSS-pixel QA from the beginning. This is the only automatic browser retry in one publication run.
-* After an earlier Ego Browser operation confirms QA is complete, call `completeTaskSpace(task.id, { keep: false })` in a dedicated final Ego Browser operation, verify that it returns `done: true`, and close the preview server.
-* On a second capture-only failure, return `BLOCKED` with both observed errors. User-controlled, inactive, or unassigned task spaces follow Ego Browser's explicit confirmation rules and never enter the automatic retry. Any other Ego Browser or task-space failure follows its existing gate. Use no other browser fallback and do not claim interactive QA passed.
-
-## Build and verification
-
-```sh
-npm install
-npm run dev
-npm run build
-npm run test:unit:coverage
-npm run test:integration:coverage
-npm run test:e2e
-npm run content:validate
-npm run review:accept -- --input private-inputs/<authorized-file> data/drafts/<video-id>--<routine-id>.json < /path/to/cc-suite-wrapper.json
-```
-
-Use the project-local TDD Guardian for code behavior changes. Start with a failing test, run the narrowest proving lane, and keep its enforcement switches off unless Hui explicitly enables them.

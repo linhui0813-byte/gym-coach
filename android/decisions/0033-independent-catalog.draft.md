@@ -40,7 +40,7 @@ on APK metadata. Catalog revision is distinct from wire schema and APK version.
 Use the existing release identity with a distinct protocol header. Keep the
 existing user-initiated APK feed and installer checks independent.
 
-The [approved registry](../../docs/decisions/0032-add-approved-exercise-illustrations.md)
+The [approved registry](https://github.com/linhui0813-byte/gym-coach/blob/c2fbc08d951313cea7b2f3dd340ef0e317bccc88/docs/decisions/0032-add-approved-exercise-illustrations.md)
 and mandatory exclusions stay authoritative. Host a single signed pointer on a
 separate static Git branch, and pin PNGs to full, retained public commits. No
 change to web deployments, approvals, private evidence, or workout ownership.
