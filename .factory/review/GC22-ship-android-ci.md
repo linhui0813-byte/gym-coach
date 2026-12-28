@@ -1,6 +1,6 @@
 ---
 branch: factory/GC22-ship-android-ci
-round: 1
+round: 2
 ---
 # Gate automated Android releases on completed Factory app batches
 
@@ -41,3 +41,15 @@ notes:
 ## factory · 2026-12-28 11:41
 
 Returned for round 2 at owner request after the independent fix verdict above. Address both P1 and P2 before re-review.
+
+## factory · 2026-12-28 11:58
+
+Round 2 built 1ce700464aed19ccaebfda0574d5fe7457e8a1b6 against main f3b39df. Both findings addressed, independent review required.
+
+Rattle On predesign and red-first regression: the first post-promotion inspection already rejected a missing or moved tag, but not a change during the last client read. Also reproduced a repeated promotion on a stale draft and missing host tool validation. Eight of twelve new cases failed before changes. Guardian WI-222 held after fixing them.
+
+P1: recheck the same public non-prerelease ID, Latest and authorized tag commit after both downloads. A persisted promotion intent permits only read-only reconciliation. A visible draft or uncertain result blocks; an exact public result can recover a lost response, never a second promotion. P2: no runtime host compilation. Independent out-of-checkout JAR and SHA-256 approval required, private checked copy and separate classpath. Compile app only from the exact commit's regular allowed source blobs and generated resource IDs. Runbook updated.
+
+Passed npm test (62 unit, 64 integration, Android JVM including 612 updater checks and 38 catalog), build, 35 tool tests, both existing coverage commands and three Guardian lanes. Clean offline rebuild at this head with disposable builds 8–11 and direct/skipped upgrades passed. Separate fresh smoke verified a signed disposable v2 pair using a source-free install, rejected altered tools, checkout paths, symlink Git inputs, wrong signer/SHA and corrupt APK and simulated one promotion. Temporary sdkmanager 0.7.2, platform 35 r2 and macOS build-tools 35.0.0 only. No permanent installs, workflow, device tests, live credentials, publication, Ship or job changes. Not activated.
+
+Build cleanup: tests finished; removed disposable coverage and offline worktree. Retained test-only APK with checksum separately and kept existing dependencies and local Guardian evidence. Private SDK, test homes, logs and run scratch discarded at run end. No generated files on the branch.
