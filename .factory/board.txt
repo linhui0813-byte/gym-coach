@@ -1,7 +1,7 @@
 gym-coach - factory board
 =========================
-2 at your gates | 0 with the agent | 20 done | 1 sent back
-Drawn Dec 28, 11:27 | https://github.com/linhui0813-byte/gym-coach
+1 at your gates | 1 with the agent | 20 done | 2 sent back
+Drawn Dec 28, 11:58 | https://github.com/linhui0813-byte/gym-coach
 
 BACKLOG (0)                                 never built
     Nothing here
@@ -9,9 +9,9 @@ BACKLOG (0)                                 never built
 NEW (0)                                     avg stay 1h
     Nothing here
 
-REVIEW (1) [!]                              avg stay 3h
-  * GC22    3m  Gate automated Android releases on completed Factory app batches
-                > Decide: fix or take it
+REVIEW (1)                                  avg stay 3h
+    GC22    1m  Gate automated Android releases on completed Factory app batches
+                (round 2)
 
 READY (1) [!]                               avg stay 4h
   * GC21    2h  Floating cards with live reordering in Preview and My Workouts
