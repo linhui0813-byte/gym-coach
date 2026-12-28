@@ -21,7 +21,8 @@ maintainer host. The client and manual Android confirmation do not change.
    ApkTool and FeedTool versions against the pinned apksigner library. Package just
    those classes, without a manifest. Approve the JAR digest out of band, not
    from the deployment, Ship checkout or event. Never compile host code at release
-   time. Pin JDK, SDK, PATH, workflow SHA-256 and workflow ID. Use a dedicated
+   time. Pin the installed macOS toolchain as described below, system PATH,
+   workflow SHA-256 and workflow ID. Use a dedicated
    full bare mirror with no hooks, alternate refs, remotes or
    filters. No build shell, dependency scripts, cache or artifacts from hosted CI
    enter the publisher. No production key in GitHub. Keep the existing identity
@@ -51,12 +52,37 @@ maintainer host. The client and manual Android confirmation do not change.
    provisioned by this branch. No webhook, schedule, generic command or environment
    variable can turn them on here. Do not use repository code as a supervisor.
 
+## Pin the macOS publisher tools
+
+The hosted Linux tests are not the publisher. Separately verify the macOS JDK
+and Android SDK versions in [one-time setup](../README.md#one-time-setup),
+their origins and contents. Provision read-only, absolute, canonical paths
+outside all checkouts, with no symlinks, hardlinks or writable ancestors under
+project control. Use a dedicated private, executable scratch directory outside
+any checkout. Keep project processes out of that account. Immutable installs
+and trusted system utilities are prerequisites; file checks cannot enforce them.
+
+In a separate credential-free provisioning step, use the reviewed `installed.mjs`
+`toolDigest({jdk, sdk})` on that verified installation. Bind the resulting
+lowercase SHA-256 to the operator's protected policy, separately from `hostDigest`.
+Never derive approval on a release run or from an event, CI artifact or checkout.
+Changes require fresh approval. The digest covers sorted logical paths, executable
+bits and file hashes for the JDK launchers, release, configuration and runtime,
+Android 35 platform JAR, build-tools 35.0.0 commands, their JARs and native libraries.
+
+Staging, recovery and verification copy these regular files into a fresh private
+directory. They check the copies against the approved digest before executing any
+of them, and use only those copies for compilation, signing and verification.
+Missing approval, checkout markers, aliased paths, changed bytes or a missing
+required tool stop the attempt. A change to the original installation after this
+check cannot substitute a program for signing; the next run checks it again.
+
 ## Boundary contract
 
 - Trusted config only: `enabled`, `isolated`, `policy` (immutable approval version),
   repoId 1341805669, numeric `workflow`, `workflowDigest`, distinct pinned Ed25519
   public KeyObjects `host` and `device`, `home`, private `journal`, `history`,
-  `scratch`, `mirror`, pinned `jdk`, `sdk`, `hostJar` (canonical absolute regular
+  `scratch`, `mirror`, pinned `jdk`, `sdk`, `toolDigest`, `hostJar` (canonical absolute regular
   file outside all checkouts), `hostDigest` (lowercase SHA-256 of the approved JAR),
   public DER `cert`, signer `fingerprint`,
   `baseline` commit, `library` and `seed` SHA-256 of approved previous light APK
@@ -95,7 +121,7 @@ maintainer host. The client and manual Android confirmation do not change.
 
 Run the documented repository checks and coverage, `npm run test:tools`,
 `sh android/rebuild.sh` from a clean separate checkout, then with dependencies
-installed `sh android/delivery/smoke.sh` using the same pinned tools. Use clean
+installed `sh android/delivery/smoke.sh` using the same pinned macOS tools. Use clean
 scratch and **no** release environment. Smoke creates its own disposable seed, bare
 local clone and key; the GitHub boundary and device evidence are simulated. It
 never uploads, installs or accesses the real history. CI and Ship tests use local

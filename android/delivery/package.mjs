@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { closeSync, constants, existsSync, fstatSync, lstatSync, mkdirSync, mkdtempSync,
   openSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { delimiter, dirname, isAbsolute, join } from 'node:path';
+import { snapshot } from './installed.mjs';
 import { digest, need } from './release.mjs';
 const pkg = 'io.github.linhui0813byte.gymcoach';
 const file = (n) => `Gym-Coach-${n}.apk`;
@@ -21,7 +22,8 @@ function hostBytes({hostJar,hostDigest}) {
     }
     const fd=openSync(hostJar,constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
     try {
-      need(fstatSync(fd).isFile(),error);
+      const stat=fstatSync(fd);
+      need(stat.isFile() && stat.nlink===1 && stat.size>0,error);
       const bytes=readFileSync(fd);
       need(digest(bytes)===hostDigest,error);
       return bytes;
@@ -31,33 +33,35 @@ function hostBytes({hostJar,hostDigest}) {
 
 function history(b,c,fn) {
   const bytes=hostBytes(c);
-  need([c.jdk,c.sdk,c.scratch].every(p=>typeof p==='string' && isAbsolute(p) && !p.includes(delimiter)),
+  need(typeof c.scratch==='string' && isAbsolute(c.scratch) && !c.scratch.includes(delimiter) &&
+    realpathSync.native(c.scratch)===c.scratch,
     'invalid host tool path');
   const lock = join(c.history,'.staging');
   mkdirSync(lock,{mode:0o700}); // same exclusion as manual staging; never steal
   try {
     const work = mkdtempSync(join(c.scratch,'gc-host-'));
     try {
+      const {jdk,sdk}=snapshot(c,work);
       // Never reopen the installed path or put the app or working directory on the host classpath.
       const jar=join(work,'host.jar'), out=join(work,'app');
       writeFileSync(jar,bytes,{flag:'wx',mode:0o400});
       mkdirSync(out);
-      const tools=join(c.sdk,'build-tools/35.0.0');
-      const env={PATH:`${c.jdk}/bin:/usr/bin:/bin`,JAVA_HOME:c.jdk,
+      const tools=join(sdk,'build-tools/35.0.0');
+      const env={PATH:`${jdk}/bin:/usr/bin:/bin`,JAVA_HOME:jdk,
         GC_VERSION_CODE:String(b.code),GC_SIGNER_SHA256:c.fingerprint,GIT_CONFIG_GLOBAL:'/dev/null',
         GIT_CONFIG_NOSYSTEM:'1',GIT_NO_LAZY_FETCH:'1',GIT_NO_REPLACE_OBJECTS:'1',GIT_ALLOW_PROTOCOL:''};
       const run = (name,args,credentials={},cwd=out)=>execFileSync(name,args,{
         cwd,env:{...env,HOME:cwd,TMPDIR:cwd,...credentials},
         maxBuffer:16*1024*1024,timeout:120000,stdio:['ignore','pipe','pipe']});
       const cp=[jar,join(tools,'lib/apksigner.jar')].join(delimiter);
-      const host=(op,credentials)=>run(join(c.jdk,'bin/java'),['-cp',cp,pkg+'.Delivery',op,c.history,String(b.code),
+      const host=(op,credentials)=>run(join(jdk,'bin/java'),['-cp',cp,pkg+'.Delivery',op,c.history,String(b.code),
         b.items.map(i=>i.id).join(', '),b.sha,c.cert],credentials,work);
-      return fn({out,lock,run,host,tools});
+      return fn({out,lock,run,host,tools,jdk,sdk});
     } finally { rmSync(work,{recursive:true,force:true}); }
   } finally { rmSync(lock,{recursive:true,force:true}); }
 }
 
-function unsigned({out,run,tools},b,c) {
+function unsigned({out,run,tools,jdk,sdk},b,c) {
   const git=(...args)=>run('/usr/bin/git',['--git-dir='+c.mirror,'-c','core.hooksPath=/dev/null',...args]);
   need([b.sha,c.baseline].every(x=>typeof x==='string' && /^[0-9a-f]{40}$/.test(x)) &&
     git('cat-file','-t',b.sha).toString()==='commit\n','invalid tree');
@@ -79,22 +83,22 @@ function unsigned({out,run,tools},b,c) {
   for (const dir of ['classes','dex','assets']) mkdirSync(join(out,dir));
   const prior = join(c.history,String(b.code-1),file(b.code-1));
   for (const [name,pin] of [['resources.txt',c.seed],['library.json',c.library]]) {
-    const bytes=run('unzip',['-p',prior,'assets/'+name]);
+    const bytes=run('/usr/bin/unzip',['-p',prior,'assets/'+name]);
     need(digest(bytes)===pin,'unapproved seed or library');
     writeFileSync(join(out,'assets',name),bytes);
   }
-  const label=`0.0.${b.code}`, platform=join(c.sdk,'platforms/android-35/android.jar');
+  const label=`0.0.${b.code}`, platform=join(sdk,'platforms/android-35/android.jar');
   writeFileSync(join(out,'assets/version.txt'),label);
   run(tools+'/aapt2',['compile','--dir','res','-o','res.zip']);
   run(tools+'/aapt2',['link','-I',platform,'--manifest','AndroidManifest.xml','--java','gen',
     '--version-code',String(b.code),'--version-name',label,'-A','assets','-0','png','-o','base.apk','res.zip']);
   // Only the explicit sources and AAPT's R.java. No processors, implicit sources or host classes.
-  run(join(c.jdk,'bin/javac'),['-proc:none','-implicit:none','-classpath','classes','-sourcepath','classes',
+  run(join(jdk,'bin/javac'),['-proc:none','-implicit:none','-classpath','classes','-sourcepath','classes',
     '-encoding','UTF-8','-source','8','-target','8','-bootclasspath',
     platform+':'+tools+'/core-lambda-stubs.jar','-d','classes',...sources,'gen/'+pkg.replaceAll('.','/')+'/R.java']);
-  run(join(c.jdk,'bin/jar'),['cf','app.jar','-C','classes','.']);
+  run(join(jdk,'bin/jar'),['cf','app.jar','-C','classes','.']);
   run(tools+'/d8',['--release','--min-api','26','--lib',platform,'--output','dex','app.jar']);
-  run('zip',['-q','-j','base.apk','dex/classes.dex']);
+  run('/usr/bin/zip',['-q','-j','base.apk','dex/classes.dex']);
   run(tools+'/zipalign',['4','base.apk','aligned.apk']);
   run(tools+'/zipalign',['-c','4','aligned.apk']);
   const info=run(tools+'/aapt2',['dump','badging','aligned.apk']).toString();
@@ -124,7 +128,7 @@ export function verifyPair(b,c) {
     host('verify');
     const dir=join(c.history,String(b.code)), apk=file(b.code);
     need(digest(readFileSync(join(dir,'resources.txt')))===c.seed &&
-      digest(run('unzip',['-p',join(dir,apk),'assets/library.json']))===c.library,'seed drift');
+      digest(run('/usr/bin/unzip',['-p',join(dir,apk),'assets/library.json']))===c.library,'seed drift');
     return {[apk]:readFileSync(join(dir,apk)),'update-v2.txt':readFileSync(join(dir,'update-v2.txt'))};
   });
 }

@@ -4,6 +4,8 @@
 - Stage read-only Android CI and gated app delivery after authenticated Ship. Not activated.
 - Recheck the public release after both downloads, never repeat an uncertain promotion,
   and require a separately approved precompiled host tool for APK packaging.
+- Stage, recover and verify APKs using private copies of approved macOS JDK and
+  Android SDK files. Reject checkout tools, aliases and modified installations.
 
 - Add Android screenshots of the Library, saved workouts and exercise details to the README.
 - Use `main` for both public Android source and Factory integration.

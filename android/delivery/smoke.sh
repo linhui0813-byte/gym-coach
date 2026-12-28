@@ -21,9 +21,13 @@ cp android/src/Update.java android/src/ResourceManifest.java android/tools/FeedT
         Update.java ResourceManifest.java FeedTool.java ApkTool.java Delivery.java
     jar --create --file host.jar --no-manifest -C classes .
 )
+# Fixture approval only. The real supervisor must never trust locally measured pins.
+toolpin=$(node --input-type=module -e '
+  import {toolDigest} from "./android/delivery/installed.mjs";
+  console.log(toolDigest({jdk:process.env.JAVA_HOME,sdk:process.env.ANDROID_HOME}));')
 pin=$(shasum -a 256 "$out/provision/host.jar" | cut -d' ' -f1)
 cp "$out/provision/host.jar" android/delivery/package.mjs android/delivery/release.mjs \
-    android/delivery/rehearse.mjs "$out/install/"
+    android/delivery/installed.mjs android/delivery/rehearse.mjs "$out/install/"
 rm -rf "$out/provision"
 cp="$out/install/host.jar:$signer"
 javac -proc:none -encoding UTF-8 -cp "$cp" -d "$out/test-classes" android/test/ReleaseTest.java
@@ -54,6 +58,6 @@ bad=$(
     git -c user.name=Test -c user.email=test@example.invalid commit-tree "$tree" -p "$sha" -m 'Test symlink input'
 )
 cd "$out/install"
-node rehearse.mjs "$out" "$sha" "$bad" "$pin"
+node rehearse.mjs "$out" "$sha" "$bad" "$pin" "$toolpin"
 cmp "$out/history/head.txt" "$out/history/9/update-v2.txt"
 test ! -e "$out/history/10"
