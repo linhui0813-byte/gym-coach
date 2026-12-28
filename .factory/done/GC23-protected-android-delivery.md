@@ -32,3 +32,9 @@ notes:
 - Pre-Ship capture is durable and blocks a second selection. Completion requires the stored approval, exclusive fence, exact next code, live heads and the current CI attempt. A lost promotion is not marked complete unless the same public release, Latest and tag match the authorized commit. A duplicate acknowledges a recorded success and does not publish again.
 - Checks: 68 unit, 132 integration, JVM including 612 updater checks, 38 catalog, both coverage commands, and 35 tool tests. Clean offline rebuild verified builds 8–11. Disposable smoke signed one v2 pair, simulated one promotion, recovered a lost reply and suppressed the duplicate. Scratch platform 35 revision 2 and Build Tools 35.0.0 matched Google repository2-3.xml.
 - Build cleanup verified: idle worktree at this head, dependencies and Guardian receipts retained, no scratch SDK, coverage or APK in the worktree. Build test APK SHA-256 85b3c0c67d0cbd5150cda4def4fb6f9f4cfce22da889fc5e8ebc43969b56d0af kept separately. Review removed coverage and scratch, retained review dependencies, and kept its own test APK SHA-256 896b7a623fa40b4a36a5a5f58a8e2a4137170175548a1857c75fefb3d499303c outside the worktree. Decision 0041 remains proposed. This pass does not authorize activation or distribution.
+
+## factory · 2026-12-28 18:31
+
+Merged into main at 880e971e833838970051dd3aee4fcaec4c4ff24c (reviewed head 23f60d7d35703fc57c38bd502a450a93cbe2b968; previous main d64b2e18b7532c735b74897718e1ddfb9b4e5bb4). GC23 only. No tag, no linked issues or PRs to close; branch retained.
+
+Repository tests and build, both coverage checks and 35 tooling tests passed on the merge. Clean offline Android rebuild verified test builds 8–11 including direct and skipped upgrades. Disposable signing rehearsal verified the v2 pair, device hold, one simulated promotion, lost-response recovery and duplicate suppression. Tooling only: no APK or catalog published. The protected publisher is not activated.
