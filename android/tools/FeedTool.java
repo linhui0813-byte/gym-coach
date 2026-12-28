@@ -147,7 +147,7 @@ public final class FeedTool {
         }
     }
 
-    private record Head(int code, ResourceManifest catalog) {}
+    record Head(int code, ResourceManifest catalog) {}
 
     private static int v2Code(byte[] bytes, PublicKey pub) throws Exception {
         int code = Update.parse(bytes, pub).code;
@@ -168,7 +168,7 @@ public final class FeedTool {
     }
 
     // A signed high-water mark also detects removal of the last complete directory.
-    private static Head previous(Path history, PublicKey pub) throws Exception {
+    static Head previous(Path history, PublicKey pub) throws Exception {
         Path seed = history.resolve("seed.txt");
         Path head = history.resolve("head.txt");
         if (!Files.isRegularFile(seed, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Missing seed");
@@ -202,7 +202,7 @@ public final class FeedTool {
         }
     }
 
-    private static ResourceManifest verifyRelease(Path dir, int code, PublicKey pub,
+    static ResourceManifest verifyRelease(Path dir, int code, PublicKey pub,
                                                   ResourceManifest previous) throws Exception {
         if (!Files.isDirectory(dir, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Missing build");
         try (var entries = Files.list(dir)) {
