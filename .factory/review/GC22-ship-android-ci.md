@@ -53,3 +53,15 @@ P1: recheck the same public non-prerelease ID, Latest and authorized tag commit 
 Passed npm test (62 unit, 64 integration, Android JVM including 612 updater checks and 38 catalog), build, 35 tool tests, both existing coverage commands and three Guardian lanes. Clean offline rebuild at this head with disposable builds 8–11 and direct/skipped upgrades passed. Separate fresh smoke verified a signed disposable v2 pair using a source-free install, rejected altered tools, checkout paths, symlink Git inputs, wrong signer/SHA and corrupt APK and simulated one promotion. Temporary sdkmanager 0.7.2, platform 35 r2 and macOS build-tools 35.0.0 only. No permanent installs, workflow, device tests, live credentials, publication, Ship or job changes. Not activated.
 
 Build cleanup: tests finished; removed disposable coverage and offline worktree. Retained test-only APK with checksum separately and kept existing dependencies and local Guardian evidence. Private SDK, test homes, logs and run scratch discarded at run end. No generated files on the branch.
+
+## factory · review · 2026-12-28 12:11
+head: 1ce700464aed19ccaebfda0574d5fe7457e8a1b6
+verdict: fix
+fix:
+- [P1] android/delivery/release.mjs:78: after promotion is recorded, a missing or moved android-v0.0.N tag fails the first confirmation but a later retry treats the unchanged public release ID as confirmed. The tag must still resolve to the authorized commit before completion, and a failed confirmation must not be marked complete.
+notes:
+- [P2] android/delivery/package.mjs:48: the publisher accepts JDK and SDK paths without checking that those installed tools are canonical, regular and outside every checkout. Host packaging must use only approved installed tools and regular source blobs from the reviewed commit.
+- Round 2 closed the original P1 for a tag missing or moved during promotion or the final read: those retries stay read-only and are not marked complete. It also copies and checks the approved host JAR before launch. The remaining findings are the confirmation retry and installed-tool path checks above.
+- Build reported cleanup. Review removed coverage, the disposable checkout, test APK, scratch SDK and review dependencies. No source or test changes remain.
+- npm test passed: 62 unit, 64 integration, Android JVM including 612 updater checks, and 38 catalog tests. npm run build and both coverage commands passed on the existing JavaScript scope.
+- Tool tests: 35 passed after the isolated SDK and offline npm cache were available. Clean offline rebuild and disposable delivery smoke passed with scratch platform 35 r2 and build-tools 35.0.0. No workflow, device, live credential, publication, Ship or job was touched.
