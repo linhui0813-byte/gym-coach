@@ -1,7 +1,9 @@
 # Gym Coach Android
 
 ## Unreleased — source tooling 3.0.0
-- Stage read-only Android CI and gated app delivery after authenticated Ship. Not activated.
+- Read-only Android CI is live. Verify the hosted runner and its GitHub Actions
+  check, and stage the authenticated Ship bridge for one app release per batch.
+  Signing and publication remain inactive.
 - Recheck the public release after both downloads, never repeat an uncertain promotion,
   and require a separately approved precompiled host tool for APK packaging.
 - Stage, recover and verify APKs using private copies of approved macOS JDK and

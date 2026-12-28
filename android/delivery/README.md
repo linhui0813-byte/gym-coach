@@ -1,15 +1,14 @@
 # Android delivery after Ship — inactive
 
-This is a candidate, not a release authorization. The project forbids Factory writes to
-`.github/workflows/`. `ship-ci.yml.in` is the exact proposed source, not an installed
-workflow. Never execute code from main in a privileged job. No runner connects to the
+Read-only CI is installed. The publisher is not activated. Factory must not edit
+`.github/workflows/`. `ship-ci.yml.in` pins the separately installed workflow. Never execute code from main in a privileged job. No runner connects to the
 maintainer host. The client and manual Android confirmation do not change.
 
 ## Commissioning (owner and independent operator only)
 
 1. Review this change, the [decision draft](../decisions/0040-ship-delivery.draft.md)
    and the exact template separately. Only an authorized integration may put the
-   reviewed code on main. The owner installs the approved bytes as
+   reviewed code on main. The owner installed the approved bytes as
    `.github/workflows/gym-coach-android.yml` separately. Protect main and factory_board,
    workflow changes, release tags and writer access. Enforce no ref rewrites, bypasses
    or competing publishers. Confirm the pinned runner toolchain, signatures, real REST
@@ -45,12 +44,68 @@ maintainer host. The client and manual Android confirmation do not change.
    Establish a protected high-water ledger from **all** private staged/reserved,
    released and tagged codes. Continue the verified history-v2 and backups; never
    initialize, copy a key, discard a code or rewrite a tag. Gaps need reconciliation.
-5. Use `complete(config, envelope, host)` from `controller.mjs` in that supervisor,
-   after the matching push CI. Retry the same batch on CI delay, waiting for phone
-   evidence or a transient failure, not by repeating Ship. The supervisor, its
-   signing identities for evidence, device testing and credential provider are not
-   provisioned by this branch. No webhook, schedule, generic command or environment
-   variable can turn them on here. Do not use repository code as a supervisor.
+5. Commission both ends of the [private bridge](#private-bridge) and prove the
+   protected services and external permissions independently. Do not run the
+   old publisher, or give a job, runner, model or unprivileged checkout access
+   to the private channel, policy, store or any signing service. No service,
+   writer, authorization provider, real device, key, job or hook is provisioned
+   by this branch. The signed catalog path stays separate.
+
+## Private bridge
+
+See [draft 0041](../decisions/0041-ship-observer.draft.md). Bind these synchronous
+interfaces only from immutable operator-installed code. The two sides may run in
+separate protected processes. No public listener, webhook, CI artifact or shell
+input is trusted. No production installation of the test harness.
+
+- On the independent observer, bind `shipAdapter(config, observer)` for both
+  manual and scheduled app passes. `observer.request()` reads a single signed
+  ticket from the independently approved selection and review authorities.
+  Call `before()` immediately before Ship. `observer.send(bytes)` must use an
+  authenticated, request-bound private channel to `supervisor(config, host).consume(bytes)`.
+  Require its `captured` response and retain the returned selection digest. The
+  frame is one compact UTF-8 JSON object of at most 256 KiB. The only requests
+  are `before-app-ship` with `ticket` and `app-ship-completed` with `envelope`.
+- The ticket holds `selection` and `review`, each a signed receipt with `repoId`,
+  `policy`, `issued` and `expires`. Selection kind `gym-coach/selection/v1` binds
+  a fresh 32-byte hex nonce, mode, base, before, `scope: app`, `authority: approved`,
+  no holds and all sorted `{id,branch,head}` items. Review kind `gym-coach/review/v1`
+  binds `verdict: pass` to `selection`, the SHA-256 of the exact selection data JSON.
+  Require independent reviewed heads and no holds; neither signature can be
+  inferred from the board. Use four distinct protected evidence principals.
+- After both pushes and the final tests, call `after(selection)`. The protected
+  observer must independently capture the execution and both remote outcomes.
+  `inspect(selection)` reads its durable record, not an event supplied by a job.
+  It includes the exact `selection`, `repoId`, `policy`, `mode`, `base`, `before`,
+  `sha`, `done`, `items` with full merge IDs, `completedAt`, `status: completed`,
+  `authority: approved`, `review: independent-pass`, and true `appPass`,
+  `mainPushed`, `boardPushed`, `testsPassed`. Actual completion must be after
+  capture and within both approvals. The adapter discovers the single current
+  push CI before `allocate(selection,sha,done,run,attempt)` atomically reserves
+  the next code and exclusive lease. Require an idempotent external authority
+  covering all private and public writers. `attest(data)` signs only a matching
+  independently observed completion. The receiver verifies Git and CI again.
+- Require workflow 471302786, the approved file digest, exact SHA and attempt,
+  the expected Actions application, suite and job, numeric group zero, exact
+  hosted name/ID, image label and successful pre-check before checkout. The
+  observed tooling-only run 52259185199 skipped the APK step: not app evidence.
+  Never substitute another attempt for a reserved one.
+- Independently provision `journal` (private directory) and `ledger.json`
+  (private regular file), under the isolated service identity. Its initial shape
+  is `{schema:1, repoId, policy, highWater, completed:[], pending:null}`. Only
+  import a reconciled existing maximum after all staged and reserved versions,
+  private history, tags and published builds agree. Never reset it. The durable
+  external authority must prevent rollback, stale holds and conflicting leases.
+  `host.fence(lease,selection)` returns the fields below plus `selection`,
+  `before`, `protectedRefs:true`, `isolated:true` and `highWater` (prior maximum
+  at capture, reserved code at completion). Require the actual lease ID on finish.
+- Retry `after` on the identical selection for CI delay, device wait or a lost
+  reply. Refresh completion and device attestations, never the actual completion
+  time. A duplicate acknowledges a recorded success, not current feed health.
+  A stale or incomplete pass, abandoned lock, lost authority or uncertain credential
+  cleanup requires protected reconciliation. Do not repeat Ship. Operator must
+  remove transient credentials even on crash, prevent further use until cleanup
+  is confirmed, and retain verified history backups before publication.
 
 ## Pin the macOS publisher tools
 
@@ -80,8 +135,8 @@ check cannot substitute a program for signing; the next run checks it again.
 ## Boundary contract
 
 - Trusted config only: `enabled`, `isolated`, `policy` (immutable approval version),
-  repoId 1341805669, numeric `workflow`, `workflowDigest`, distinct pinned Ed25519
-  public KeyObjects `host` and `device`, `home`, private `journal`, `history`,
+  repoId 1341805669, numeric `workflow`, `workflowDigest`, `activated` (epoch ms), distinct pinned Ed25519
+  public KeyObjects `authority`, `reviewer`, `host` and `device`, `home`, private `journal`, `history`,
   `scratch`, `mirror`, pinned `jdk`, `sdk`, `toolDigest`, `hostJar` (canonical absolute regular
   file outside all checkouts), `hostDigest` (lowercase SHA-256 of the approved JAR),
   public DER `cert`, signer `fingerprint`,
@@ -95,7 +150,7 @@ check cannot substitute a program for signing; the next run checks it again.
   the exact UTF-8 JSON serialization of `data`, base64 signature, millisecond times,
   max lifetime one hour. See `tests/integration/delivery.test.js` for example shapes.
   Host approval binds base, exact sorted items, main, board parent and Done hashes,
-  policy, checks, lease, code and CI attempt. `host.fence(lease)` synchronously
+  policy, checks, lease, code and CI attempt. `host.fence(lease,selection)` synchronously
   rechecks live ownership, exact selection, branch protections, signer and write
   rights, high-water reservation and holds on every call. Never infer these from
   caller fields. Reserve the same nextCode through reconciliation. Keep a durable
@@ -104,6 +159,8 @@ check cannot substitute a program for signing; the next run checks it again.
   short-lived protected `GC_STORE_PASS_FILE` paths only to the isolated signer;
   the supervisor removes transient credentials in finally, backs up verified history
   on stage and reconciles interrupted operations before releasing the fence.
+  `host.closeSigning(lease)` and idempotent `host.backup(batch)` must return true
+  only on verified cleanup and verified backup respectively.
   `host.deviceReceipt(apkDigest)` must verify the complete private Android report
   including the phone and update checks in android/README.md for that exact signed
   candidate, issue a separate attestation, or block. No automatic installation.

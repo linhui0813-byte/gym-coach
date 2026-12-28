@@ -1,12 +1,15 @@
+import { exercise } from './bridge-smoke.mjs';
 import assert from 'node:assert/strict';
-import { readFileSync, appendFileSync, renameSync, existsSync, mkdirSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, readFileSync, appendFileSync, renameSync, existsSync, mkdirSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { publish, digest } from './release.mjs';
 import { snapshot } from './installed.mjs';
 import { stage, verifyPair } from './package.mjs';
 const [root,sha,symlinkSha,hostDigest,toolDigest] = process.argv.slice(2);
-assert.deepEqual(readdirSync('.').sort(),['host.jar','installed.mjs','package.mjs','rehearse.mjs','release.mjs']);
+assert.deepEqual(readdirSync('.').sort(),[
+  'bridge-smoke.mjs','ci.mjs','controller.mjs','host.jar','installed.mjs','package.mjs',
+  'policy.mjs','rehearse.mjs','release.mjs','reservation.mjs','ship-ci.yml.in']);
 const hostJar=join(root,'install/host.jar');
 const mirror=join(root,'mirror'), history=join(root,'history');
 const b={sha,code:9,items:[{id:'GC99'}],done:'a'.repeat(40)};
@@ -20,6 +23,9 @@ const config={history,mirror,hostJar,hostDigest,toolDigest,cert:join(root,'test.
   baseline:sha,jdk:process.env.JAVA_HOME,sdk:process.env.ANDROID_HOME,scratch:root,
   seed:digest(readFileSync(join(history,'8/resources.txt'))),
   library:digest(execFileSync('unzip',['-p',join(history,'8/Gym-Coach-8.apk'),'assets/library.json']))};
+const trialHistory=join(root,'bridge-history');
+cpSync(history,trialHistory,{recursive:true});
+exercise({...config,history:trialHistory},root,sha,keys);
 let requests=0;
 const signingFiles=()=>{requests++;return keys;};
 const prepare=()=>stage(b,config,signingFiles,()=>{});
