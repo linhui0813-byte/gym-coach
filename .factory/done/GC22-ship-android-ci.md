@@ -90,3 +90,9 @@ notes:
 - npm test passed: 62 unit, 117 integration, Android JVM including 612 updater checks, and 38 catalog tests. Both coverage commands passed on the existing JavaScript scope. Tool tests: 35 passed.
 - Clean offline rebuild verified disposable builds 8-11, direct and skipped upgrades. Disposable delivery smoke signed one v2 pair with scratch platform 35 r2 and build-tools 35.0.0, rejected altered tools and Git symlink inputs, and simulated one promotion. Official platform and build-tools archives matched the published checksums. No workflow, device, live credential, publication, Ship or job was touched.
 - Build cleanup verified from the report and the idle build worktree: no coverage, APK, log or scratch SDK remained there; dependencies and Guardian evidence were retained as allowed. Review removed coverage, review dependencies, the disposable checkout, scratch SDK and test outputs. No source or test changes remain.
+
+## factory · 2026-12-28 14:12
+
+Merged into main at b6d30c8f5a0ae29228e5bc673a686544466908b6 (reviewed head 88a5008bf3358222a6f77d86ee576be59bdc46e7; previous main f3b39df1b031d661f7934742b745030307daee22). GC22 only. No tag, no linked issues or PRs to close; branch retained.
+
+Repository tests and build, both coverage checks and 35 tooling tests passed on the merge. Clean offline Android rebuild verified test builds 8–11, direct and skipped upgrades. Disposable signing rehearsal verified a v2 pair and one simulated promotion. Tooling only: no APK or catalog published. Workflow and protected publisher remain inactive.
