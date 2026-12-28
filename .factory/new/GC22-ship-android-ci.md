@@ -37,3 +37,7 @@ notes:
 - npm test passed: 62 unit, 52 integration, Android JVM including 612 updater checks, and 38 Android catalog tests. Both coverage commands passed on the existing JavaScript scope.
 - Tool tests: 33 passed. Two failed only because this machine has no complete Android SDK, so the offline rebuild and disposable delivery smoke were not run. That is not a branch defect.
 - No workflow is installed. Live signing, devices, jobs, credentials and releases were not touched. This review does not activate delivery.
+
+## factory · 2026-12-28 11:41
+
+Returned for round 2 at owner request after the independent fix verdict above. Address both P1 and P2 before re-review.
