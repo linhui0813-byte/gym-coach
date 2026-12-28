@@ -27,7 +27,9 @@ toolpin=$(node --input-type=module -e '
   console.log(toolDigest({jdk:process.env.JAVA_HOME,sdk:process.env.ANDROID_HOME}));')
 pin=$(shasum -a 256 "$out/provision/host.jar" | cut -d' ' -f1)
 cp "$out/provision/host.jar" android/delivery/package.mjs android/delivery/release.mjs \
-    android/delivery/installed.mjs android/delivery/rehearse.mjs "$out/install/"
+    android/delivery/installed.mjs android/delivery/rehearse.mjs android/delivery/ci.mjs \
+    android/delivery/controller.mjs android/delivery/reservation.mjs android/delivery/policy.mjs \
+    android/delivery/ship-ci.yml.in android/delivery/bridge-smoke.mjs "$out/install/"
 rm -rf "$out/provision"
 cp="$out/install/host.jar:$signer"
 javac -proc:none -encoding UTF-8 -cp "$cp" -d "$out/test-classes" android/test/ReleaseTest.java

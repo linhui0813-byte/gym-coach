@@ -145,3 +145,10 @@ it('rejects missing or tampered installed publisher tools before launching the t
   }
   expect(requests).toBe(0);
 });
+
+it('rechecks the live exclusive fence after a delayed download and before each upload',()=>{
+  const s=setup(); const download=s.port.download;
+  s.port.download=a=>{const data=download(a);s.mutate(()=>{throw Error('revoked');});return data;};
+  expect(s.run).toThrow('revoked');
+  expect(s.remote.releases[0].assets).toHaveLength(1);
+});

@@ -7,7 +7,7 @@ export const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const positive = n => Number.isSafeInteger(n) && n > 0;
 const oid = s => typeof s === 'string' && /^[0-9a-f]{40}$/.test(s);
 export function need(ok, why) { if (!ok) throw Error(why); }
-function receipt({ data, signature }, key, policy, now) {
+export function receipt({ data, signature }, key, policy, now) {
   need(key?.asymmetricKeyType === 'ed25519' && key.type === 'public' &&
     verify(null, Buffer.from(JSON.stringify(data)), key, Buffer.from(signature, 'base64')), 'unauthenticated evidence');
   need(policy.policy && data.policy === policy.policy && positive(data.issued) && positive(data.expires) &&
@@ -102,6 +102,8 @@ function locked(dir, b, p) {
   if (!r) {
     need(!check(),'unexpected existing draft');
     if (!state.intent) save({intent});
+    p.guard();
+    need(p.device(hashes[0])===true,'expired device evidence');
     p.create(intent);
     r = check();
     need(r?.draft,'no draft');
@@ -120,7 +122,11 @@ function locked(dir, b, p) {
     for (const name of names) {
       r = check();
       need(r.draft,'concurrent promotion');
-      if (!compare(r,false).has(name)) p.upload(r.id,name,files[name]);
+      if (!compare(r,false).has(name)) {
+        p.guard();
+        need(p.device(hashes[0])===true,'expired device evidence');
+        p.upload(r.id,name,files[name]);
+      }
     }
     r = check();
     need(r.draft,'draft changed');
