@@ -1,6 +1,8 @@
 # Gym Coach Android
 
 ## Unreleased — source tooling 3.0.0
+- Stage read-only Android CI and gated app delivery after authenticated Ship. Not activated.
+
 
 - Add Android screenshots of the Library, saved workouts and exercise details to the README.
 - Use `main` for both public Android source and Factory integration.

@@ -495,3 +495,8 @@ Use a disposable saved workout with four distinct exercises in order A, C, B, D.
 When phone testing is separately authorized, use disposable workouts and the same trusted signer throughout. Manually update in place from 0.0.7 or earlier to 8, then try 8 → 9. In a separate run, skip from 8 to 10. Verify the exact installed and offered names and codes. A repeated name at a higher code must offer an update. Equal or lower codes must show both versions without an install action.
 
 Check offline access to both tabs, changes and size, denied permission, interrupted transfers, cancellation, leaving the app and installer refusal. Checking alone must never download an APK. Select Update Now and confirm in Android to install. Reopen without uninstalling and verify the original workout and its saved order after each hop. Keep the package ID `io.github.linhui0813byte.gymcoach` and existing workout storage throughout.
+
+## Staged delivery automation
+
+The [protected Ship delivery candidate](delivery/README.md) is not activated.
+It changes neither the updater contract nor the independent catalog procedure.

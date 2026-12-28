@@ -1,0 +1,90 @@
+# Android delivery after Ship — inactive
+
+This is a candidate, not a release authorization. The project forbids Factory writes to
+`.github/workflows/`. `ship-ci.yml.in` is the exact proposed source, not an installed
+workflow. Never execute code from main in a privileged job. No runner connects to the
+maintainer host. The client and manual Android confirmation do not change.
+
+## Commissioning (owner and independent operator only)
+
+1. Review this change, the [decision draft](../decisions/0040-ship-delivery.draft.md)
+   and the exact template separately. Only an authorized integration may put the
+   reviewed code on main. The owner installs the approved bytes as
+   `.github/workflows/gym-coach-android.yml` separately. Protect main and factory_board,
+   workflow changes, release tags and writer access. Enforce no ref rewrites, bypasses
+   or competing publishers. Confirm the pinned runner toolchain, signatures, real REST
+   job fields, step names, git history and complete CI in a nonpublishing trial.
+   A push, including a legitimate one, grants no distribution authority.
+2. Install the reviewed delivery modules, template, Delivery.java, and the matching
+   Update, ResourceManifest, ApkTool and FeedTool sources read-only outside any
+   checkout under independent control. Pin tools, PATH, workflow SHA-256 and workflow
+   ID. Use a dedicated full bare mirror with no hooks, alternate refs, remotes or
+   filters. No build shell, dependency scripts, cache or artifacts from hosted CI
+   enter the publisher. No production key in GitHub. Keep the existing identity
+   in place. Do not enable this on an account where project code can reach release
+   credentials, journals, the supervisor, its private evidence or writable tools.
+3. Both Ship paths need an authenticated completion event. Factory currently has
+   separate main and board pushes and **no trusted completion hook**. The protected
+   host must capture the authorized selection and previous main before Ship, require
+   independent reviewed heads, tests and absence of holds, and match the exact
+   successful app pass and single Done commit afterwards. Record full merge IDs in
+   the appended reports. Split non-app work before Ship. Do not mint receipts from
+   board text or commit metadata. Incomplete/mixed passes and manual conflict edits
+   require re-review. No APK for catalog, tooling, metadata, or unknown-only changes.
+   Catalog releases stay on their own signed path. No historical catch-up on activation.
+4. Revoke the old APK publisher's ability to write before enabling the new one;
+   route the scheduled app pass through exactly the same gate as manual Ship.
+   Do not restart the old job as written. A job prompt or a flag alone is not a
+   fence. The supervisor must enforce a shared exclusive lease through promotion,
+   excluding all other main/board/tag and APK writers, and stop on revocation.
+   Establish a protected high-water ledger from **all** private staged/reserved,
+   released and tagged codes. Continue the verified history-v2 and backups; never
+   initialize, copy a key, discard a code or rewrite a tag. Gaps need reconciliation.
+5. Use `complete(config, envelope, host)` from `controller.mjs` in that supervisor,
+   after the matching push CI. Retry the same batch on CI delay, waiting for phone
+   evidence or a transient failure, not by repeating Ship. The supervisor, its
+   signing identities for evidence, device testing and credential provider are not
+   provisioned by this branch. No webhook, schedule, generic command or environment
+   variable can turn them on here. Do not use repository code as a supervisor.
+
+## Boundary contract
+
+- Trusted config only: `enabled`, `isolated`, `policy` (immutable approval version),
+  repoId 1341805669, numeric `workflow`, `workflowDigest`, distinct pinned Ed25519
+  public KeyObjects `host` and `device`, `home`, private `journal`, `history`,
+  `scratch`, `mirror`, pinned `jdk`, `sdk`, public DER `cert`, signer `fingerprint`,
+  `baseline` commit, `library` and `seed` SHA-256 of approved previous light APK
+  assets. Baseline, updater/storage compatibility and the device checklist require
+  explicit independent verification. The service must not inherit a developer shell.
+- `authorize` and `verifyDevice` specify signed `{data,signature}` contracts. Sign
+  the exact UTF-8 JSON serialization of `data`, base64 signature, millisecond times,
+  max lifetime one hour. See `tests/integration/delivery.test.js` for example shapes.
+  Host approval binds base, exact sorted items, main, board parent and Done hashes,
+  policy, checks, lease, code and CI attempt. `host.fence(lease)` synchronously
+  rechecks live ownership, exact selection, branch protections, signer and write
+  rights, high-water reservation and holds on every call. Never infer these from
+  caller fields. Reserve the same nextCode through reconciliation. Keep a durable
+  one-to-one mapping from main and Done to the code; reject all competing requests.
+- `host.signingFiles(lease)` provides the existing external `GC_KEYSTORE` and
+  short-lived protected `GC_STORE_PASS_FILE` paths only to the isolated signer;
+  the supervisor removes transient credentials in finally, backs up verified history
+  on stage and reconciles interrupted operations before releasing the fence.
+  `host.deviceReceipt(apkDigest)` must verify the complete private Android report
+  including the phone and update checks in android/README.md for that exact signed
+  candidate, issue a separate attestation, or block. No automatic installation.
+- If history advanced before a crash, require the same code, notes, SHA and signature.
+  On an abandoned lock, journal mismatch, partial upload, moved predecessor, invalid
+  evidence, expired approval or changed asset: stop. No automated lock removal,
+  deletion, replacement, force push or automatic downgrade. Verify the two downloads
+  before promotion and the tag, Latest and public client downloads after. If promotion
+  succeeded but verification failed, investigate that release; never republish it.
+
+## Local verification
+
+Run the documented repository checks and coverage, `npm run test:tools`,
+`sh android/rebuild.sh` from a clean separate checkout, then with dependencies
+installed `sh android/delivery/smoke.sh` using the same pinned tools. Use clean
+scratch and **no** release environment. Smoke creates its own disposable seed, bare
+local clone and key; the GitHub boundary and device evidence are simulated. It
+never uploads, installs or accesses the real history. CI and Ship tests use local
+Git objects and synthetic API data, not proof of a hosted execution.
