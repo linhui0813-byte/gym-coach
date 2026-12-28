@@ -94,3 +94,54 @@ it('fails closed if a protected completion hook, publisher lease or fresh CI is 
     expect(()=>api.complete?.(policy,{},{})).toThrow();
   }
 });
+
+// Observe failures through the durable journal and the number of irreversible calls,
+// not just an exception on the first request.
+for (const [fault, change] of [
+  ['missing tag', r=>{delete r.tags[tag];}],
+  ['moved tag', r=>{r.tags[tag]=base;}],
+  ['wrong Latest', r=>{r.latest=previous;}],
+  ['draft', r=>{r.latest=previous;delete r.tags[tag];r.releases[0].draft=true;}],
+  ['different release', r=>{r.releases[0].id++;}]
+]) {
+  for (const when of ['at promotion','during the final client read']) {
+    it(`does not finish or republish after ${fault} ${when}`,()=>{
+      const s=setup(), {promote,publicBytes}=s.port;
+      if (when==='at promotion') s.port.promote=()=>{promote();change(s.remote);};
+      else s.port.publicBytes=n=>{const buf=publicBytes(n);if(n==='update-v2.txt') change(s.remote);return buf;};
+      expect(()=>s.run()).toThrow();
+      s.port.promote=promote;
+      s.port.publicBytes=publicBytes;
+      expect(()=>s.run()).toThrow();
+      expect(s.counts()).toEqual([1,1]);
+    });
+  }
+}
+
+it('treats an ambiguous promotion with a visible draft as read-only, even after restart',()=>{
+  const s=setup(), {promote}=s.port;
+  let attempts=0;
+  s.port.promote=()=>{attempts++;throw Error('disconnected');};
+  expect(()=>s.run()).toThrow('disconnected');
+  s.port.promote=()=>{attempts++;promote();};
+  expect(()=>s.run()).toThrow();
+  expect(attempts).toBe(1);
+  expect(s.counts()).toEqual([1,0]);
+});
+
+it('rejects missing or tampered installed publisher tools before launching the toolchain',async()=>{
+  const {stage,verifyPair}=await import('../../android/delivery/package.mjs');
+  const {writeFileSync,symlinkSync}=await import('node:fs');
+  const dir=mkdtempSync(join(tmpdir(),'gc-host-test-'));dirs.push(dir);
+  const file=join(dir,'fake.jar'), link=join(dir,'link.jar');
+  writeFileSync(file,'modified');symlinkSync(file,link);
+  const b={sha,code:12,items:[{id:'GC23'}]};
+  let requests=0;
+  for (const tools of [{},{hostJar:file,hostDigest:digest('approved')},
+    {hostJar:link,hostDigest:digest('modified')}]) {
+    const c={history:dir,scratch:dir,jdk:dir,sdk:dir,...tools};
+    expect(()=>stage(b,c,()=>{requests++;},()=>{})).toThrow(/host tool/i);
+    expect(()=>verifyPair(b,c)).toThrow(/host tool/i);
+  }
+  expect(requests).toBe(0);
+});

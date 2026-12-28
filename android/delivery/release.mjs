@@ -68,12 +68,19 @@ function locked(dir, b, p) {
     }
     need(!releases.some(x=>x.tag_name!==tag && x.target_commitish===sha), 'SHA already released');
     if (r) {
-      need(state.intent && positive(r.id) && (!state.id || state.id===r.id) && r.body===state.intent &&
-        r.name===tag && r.target_commitish===sha && r.prerelease===false && typeof r.draft==='boolean', 'foreign release');
-      if (!state.id) save({id:r.id});
-    } else need(!state.id,'draft disappeared');
-    if (r && !r.draft) need(state.promoting && latest===tag && tags[tag]===sha,'unexpected public release');
-    else need(latest===prior && !Object.hasOwn(tags,tag),'tag conflict or stale Latest');
+      need(state.intent && positive(r.id) && r.body===state.intent && r.name===tag &&
+        r.target_commitish===sha && r.prerelease===false, 'foreign release');
+    }
+    if (Object.hasOwn(state,'promoting')) {
+      // The request may have reached GitHub. Even the original draft is now ambiguous.
+      need(state.promoting===true && state.staged===true && r?.draft===false && r.id===state.id &&
+        latest===tag && Object.hasOwn(tags,tag) && tags[tag]===sha, 'promotion not confirmed');
+    } else {
+      need(!r || r.draft===true,'unexpected public release');
+      need(latest===prior && !Object.hasOwn(tags,tag),'tag conflict or stale Latest');
+      if (state.id) need(r?.id===state.id,'draft disappeared or changed');
+      else if (r) save({id:r.id});
+    }
     return r;
   }
   let r = inspect();
@@ -118,15 +125,14 @@ function locked(dir, b, p) {
     r = check();
     need(r.draft,'draft changed');
     compare(r,true);
-    if (!state.promoting) save({promoting:true});
     p.guard();
     need(p.device(hashes[0])===true,'expired device evidence');
+    save({promoting:true});
     p.promote(r.id);
   }
-  r = inspect();
-  need(r && !r.draft,'promotion not confirmed');
-  compare(r,true);
+  compare(inspect(),true);
   for (const n of names) need(files[n].equals(p.publicBytes(n)), 'client download differs');
+  inspect(); // Reconfirm the exact public release after both client reads, including on recovery.
   save({complete:true});
   return 'verified';
 }

@@ -15,10 +15,14 @@ maintainer host. The client and manual Android confirmation do not change.
    or competing publishers. Confirm the pinned runner toolchain, signatures, real REST
    job fields, step names, git history and complete CI in a nonpublishing trial.
    A push, including a legitimate one, grants no distribution authority.
-2. Install the reviewed delivery modules, template, Delivery.java, and the matching
-   Update, ResourceManifest, ApkTool and FeedTool sources read-only outside any
-   checkout under independent control. Pin tools, PATH, workflow SHA-256 and workflow
-   ID. Use a dedicated full bare mirror with no hooks, alternate refs, remotes or
+2. Independently provision the reviewed delivery modules, template and a precompiled
+   host JAR read-only outside any checkout. In a separate credential-free build,
+   compile only the independently approved Delivery, Update, ResourceManifest,
+   ApkTool and FeedTool versions against the pinned apksigner library. Package just
+   those classes, without a manifest. Approve the JAR digest out of band, not
+   from the deployment, Ship checkout or event. Never compile host code at release
+   time. Pin JDK, SDK, PATH, workflow SHA-256 and workflow ID. Use a dedicated
+   full bare mirror with no hooks, alternate refs, remotes or
    filters. No build shell, dependency scripts, cache or artifacts from hosted CI
    enter the publisher. No production key in GitHub. Keep the existing identity
    in place. Do not enable this on an account where project code can reach release
@@ -52,10 +56,15 @@ maintainer host. The client and manual Android confirmation do not change.
 - Trusted config only: `enabled`, `isolated`, `policy` (immutable approval version),
   repoId 1341805669, numeric `workflow`, `workflowDigest`, distinct pinned Ed25519
   public KeyObjects `host` and `device`, `home`, private `journal`, `history`,
-  `scratch`, `mirror`, pinned `jdk`, `sdk`, public DER `cert`, signer `fingerprint`,
+  `scratch`, `mirror`, pinned `jdk`, `sdk`, `hostJar` (canonical absolute regular
+  file outside all checkouts), `hostDigest` (lowercase SHA-256 of the approved JAR),
+  public DER `cert`, signer `fingerprint`,
   `baseline` commit, `library` and `seed` SHA-256 of approved previous light APK
   assets. Baseline, updater/storage compatibility and the device checklist require
   explicit independent verification. The service must not inherit a developer shell.
+  Each stage and verification runs a private copy of the checked bytes. The host
+  classpath excludes the app, which is built separately from regular source blobs
+  at the authorized commit and generated resource IDs, never checkout files.
 - `authorize` and `verifyDevice` specify signed `{data,signature}` contracts. Sign
   the exact UTF-8 JSON serialization of `data`, base64 signature, millisecond times,
   max lifetime one hour. See `tests/integration/delivery.test.js` for example shapes.
@@ -76,8 +85,11 @@ maintainer host. The client and manual Android confirmation do not change.
   On an abandoned lock, journal mismatch, partial upload, moved predecessor, invalid
   evidence, expired approval or changed asset: stop. No automated lock removal,
   deletion, replacement, force push or automatic downgrade. Verify the two downloads
-  before promotion and the tag, Latest and public client downloads after. If promotion
-  succeeded but verification failed, investigate that release; never republish it.
+  before promotion. Once the promotion intent is recorded, retries may only verify
+  the existing result, even after a timeout or if the draft still appears. Require
+  the same public non-prerelease ID, Latest and tag resolving to the authorized SHA
+  before and after comparing both public downloads. On uncertainty, stop for
+  investigation; never sign, upload or promote again for that intent.
 
 ## Local verification
 

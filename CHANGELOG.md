@@ -2,7 +2,8 @@
 
 ## Unreleased — source tooling 3.0.0
 - Stage read-only Android CI and gated app delivery after authenticated Ship. Not activated.
-
+- Recheck the public release after both downloads, never repeat an uncertain promotion,
+  and require a separately approved precompiled host tool for APK packaging.
 
 - Add Android screenshots of the Library, saved workouts and exercise details to the README.
 - Use `main` for both public Android source and Factory integration.
