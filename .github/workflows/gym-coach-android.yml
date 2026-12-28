@@ -1,0 +1,113 @@
+# Inactive source for .github/workflows/gym-coach-android.yml. CI only.
+name: Gym Coach Android CI
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  checks:
+    name: Android checks
+    if: >-
+      github.repository_id == '1341805669' && github.repository == 'linhui0813-byte/gym-coach' &&
+      !github.event.deleted && !github.event.created && !github.event.forced
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Verify hosted runner
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          # Use the hosted image's current Git, not the older Ubuntu base package.
+          git --no-lazy-fetch --version
+          mkdir -m 700 "$RUNNER_TEMP/gc-work" "$RUNNER_TEMP/gc-cache"
+          echo "TMPDIR=$RUNNER_TEMP/gc-work" >> "$GITHUB_ENV"
+          echo "GC_NPM_CACHE=$RUNNER_TEMP/gc-cache" >> "$GITHUB_ENV"
+
+      - name: Checkout push
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22.20.0'
+
+      # Four-part JDK releases are not ordinary semver selectors. Use the
+      # exact vendor archive, not a floating 21.x or the runner's default JDK.
+      - name: Verify Corretto archive
+        working-directory: ${{ runner.temp }}
+        run: |
+          version=21.0.13.1.2
+          url="https://corretto.aws/downloads/resources/$version/amazon-corretto-$version-linux-x64.tar.gz"
+          curl -fsSL --proto '=https' "$url" -o corretto.tar.gz
+          curl -fsSL --proto '=https' "$url.sig" -o corretto.sig
+          curl -fsSL --proto '=https' https://apt.corretto.aws/corretto.key -o corretto.pgp
+          gpg --batch --dearmor -o corretto.gpg corretto.pgp
+          gpgv --keyring "$RUNNER_TEMP/corretto.gpg" corretto.sig corretto.tar.gz
+
+      - name: Set up Java
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: jdkfile
+          jdkFile: ${{ runner.temp }}/corretto.tar.gz
+          java-version: '21.0.13' # Cache label only. Check the installed release below.
+
+      - name: Verify toolchain
+        run: |
+          test "$(git --no-lazy-fetch rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git --no-lazy-fetch rev-parse --is-shallow-repository)" = false
+          grep -Fx 'IMPLEMENTOR_VERSION="Corretto-21.0.13.1.2"' "$JAVA_HOME/release"
+          # Use the hosted SDK. checkTools also requires platform revision 2,
+          # JDK 21.0.13.1, Node 22.20.0, npm 10.9.3 and the shell utilities.
+          if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -d "$ANDROID_HOME/build-tools/35.0.0" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+          fi
+          node --input-type=module -e 'import { checkTools } from "./android/tools/toolchain.mjs"; checkTools(process.env)'
+
+      - name: Classify push
+        id: changes
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          [[ $BEFORE =~ ^[0-9a-f]{40}$ && $GITHUB_SHA =~ ^[0-9a-f]{40}$ ]]
+          git --no-lazy-fetch --no-replace-objects merge-base --is-ancestor "$BEFORE" "$GITHUB_SHA"
+          git --no-lazy-fetch --no-replace-objects diff --name-only -z --no-renames --no-ext-diff \
+            --no-textconv --ignore-submodules=none "$BEFORE" "$GITHUB_SHA" -- |
+            node --input-type=module -e '
+              import { readFileSync } from "node:fs";
+              import { appChange } from "./android/delivery/policy.mjs";
+              const paths = readFileSync(0, "utf8").split("\0");
+              if (paths.pop() !== "") throw new Error("Incomplete diff");
+              console.log("app=" + appChange(paths));
+            ' >> "$GITHUB_OUTPUT"
+
+      - name: Install dependencies
+        run: |
+          npm ci --cache "$GC_NPM_CACHE" --include=dev --include=optional --ignore-scripts --no-audit --no-fund --no-update-notifier
+
+      - name: Offline rebuild and disposable APK pair
+        if: steps.changes.outputs.app == 'true'
+        run: |
+          # rebuild.sh requires a clean checkout. It verifies the offline cache,
+          # runs test/pair.sh with throwaway keys and keeps test output in TMPDIR.
+          mv node_modules "$RUNNER_TEMP/dependencies"
+          sh android/rebuild.sh
+          mv "$RUNNER_TEMP/dependencies" node_modules
+
+      - name: Tests including Android JVM
+        run: npm test
+      - name: Build catalog
+        run: npm run build
+      - name: Unit coverage
+        run: npm run test:unit:coverage
+      - name: Integration coverage
+        run: npm run test:integration:coverage
+      - name: Tool tests
+        run: npm run test:tools
