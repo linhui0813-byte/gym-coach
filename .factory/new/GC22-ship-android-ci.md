@@ -65,3 +65,7 @@ notes:
 - Build reported cleanup. Review removed coverage, the disposable checkout, test APK, scratch SDK and review dependencies. No source or test changes remain.
 - npm test passed: 62 unit, 64 integration, Android JVM including 612 updater checks, and 38 catalog tests. npm run build and both coverage commands passed on the existing JavaScript scope.
 - Tool tests: 35 passed after the isolated SDK and offline npm cache were available. Clean offline rebuild and disposable delivery smoke passed with scratch platform 35 r2 and build-tools 35.0.0. No workflow, device, live credential, publication, Ship or job was touched.
+
+## factory · 2026-12-28 12:42
+
+Owner requested the final fix and independent re-review. Round 2 reviewer subsequently withdrew the retry finding: repeated checks with a missing or moved tag did not record completion. Keep those checks intact. Address the confirmed installed JDK and SDK isolation gap.
