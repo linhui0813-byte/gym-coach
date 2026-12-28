@@ -25,3 +25,15 @@ Built a4e260cc61ea59bef580043d4531666eb1a96429 against main f3b39df. Inert workf
 Red first: Guardian WI-22 held, delivery and smoke assertions failed before implementation, forged merge caught in mutation. npm test and build passed (62 unit, 52 integration, 38 Android catalog, JVM including 612 updater checks), tool tests 35, both coverage commands and Guardian lanes passed. Coverage targets the pre-existing JS scope, not the new publisher. Offline rebuild from clean base including pair passed with disposable keys, then new delivery smoke signed and verified a real disposable pair from that base with one simulated promotion. Read-only live inspection matched the previous Latest. No production signer access or installs. Recheck hosted tool availability and API fixtures before activation.
 
 Build cleanup: verified idle; coverage removed, test-only APK retained separately. Only ignored locked dependencies and Guardian evidence retained in the worktree. Temporary SDK, test homes, logs and manager scratch removed at run end. Independent review pending.
+
+## factory · review · 2026-12-28 11:24
+head: a4e260cc61ea59bef580043d4531666eb1a96429
+verdict: fix
+fix:
+- [P1] android/delivery/release.mjs:78: after a successful promote, a missing or moved android-v0.0.N tag still passes inspect and is marked complete. Promotion must be confirmed only when the release is public, Latest, and the tag points at the authorized commit; otherwise stop for investigation and do not retry publication.
+notes:
+- [P2] android/delivery/package.mjs:12: the publisher compiles and runs Java taken from its own install, while the runbook says that install must stay outside any checkout. Host packaging must use only the approved installed tools and the reviewed tree's regular source blobs.
+- Build reported cleanup. Review removed coverage output and left no source or test changes. Review node_modules remains only for the unfinished packaging retest; the worktree and private scratch will be removed at end of run.
+- npm test passed: 62 unit, 52 integration, Android JVM including 612 updater checks, and 38 Android catalog tests. Both coverage commands passed on the existing JavaScript scope.
+- Tool tests: 33 passed. Two failed only because this machine has no complete Android SDK, so the offline rebuild and disposable delivery smoke were not run. That is not a branch defect.
+- No workflow is installed. Live signing, devices, jobs, credentials and releases were not touched. This review does not activate delivery.
