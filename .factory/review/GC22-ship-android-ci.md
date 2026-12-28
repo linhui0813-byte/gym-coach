@@ -1,6 +1,6 @@
 ---
 branch: factory/GC22-ship-android-ci
-round: 2
+round: 3
 ---
 # Gate automated Android releases on completed Factory app batches
 
@@ -69,3 +69,15 @@ notes:
 ## factory · 2026-12-28 12:42
 
 Owner requested the final fix and independent re-review. Round 2 reviewer subsequently withdrew the retry finding: repeated checks with a missing or moved tag did not record completion. Keep those checks intact. Address the confirmed installed JDK and SDK isolation gap.
+
+## factory · plan · 2026-12-28 13:01
+
+Round 3 replan: the approved host JAR alone did not bind its launchers or dependencies. Replace trust in raw JDK and SDK paths with a single admission step for staging, recovery and verification. Check canonical paths, all checkout markers and regular files. Pin the macOS tool inventory separately and run private checked copies only. Preserve source and release checks, including the already correct tag retry. Rattle On: a harmless Java stand-in records launches, so even a failing invocation is observable. Vary paths without changing bytes, replace runtime inputs and swap tools between check and signing. Require successful recovery after restoration and a real disposable pair.
+
+## factory · 2026-12-28 13:01
+
+Round 3 built 88a5008bf3358222a6f77d86ee576be59bdc46e7 against origin/main f3b39df. P2 addressed for installed JDK and SDK commands, libraries, Android platform and signer. Fresh private copies only; out-of-band toolDigest now required. Unchanged release.mjs: Ron withdrew the P1 after replay, original review preserved. Independent final review required.
+
+Guardian WI-223 recorded 41 failing assertions before implementation. Follow-up WI-2231 added nine failing cases on the partial fix (existing edits noted); both receipts held with unchanged assertions. 53 new cases passed. npm test: 62 unit, 117 integration, JVM including 612 updater checks and 38 Android catalog. Build, 35 tool tests, both coverage commands and all three Guardian lanes passed. Coverage thresholds cover existing JS scope, not publisher code. Clean offline rebuild verified disposable 8–11 direct and skipped upgrades. Separate real disposable signing rehearsal verified the v2 pair after replacing copied Java and signer during the guard, rejected the changed install on retry and simulated one promotion. Temporary macOS platform 35 r2 and build-tools 35.0.0 only, no persistent installs.
+
+Build cleanup: verified idle, removed coverage, clean rebuild worktree, private SDK and test home. Retained checksummed test-only APK separately, worktree dependencies and Guardian evidence; manager logs and private run scratch discarded at run end. No generated files committed. No live credentials, device, workflow installation, release, Ship, job or permission changes. Not activated. Protected provisioning and live operator checks remain separate.
