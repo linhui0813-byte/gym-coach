@@ -76,3 +76,14 @@ Round 3 fix on `b4af22ad9edf2b847d5483bd40ed10a3a10d7957` against `origin/main` 
 The new JVM adapter fixture uses stand-ins for Android views. Five of seven regressions failed before the fix: Preview changed the visible window from (1, -17) to (2, 38), saved movements announced A1 C3 B2 D4 on reversal, and lifted titles lacked the proposed positions. All seven passed after, including clipped edges, reversal, cancel, offscreen menu actions and an expanded group. Native tests also check the projected positions of headers and children. TDD Guardian verified the unchanged red specification GC21-R3. The coder sandbox blocked local proxy and loopback access. The Factory rerun outside that sandbox passed all three Guardian lanes, `npm test` (75 unit, 132 integration, JVM including 24 Coach cases, live drops and 612 updater checks, 38 Android catalog), `npm run build`, both coverage commands and 35 tool tests. Approximate weighted coverage: 98.81% lines, 91.82% branches. All 28 native app sources compiled with platform 35 revision 2 and Build Tools 35.0.0 lambda stubs. No device UI check: actual gestures, scrolling, lifted bitmap appearance, animation, rotation and TalkBack remain unverified. No persistent installs, APK, Ship or release.
 
 Build cleanup verified: task processes ended, no open worktree or scratch files and no new top-level temporary paths. Removed task SDK, compiled classes, test homes, cache copies, logs, scratch and generated coverage. Kept worktree dependencies, Guardian state and red receipt for retesting; shared caches untouched. Clean tracked worktree. Needs independent review of this exact head.
+
+## factory · review · 2027-01-02 19:00
+head: b4af22ad9edf2b847d5483bd40ed10a3a10d7957
+verdict: pass
+notes:
+- No P0 or P1. Both prior findings are closed. A changed drop captures the visible window before the model changes and restores it in Preview and My Workouts. Exercise numbers and spoken positions follow the proposed slots in both lists and match the committed order.
+- No conflict. The branch contains current origin/main and the eleven-file diff is still GC21 only.
+- Checks passed: npm test (75 unit, 132 integration, JVM including live drops, 38 Android catalog), npm run build, unit coverage 100% lines and 95.56% branches, integration coverage 97.61% lines and 86.48% branches. No APK was built or installed.
+- Android platform 35 compilation was not rerun: ANDROID_HOME is unset and no pinned SDK is present. JDK 21.0.13.1 is present.
+- Build cleanup is recorded and the reviewed branch has no disposable tracked files. Review removed the worktree, dependencies, generated coverage, compiled classes and logs. Shared caches remain. No new top-level temporary paths.
+- Not viewed on a device: touch, lift, shadow, glide, settle, edge-scroll smoothness, rotation, TalkBack and disabled animations.
