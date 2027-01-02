@@ -55,3 +55,16 @@ Round 2, rebuilt at `3241bb2bd6efc61ed08c02161a5a8ccaada9debf` against `origin/m
 The sandbox could not verify proxy settings or bind a loopback socket. The Factory manager verified the merge parents and reran the full checks outside that sandbox. The first integration run failed with `unprotected journal` because the temporary directory used a macOS path alias. With a physical task-scoped temporary directory, `npm test` and `npm run build` passed on this unchanged commit (68 unit, 132 integration, 38 Android catalog tests, JVM including 24 Coach cases, live workout and exercise drops, 612 updater checks). Both coverage commands passed, as did 35 tool tests. The coder also passed eight disposable workout/exercise reorder checks for reversal, drop, cancel, return, invalid targets and Undo. All 28 Android app Java files compiled with platform 35 revision 2 and Build Tools 35.0.0 lambda stubs. No device UI check: finger tracking, lift, glide, settle, edge scrolling, rotation, disabled animations and TalkBack remain unverified. No installs, APK, release or device changes.
 
 Build cleanup verified: build processes ended, no open worktree or scratch files, no new top-level temporary paths. Removed the temporary SDK, compiled classes, private test homes, reports, coverage and logs. Preserved existing dependencies, Guardian state and shared caches. Tracked worktree clean. A fresh independent review of this exact head against the current base is required; the prior review and interrupted Ship do not carry forward.
+
+## factory · review · 2027-01-02 17:30
+head: 3241bb2bd6efc61ed08c02161a5a8ccaada9debf
+verdict: fix
+fix:
+- [P1] android/src/CoachActivity.java:416: a saved exercise drag can commit the visible destination, then the replacement list scrolls to that row and jumps. Preview keeps the pre-drop scroll. The same changed drop must preserve the visible window in both lists.
+- [P1] android/src/CoachActivity.java:341: during a Preview drag the printed and spoken exercise number stays on the original index, while a saved exercise number follows the live slot. The displayed number must follow the proposed order in both lists and match the order committed on drop.
+notes:
+- No conflict. The branch contains current origin/main and the nine-file diff is still GC21 only.
+- Checks passed: npm test (68 unit, 132 integration, JVM including live drops, 38 Android catalog), npm run build, unit coverage 100% lines and 95.56% branches, integration coverage 97.61% lines and 86.48% branches. No APK was built or installed.
+- Android source compilation with platform 35 revision 2 was not rerun: ANDROID_HOME is unset and no pinned SDK is present. Two optional tool checks failed only for that missing SDK and an unset isolated npm cache; 33 tool checks passed.
+- Build cleanup is recorded and the reviewed branch has no disposable tracked files. Review removed generated coverage and the dependency link. Shared dependencies and caches remain. No new top-level temporary paths.
+- Not viewed on a device: touch, lift, shadow, glide, settle, edge-scroll smoothness, rotation, TalkBack and disabled animations.
