@@ -30,6 +30,9 @@ final class ListDrag extends ListView {
     private float downX, downY, fingerY, grabY;
     private View grip;
     private ImageView card;
+    private Bitmap image;
+    private int imageGap;
+    private int dropFirst = -1, dropOffset;
     private RowDrag session;
     private BooleanSupplier current;
     private boolean ownsTouch, scrollPosted;
@@ -60,6 +63,15 @@ final class ListDrag extends ListView {
 
     int originalAt(int displayed) { return active() ? session.originalAt(displayed) : displayed; }
 
+    int displayedAt(int original) { return active() ? session.displayedAt(original) : original; }
+
+    // Only a drag has a proposed layout. Menu moves still reveal their destination.
+    boolean restoreDropPosition() {
+        if (dropFirst < 0) return false;
+        setSelectionFromTop(dropFirst, dropOffset);
+        return true;
+    }
+
     private void resetRow(View row) {
         row.setTranslationY(0);
         row.setAlpha(1);
@@ -71,11 +83,11 @@ final class ListDrag extends ListView {
         return row;
     }
 
-    void bindGrip(View handle, String label, int index, int total, IntUnaryOperator position,
+    void bindGrip(View handle, String label, int index, int slot, int total, IntUnaryOperator position,
                   BooleanSupplier valid, IntUnaryOperator destination, IntConsumer move) {
         handle.setEnabled(total > 1);
         handle.setAlpha(total > 1 ? 1f : .4f);
-        handle.setContentDescription("Reorder " + label + ", position " + (index + 1) + " of " + total);
+        handle.setContentDescription("Reorder " + label + ", position " + (slot + 1) + " of " + total);
         handle.setOnClickListener(v -> {
             if (active() || !valid.getAsBoolean() || total < 2) return;
             PopupMenu menu = new PopupMenu(v.getContext(), v);
@@ -160,7 +172,8 @@ final class ListDrag extends ListView {
         grip = null;
         grabY = downY - row.getTop();
         // Snapshot only the grabbed card. An expanded workout's children stay in the list.
-        Bitmap image = Bitmap.createBitmap(row.getWidth(), row.getHeight(), Bitmap.Config.ARGB_8888);
+        imageGap = session.from;
+        image = Bitmap.createBitmap(row.getWidth(), row.getHeight(), Bitmap.Config.ARGB_8888);
         row.draw(new Canvas(image));
         card = new ImageView(getContext());
         card.setImageBitmap(image);
@@ -186,7 +199,10 @@ final class ListDrag extends ListView {
         int target = session.hover(first, getChildCount(), (int) fingerY, Math.round(fingerY - grabY), card.getHeight(),
                 i -> getChildAt(i).getTop(), i -> getChildAt(i).getBottom());
         int gap = session.gap();
-        if (old == gap) return target;
+        if (old == gap) {
+            if (imageGap != gap) redrawCard(gap);
+            return target;
+        }
 
         // Retarget a reversal from the current visual position, never from an animation's end.
         slide.cancel();
@@ -203,6 +219,7 @@ final class ListDrag extends ListView {
         ((BaseAdapter) getAdapter()).notifyDataSetChanged();
         setSelectionFromTop(gap, top - getPaddingTop());
         layoutChildren();
+        redrawCard(gap);
         if (ValueAnimator.areAnimatorsEnabled()) {
             for (int i = 0; i < getChildCount(); i++) {
                 View row = getChildAt(i);
@@ -215,6 +232,18 @@ final class ListDrag extends ListView {
             if (shifts.size() > 0) slide.start();
         }
         return target;
+    }
+
+    // Reuse the lift bitmap. If scrolling recycled the gap, retry when it comes into view.
+    private void redrawCard(int gap) {
+        View row = getChildAt(gap - getFirstVisiblePosition());
+        if (row == null) return;
+        image.eraseColor(0);
+        row.setAlpha(1);
+        row.draw(new Canvas(image));
+        row.setAlpha(0);
+        imageGap = gap;
+        card.invalidate();
     }
 
     private int direction() {
@@ -273,6 +302,10 @@ final class ListDrag extends ListView {
     private void finish(int target) {
         RowDrag source = session;
         boolean commit = target >= 0 && target != source.from && current.getAsBoolean();
+        if (commit && getChildCount() > 0) {
+            dropFirst = getFirstVisiblePosition();
+            dropOffset = getChildAt(0).getTop() - getPaddingTop();
+        }
         session = null;
         current = null;
         grip = null;
@@ -283,6 +316,7 @@ final class ListDrag extends ListView {
             card.animate().cancel();
             getOverlay().remove(card);
             card = null;
+            image = null;
             slide.cancel();
             shifts.clear();
             for (int i = 0; i < getChildCount(); i++) resetRow(getChildAt(i));
@@ -291,8 +325,10 @@ final class ListDrag extends ListView {
                 ((BaseAdapter) getAdapter()).notifyDataSetChanged();
             }
         }
-        if (commit) source.drop(target);
-        else source.cancel();
+        if (commit) {
+            try { source.drop(target); }
+            finally { dropFirst = -1; }
+        } else source.cancel();
         if (afterDrag != null) {
             post(afterDrag);
             afterDrag = null;

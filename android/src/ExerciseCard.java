@@ -77,7 +77,8 @@ final class ExerciseCard extends LinearLayout {
         setOnClickListener(entry == null ? null : zoom);
         setClickable(entry != null);
         setFocusable(entry != null);
-        title.setText(entry == null ? "Exercise unavailable" : entry.name);
+        String name = entry == null ? "Exercise unavailable" : entry.name;
+        title.setText(position > 0 ? position + ". " + name : name);
         equipment.setVisibility(entry != null && mode == Mode.SAVED ? GONE : VISIBLE);
         equipment.setText(entry == null ? "No longer in this library" : entry.shortEquipment);
         if (entry == null) {

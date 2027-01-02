@@ -10,7 +10,8 @@ final class SavedRows {
     private final Workout opened;
     private final long view;
     private final boolean editing;
-    private final int expanded, children;
+    final int expanded;
+    private final int children;
 
     SavedRows(Coach coach) {
         view = coach.savedView();
@@ -36,11 +37,15 @@ final class SavedRows {
         return workoutIndex > expanded ? workoutIndex + children : workoutIndex;
     }
 
+    int workoutAt(int position, int openedAt) {
+        if (position <= openedAt) return position;
+        return position <= openedAt + children ? openedAt : position - children;
+    }
+
     Row at(int position) {
         if (position < 0 || position >= size()) throw new IndexOutOfBoundsException();
-        if (position <= expanded) return new Row(position, position, -1);
-        if (position <= expanded + children) return new Row(position, expanded, position - expanded - 1);
-        return new Row(position, position - children, -1);
+        int child = position > expanded && position <= expanded + children ? position - expanded - 1 : -1;
+        return new Row(position, workoutAt(position, expanded), child);
     }
 
     final class Row {

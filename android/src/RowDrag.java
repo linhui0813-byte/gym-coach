@@ -30,7 +30,12 @@ final class RowDrag {
     // Project one contiguous block into its gap. All other rows retain their relative order.
     int originalAt(int displayed) { return originalAt(displayed, gap); }
 
-    int originalAt(int displayed, int gap) {
+    int originalAt(int displayed, int gap) { return project(displayed, from, gap); }
+
+    // The inverse move locates the expanded header even when a peer passes its children.
+    int displayedAt(int original) { return project(original, gap, from); }
+
+    private int project(int displayed, int from, int gap) {
         if (gap == from) return displayed;
         if (displayed >= gap && displayed < gap + span) return from + displayed - gap;
         if (displayed >= from && displayed < gap) return displayed + span;

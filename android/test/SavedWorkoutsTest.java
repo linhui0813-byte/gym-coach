@@ -349,11 +349,16 @@ public final class SavedWorkoutsTest {
                     }
                     List<Integer> headers = new ArrayList<>(Arrays.asList(0, 1, 2, 3));
                     headers.add(to, headers.remove(from));
+                    int openedAt = drag.displayedAt(expanded);
+                    check(openedAt == headers.indexOf(expanded), "expanded header follows the proposed order");
                     int cursor = 0;
                     for (int i : headers) {
                         if (i == from) check(drag.gap() == cursor, "only the moving header leaves a gap");
-                        for (int p = rows.header(i); p < rows.header(i + 1); p++)
+                        for (int p = rows.header(i); p < rows.header(i + 1); p++) {
+                            check(drag.displayedAt(p) == cursor && rows.workoutAt(cursor, openedAt) == headers.indexOf(i),
+                                    "each header and child names its displayed workout");
                             check(drag.originalAt(cursor++) == p, "all children stay with their own header");
+                        }
                     }
                     check(cursor == rows.size() && rows.current(c) && c.feedback() == null, "conserve every row");
                 }

@@ -293,7 +293,7 @@ public final class CoachActivity extends Activity {
         int offset = target == null ? 0 : Math.max(0, Math.min(target.getTop() - list.getPaddingTop(),
                 list.getHeight() - list.getPaddingTop() - list.getPaddingBottom() - target.getHeight()));
         refreshDraft();
-        list.setSelectionFromTop(destination, offset);
+        if (!list.restoreDropPosition()) list.setSelectionFromTop(destination, offset);
         String name = exercises.containsKey(id) ? exercises.get(id).name : "Unavailable exercise";
         showDraftFeedback(name + " moved to position " + (destination + 1) + " of " + coach.selected.size());
     }
@@ -341,7 +341,7 @@ public final class CoachActivity extends Activity {
             row.details.bind(exercise, index + 1, v -> {
                 if (current(bound) && exercise != null) enlarge(exercise);
             });
-            list.bindGrip(row.grip, label, index, ids.size(), i -> i, () -> valid(bound),
+            list.bindGrip(row.grip, label, list.originalAt(index), index, ids.size(), i -> i, () -> valid(bound),
                     hit -> hit < bound.size() ? hit : -1, to -> move(id, to));
             row.remove.setContentDescription("Remove " + label + ", exercise " + (index + 1));
             row.remove.setOnClickListener(v -> {
@@ -378,7 +378,10 @@ public final class CoachActivity extends Activity {
 
         @Override public View getView(int index, View recycled, ViewGroup parent) {
             SavedRows.Row row = getItem(index);
-            String label = "workout " + (row.workoutIndex + 1) + ", " + row.workout.name;
+            // Look up content and actions by identity, but number the projected group.
+            int expanded = list.displayedAt(rows.expanded);
+            int workout = rows.workoutAt(index, expanded);
+            String label = "workout " + (workout + 1) + ", " + row.workout.name;
             if (row.isHeader()) {
                 WorkoutCard.Header card = recycled == null ? new WorkoutCard.Header(CoachActivity.this, ui)
                         : (WorkoutCard.Header) recycled;
@@ -392,24 +395,25 @@ public final class CoachActivity extends Activity {
                 if (coach.editing()) {
                     card.rename.setOnClickListener(v -> { if (current()) rename(row); });
                     card.delete.setOnClickListener(v -> { if (current()) askDelete(row); });
-                    bindReorder(card, row, label);
+                    bindReorder(card, row, label, workout);
                 }
                 return list.bindRow(card, index);
             }
             WorkoutCard.Movement card = recycled == null
                     ? new WorkoutCard.Movement(CoachActivity.this, ui, illustrations) : (WorkoutCard.Movement) recycled;
             Exercise exercise = exercises.get(row.workout.ids.get(row.exerciseIndex));
-            card.detail.bind(exercise, row.exerciseIndex + 1, v -> {
+            int slot = index - expanded - 1;
+            card.detail.bind(exercise, slot + 1, v -> {
                 if (current() && exercise != null) enlarge(exercise);
             });
             String name = exercise == null ? "unavailable exercise" : exercise.name;
             card.editing(coach.editing());
-            if (coach.editing()) bindReorder(card, row, name + " in " + label);
+            if (coach.editing()) bindReorder(card, row, name + " in " + label, slot);
             return list.bindRow(card, index);
         }
 
-        private void bindReorder(WorkoutCard card, SavedRows.Row row, String label) {
-            list.bindGrip(card.grip, label, row.index(), row.count(), row::positionAt, this::valid,
+        private void bindReorder(WorkoutCard card, SavedRows.Row row, String label, int slot) {
+            list.bindGrip(card.grip, label, row.index(), slot, row.count(), row::positionAt, this::valid,
                     row::destination, to -> moveRow(row, to));
         }
 
@@ -421,8 +425,10 @@ public final class CoachActivity extends Activity {
                 int offset = list.getChildCount() == 0 ? 0 : list.getChildAt(0).getTop() - list.getPaddingTop();
                 Workouts next = showWorkouts();
                 int position = row.isHeader() ? next.rows.header(to) : next.rows.header(row.workoutIndex) + 1 + to;
-                if (position >= first && position <= last) list.setSelectionFromTop(first, offset);
-                else list.setSelection(position);
+                if (!list.restoreDropPosition()) {
+                    if (position >= first && position <= last) list.setSelectionFromTop(first, offset);
+                    else list.setSelection(position);
+                }
             }
             String what = row.isHeader() ? row.workout.name : "Exercise";
             finishEdit(result, what + " moved to position " + (to + 1) + " of " + row.count());
