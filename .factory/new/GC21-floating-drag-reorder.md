@@ -43,3 +43,7 @@ notes:
 - Checks passed: `npm test` (56 unit, 15 integration, JVM drag cases, 38 Android catalog) and `npm run build`. Coverage: unit 100% lines and 95.56% branches; integration 97.61% lines and 86.48% branches. Android sources compiled with platform 35 revision 2 and Build Tools 35.0.0. No APK was built or installed.
 - Not viewed on a device: touch, lift, shadow, glide, settle, edge-scroll smoothness, rotation, TalkBack and disabled animations. During a saved-exercise drag the printed number stays on the original index until the drop; Preview numbers follow the live slot.
 - Build cleanup verified from the build report and the clean branch: no disposable tracked files. Ignored build dependencies and Guardian state remain for retesting. Review cleanup removed generated coverage, compiled classes and the review-scoped SDK download. Review dependencies and the shared npm cache remain. No new top-level temporary paths.
+
+## Hui · 2027-01-02 17:09
+
+Yes, since GC21 is a pre-version, we made CI/CD, so it is really old.What about sending it back to build? Let it rebuild again Use our latest workflow.
