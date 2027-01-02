@@ -1,6 +1,13 @@
 # Gym Coach Android
 
 ## Unreleased — source tooling 3.0.0
+- Read-only Android CI is live. Verify the hosted runner and its GitHub Actions
+  check, and stage the authenticated Ship bridge for one app release per batch.
+  Signing and publication remain inactive.
+- Recheck the public release after both downloads, never repeat an uncertain promotion,
+  and require a separately approved precompiled host tool for APK packaging.
+- Stage, recover and verify APKs using private copies of approved macOS JDK and
+  Android SDK files. Reject checkout tools, aliases and modified installations.
 
 - Lift and drag the full card in Preview and My Workouts Edit. Neighbors
   slide aside to show the new order. Only a changed drop creates an edit,
