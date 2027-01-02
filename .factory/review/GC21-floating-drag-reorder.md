@@ -1,6 +1,6 @@
 ---
 branch: factory/GC21-floating-drag-reorder
-round: 2
+round: 3
 ---
 # Floating cards with live reordering in Preview and My Workouts
 
@@ -68,3 +68,11 @@ notes:
 - Android source compilation with platform 35 revision 2 was not rerun: ANDROID_HOME is unset and no pinned SDK is present. Two optional tool checks failed only for that missing SDK and an unset isolated npm cache; 33 tool checks passed.
 - Build cleanup is recorded and the reviewed branch has no disposable tracked files. Review removed generated coverage and the dependency link. Shared dependencies and caches remain. No new top-level temporary paths.
 - Not viewed on a device: touch, lift, shadow, glide, settle, edge-scroll smoothness, rotation, TalkBack and disabled animations.
+
+## factory · 2027-01-02 18:44
+
+Round 3 fix on `b4af22ad9edf2b847d5483bd40ed10a3a10d7957` against `origin/main` `880e971e833838970051dd3aee4fcaec4c4ff24c`. Kept the original plan. Both lists restore the first visible position and exact pixel offset captured at drag completion, including clipped rows. Menu moves still reveal offscreen destinations. Bind exercise numbers, grip descriptions and expanded workout labels to the proposed slots while keeping the original identities for edits. Reuse the lifted card bitmap when the gap changes. No changes to storage, deployment or dependencies.
+
+The new JVM adapter fixture uses stand-ins for Android views. Five of seven regressions failed before the fix: Preview changed the visible window from (1, -17) to (2, 38), saved movements announced A1 C3 B2 D4 on reversal, and lifted titles lacked the proposed positions. All seven passed after, including clipped edges, reversal, cancel, offscreen menu actions and an expanded group. Native tests also check the projected positions of headers and children. TDD Guardian verified the unchanged red specification GC21-R3. The coder sandbox blocked local proxy and loopback access. The Factory rerun outside that sandbox passed all three Guardian lanes, `npm test` (75 unit, 132 integration, JVM including 24 Coach cases, live drops and 612 updater checks, 38 Android catalog), `npm run build`, both coverage commands and 35 tool tests. Approximate weighted coverage: 98.81% lines, 91.82% branches. All 28 native app sources compiled with platform 35 revision 2 and Build Tools 35.0.0 lambda stubs. No device UI check: actual gestures, scrolling, lifted bitmap appearance, animation, rotation and TalkBack remain unverified. No persistent installs, APK, Ship or release.
+
+Build cleanup verified: task processes ended, no open worktree or scratch files and no new top-level temporary paths. Removed task SDK, compiled classes, test homes, cache copies, logs, scratch and generated coverage. Kept worktree dependencies, Guardian state and red receipt for retesting; shared caches untouched. Clean tracked worktree. Needs independent review of this exact head.
