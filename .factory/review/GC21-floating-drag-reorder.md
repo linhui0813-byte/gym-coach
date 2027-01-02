@@ -1,6 +1,6 @@
 ---
 branch: factory/GC21-floating-drag-reorder
-round: 1
+round: 2
 ---
 # Floating cards with live reordering in Preview and My Workouts
 
@@ -47,3 +47,11 @@ notes:
 ## Hui · 2027-01-02 17:09
 
 Yes, since GC21 is a pre-version, we made CI/CD, so it is really old.What about sending it back to build? Let it rebuild again Use our latest workflow.
+
+## factory · 2027-01-02 17:20
+
+Round 2, rebuilt at `3241bb2bd6efc61ed08c02161a5a8ccaada9debf` against `origin/main` `880e971e833838970051dd3aee4fcaec4c4ff24c`. Merged the current base into the existing feature branch, retaining `b37e00b529df7ebd1cf8473f48cdfdbc2e0ff309` and the original plan. No conflict or behavior change. The nine-file diff against the new base is still GC21 only: five Java sources, two test files and two documents. The application classifier accepts the diff. No edits to CI or delivery tooling relative to the base.
+
+The sandbox could not verify proxy settings or bind a loopback socket. The Factory manager verified the merge parents and reran the full checks outside that sandbox. The first integration run failed with `unprotected journal` because the temporary directory used a macOS path alias. With a physical task-scoped temporary directory, `npm test` and `npm run build` passed on this unchanged commit (68 unit, 132 integration, 38 Android catalog tests, JVM including 24 Coach cases, live workout and exercise drops, 612 updater checks). Both coverage commands passed, as did 35 tool tests. The coder also passed eight disposable workout/exercise reorder checks for reversal, drop, cancel, return, invalid targets and Undo. All 28 Android app Java files compiled with platform 35 revision 2 and Build Tools 35.0.0 lambda stubs. No device UI check: finger tracking, lift, glide, settle, edge scrolling, rotation, disabled animations and TalkBack remain unverified. No installs, APK, release or device changes.
+
+Build cleanup verified: build processes ended, no open worktree or scratch files, no new top-level temporary paths. Removed the temporary SDK, compiled classes, private test homes, reports, coverage and logs. Preserved existing dependencies, Guardian state and shared caches. Tracked worktree clean. A fresh independent review of this exact head against the current base is required; the prior review and interrupted Ship do not carry forward.
